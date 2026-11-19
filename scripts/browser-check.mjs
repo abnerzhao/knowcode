@@ -8,6 +8,7 @@ import { BANKS } from '../src/banks.js';
 import { checkEditorFullscreen } from './editor-fullscreen-browser-check.mjs';
 import { checkCatalogCollapse, openCatalogQuestion } from './catalog-browser-check.mjs';
 import { checkRandomFilters } from './random-filters-browser-check.mjs';
+import { checkScratchpad } from './scratchpad-browser-check.mjs';
 
 const modulePath = process.env.PLAYWRIGHT_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
@@ -28,6 +29,8 @@ const checks = [];
 const screenshots = fileURLToPath(new URL('../.cache/screenshots/', import.meta.url));
 await mkdir(screenshots, { recursive: true });
 try {
+  await checkScratchpad(browser, screenshots);
+  checks.push('首页独立编辑器复用六语言、高亮、缩进、格式化与撤销、复制、保存、配色、全屏和清空确认，草稿与题库隔离，无题库请求，手机与存储失败场景正常');
   await checkRandomFilters(browser);
   checks.push('五本算法册支持难度×分类筛选、全部分类默认值、空组合禁选、URL恢复、每轮不重复、历史重置、草稿保存及手机布局');
   await checkCatalogCollapse(browser);

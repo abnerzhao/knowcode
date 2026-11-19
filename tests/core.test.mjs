@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { DIFFICULTIES, LANGUAGES, draftKey, initialCode, indentedNewline, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, validateDataset, parsePracticeRoute, practiceHash } from '../src/core.js';
+import { DIFFICULTIES, LANGUAGES, SCRATCHPAD_STORAGE_KEY, draftKey, initialCode, indentedNewline, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, validateDataset, parsePracticeRoute, practiceHash } from '../src/core.js';
 import { BANKS, storageKey } from '../src/banks.js';
 
 const dataset = JSON.parse(await readFile(new URL('../public/data/questions.json', import.meta.url), 'utf8'));
 const questions = dataset.questions;
+
+test('独立编辑器链接无需题库，按语言保存空白草稿且存储键独立', () => {
+  assert.deepEqual(parsePracticeRoute('#/editor'), { bank: null, mode: 'editor' });
+  assert.ok(BANKS.every(bank => storageKey(bank.id) !== SCRATCHPAD_STORAGE_KEY));
+  const draft = { slug: 'scratchpad', java: '' };
+  for (const language of Object.keys(LANGUAGES)) {
+    assert.equal(initialCode(draft, language), '');
+    const key = draftKey(draft.slug, language);
+    assert.equal(normalizeSaved({ drafts: { [key]: '临时代码' }, language }).drafts[key], '临时代码');
+    assert.equal(normalizeSaved({ drafts: { [key]: '' }, language }).drafts[key], '');
+  }
+});
 
 test('目录按简单、中等、困难稳定排序，不修改原题单；搜索子集同样排序', () => {
   const original = ['hard', 'medium', 'easy', 'medium', 'easy'].map((difficulty, i) => ({

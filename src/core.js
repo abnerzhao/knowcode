@@ -2,6 +2,7 @@ import { bankById } from './banks.js';
 
 export const DIFFICULTIES = { easy: '简单', medium: '中等', hard: '困难' };
 export const STORAGE_KEY = 'hot100-review:v1';
+export const SCRATCHPAD_STORAGE_KEY = 'knowcode:scratchpad:v1';
 export const LANGUAGES = {
   java: { label: 'Java', file: 'Solution.java' },
   javascript: { label: 'JavaScript', file: 'solution.js' },
@@ -48,6 +49,7 @@ export function isReferenceURL(value) {
 
 export function parsePracticeRoute(hash) {
   const [pathname, query = ''] = hash.replace(/^#\/?/, '').split('?');
+  if (pathname === 'editor') return { bank: null, mode: 'editor' };
   const parts = pathname.split('/');
   const bank = bankById(parts[0]) ? parts.shift() : null;
   const [mode, slug] = parts;

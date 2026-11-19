@@ -1,4 +1,4 @@
-import { DIFFICULTIES, LANGUAGES, draftKey, initialCode, indentedNewline, validateDataset, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, parsePracticeRoute, practiceHash } from './core.js';
+import { DIFFICULTIES, LANGUAGES, SCRATCHPAD_STORAGE_KEY, draftKey, initialCode, indentedNewline, validateDataset, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, parsePracticeRoute, practiceHash } from './core.js';
 import { highlightCode } from './highlight.js';
 import { canFormat, formatDraft } from './formatter.js';
 import { BANKS, bankById, storageKey } from './banks.js';
@@ -46,6 +46,11 @@ let saved;
 try { saved = normalizeSaved(JSON.parse(localStorage.getItem(storageKey(bank.id)))); }
 catch { saved = normalizeSaved(null); storageWarning = true; }
 bankSaves.set(bank.id, saved);
+let scratchSaved;
+try { scratchSaved = normalizeSaved(JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY))); }
+catch { scratchSaved = normalizeSaved(null); }
+// Reuse the editor's draft contract, without adding a question or loading a bank.
+const scratchDraft = { slug: 'scratchpad', java: '' };
 let language = saved.language;
 for (const [value, { label }] of Object.entries(LANGUAGES)) {
   $('code-language').add(new Option(label, value));
@@ -81,6 +86,7 @@ for (const [index, item] of BANKS.entries()) {
 }
 
 function isDiscussion() { return current?.kind === 'discussion'; }
+function isScratchpad() { return mode === 'editor'; }
 function draftLanguage() { return isDiscussion() ? 'text' : language; }
 function interviewStarLabel(question) {
   return bank.id === 'algorithm-fasttrack' && question.interviewFocus
@@ -101,7 +107,7 @@ function notify(message) {
 function persist() {
   clearTimeout(saveTimer);
   try {
-    localStorage.setItem(storageKey(bank.id), JSON.stringify(saved));
+    localStorage.setItem(isScratchpad() ? SCRATCHPAD_STORAGE_KEY : storageKey(bank.id), JSON.stringify(saved));
     $('save-status').textContent = '已自动保存到此浏览器';
     storageWarning = false;
   } catch {
@@ -127,7 +133,7 @@ function renderEditor() {
   const config = LANGUAGES[language];
   const editor = $('code-editor');
   editor.value = saved.drafts[draftKey(current.slug, draftLanguage())] ?? initialCode(current, language);
-  editor.placeholder = discussion ? '写下你的分析、方案和取舍…' : `在此编写 ${config.label} 解法（仅编辑，不执行）`;
+  editor.placeholder = discussion ? '写下你的分析、方案和取舍…' : `在此编写 ${config.label} ${isScratchpad() ? '代码' : '解法'}（仅编辑，不执行）`;
   editor.setAttribute('aria-label', discussion ? '思路草稿编辑框' : `${config.label} 代码编辑框`);
   editor.wrap = discussion ? 'soft' : 'off';
   document.querySelector('.editor-panel').classList.toggle('discussion-editor', discussion);
@@ -137,7 +143,10 @@ function renderEditor() {
   $('editor-heading-label').textContent = discussion ? '思路草稿' : '代码草稿';
   $('show-editor').textContent = discussion ? '思路草稿' : '代码编辑框';
   $('copy-code').textContent = discussion ? '复制思路' : '复制代码';
-  $('editor-note-text').textContent = discussion
+  $('verify-link').hidden = isScratchpad();
+  $('editor-note-text').textContent = isScratchpad()
+    ? '临时代码按语言单独保存在此浏览器，不影响题目草稿。仅编辑，不执行代码。'
+    : discussion
     ? '先独立推演，再对照来源补充。此处保存纯文本，不执行代码或自动评分。'
     : originalExercise ? '本站自编练习，请自行验证示例与边界。此处仅编辑与保存代码，不执行或判题。'
     : '先独立写一遍，再去力扣验证。此处仅编辑与保存代码，不执行或判题。';
@@ -148,8 +157,8 @@ function renderEditor() {
   $('editor-file').textContent = discussion ? '思路笔记.txt' : language === 'java'
     ? (current.java.includes('class Solution') ? 'Solution.java' : `${current.java.match(/class\s+(\w+)/)?.[1] || 'Solution'}.java`)
     : config.file;
-  $('reset-code').textContent = current.format === 'questions-only' ? '清空草稿' : discussion || language === 'java' ? '重置模板' : '清空草稿';
-  $('reset-code').title = discussion ? '重置本题的思路草稿' : `重置本题的 ${config.label} 草稿`;
+  $('reset-code').textContent = isScratchpad() || current.format === 'questions-only' ? '清空草稿' : discussion || language === 'java' ? '重置模板' : '清空草稿';
+  $('reset-code').title = isScratchpad() ? `清空临时编辑器的 ${config.label} 草稿` : discussion ? '重置本题的思路草稿' : `重置本题的 ${config.label} 草稿`;
   updateEditorInfo();
   renderHighlight();
   updateFormatButton();
@@ -400,13 +409,32 @@ function setMode(nextMode) {
 }
 
 async function applyRoute() {
+  if ($('reset-dialog').open) $('reset-dialog').close('cancel');
   setEditorFullscreen(false, false);
   const version = ++routeVersion;
   if (current) { syncDraft(); persist(); }
   current = null;
   const route = parsePracticeRoute(location.hash);
   mode = route.mode;
+  saved = isScratchpad() ? scratchSaved : bankSaves.get(bank.id);
+  language = saved.language;
+  $('code-language').value = language;
+  $('workspace').classList.toggle('editor-workspace', isScratchpad());
   for (const id of ['bank-picker', 'mode-picker', 'workspace', 'loading', 'load-error']) $(id).hidden = true;
+  if (isScratchpad()) {
+    data = null;
+    current = scratchDraft;
+    $('workspace').classList.remove('random-workspace');
+    $('workspace').hidden = false;
+    $('random-controls').hidden = true;
+    $('order-label').textContent = '';
+    $('session-title').textContent = '临时代码';
+    $('question-list').replaceChildren();
+    renderEditor();
+    history.replaceState(null, '', '#/editor');
+    document.title = `临时代码 · ${SITE_NAME}`;
+    return;
+  }
   if (!route.bank) {
     // Legacy problem links still remember the Hot 100 question, but start at banks.
     const legacySlug = location.hash.slice(1);
@@ -649,7 +677,7 @@ $('toggle-tags').addEventListener('click', () => {
   $('toggle-tags').textContent = expanded ? '收起提示' : '查看提示';
 });
 $('copy-code').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('code-editor').value); notify(isDiscussion() ? '思路已复制。' : '代码已复制，可粘贴到力扣验证。'); }
+  try { await navigator.clipboard.writeText($('code-editor').value); notify(isScratchpad() ? '代码已复制。' : isDiscussion() ? '思路已复制。' : '代码已复制，可粘贴到力扣验证。'); }
   catch { $('code-editor').focus(); $('code-editor').select(); notify('请按 Ctrl / ⌘ + C 复制已选中的草稿。'); }
 });
 $('reset-code').addEventListener('click', () => {
@@ -658,13 +686,18 @@ $('reset-code').addEventListener('click', () => {
   $('reset-title').textContent = questionsOnly ? '清空本题草稿？' : isDiscussion() || language === 'java' ? '恢复初始模板？' : '清空代码草稿？';
   $('reset-description').textContent = questionsOnly ? '将清空本题的思路草稿，其他题目的草稿不受影响。' : isDiscussion() ? '将恢复本题的作答提纲，其他题目的草稿不受影响。' : `将重置本题的 ${LANGUAGES[language].label} 草稿，其他语言和题目的草稿不受影响。`;
   $('reset-confirm').textContent = questionsOnly ? '清空草稿' : isDiscussion() || language === 'java' ? '恢复模板' : '清空草稿';
+  if (isScratchpad()) {
+    $('reset-title').textContent = '清空临时代码？';
+    $('reset-description').textContent = `将清空临时编辑器的 ${LANGUAGES[language].label} 草稿，其他语言和题目草稿不受影响。`;
+    $('reset-confirm').textContent = '清空草稿';
+  }
   $('reset-dialog').returnValue = '';
   $('reset-dialog').showModal();
 });
 $('reset-dialog').addEventListener('close', () => {
   if ($('reset-dialog').returnValue !== 'confirm') return;
   delete saved.drafts[draftKey(current.slug, draftLanguage())];
-  renderEditor(); persist(); notify(isDiscussion() ? '已重置本题思路草稿。' : `已重置本题 ${LANGUAGES[language].label} 草稿。`);
+  renderEditor(); persist(); notify(isScratchpad() ? `已清空临时 ${LANGUAGES[language].label} 草稿。` : isDiscussion() ? '已重置本题思路草稿。' : `已重置本题 ${LANGUAGES[language].label} 草稿。`);
 });
 $('toggle-catalog').addEventListener('click', () => {
   const expanded = document.querySelector('.sidebar').classList.toggle('expanded');

@@ -114,11 +114,13 @@ button:hover:not(:disabled) {
 }
 
 .bookshelf-intro {
+  position:relative;
   margin:0 28px 40px
 }
 
 .bookshelf-intro h1 {
   margin:0;
+  padding-right:44px;
   font-size:30px;
   font-weight:600;
   line-height:1.4;
@@ -131,6 +133,20 @@ button:hover:not(:disabled) {
   font-size:14px;
   line-height:1.8
 }
+
+.scratchpad-link {
+  position:absolute;
+  top:1px;
+  right:0;
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  border-radius:8px;
+  color:#61716a
+}
+
+.scratchpad-link:hover,.scratchpad-link:focus-visible { background:var(--soft); color:var(--accent) }
 
 .bookshelf {
   width:100%;
@@ -1617,6 +1633,26 @@ dialog p {
 .order-label:empty {
   display:none
 }
+
+.workspace.editor-workspace {
+  grid-template-columns:minmax(0,1fr);
+  max-width:1400px;
+  margin:0 auto
+}
+
+.editor-workspace .sidebar,
+.editor-workspace .problem-panel,
+.editor-workspace .mobile-tabs,
+.editor-workspace .navigation-bar,
+.editor-workspace #back-to-modes,
+.editor-workspace .session-divider:nth-of-type(2) { display:none }
+
+.editor-workspace .panels {
+  grid-template-columns:minmax(0,1fr);
+  padding-bottom:20px
+}
+
+.editor-workspace .editor-panel { display:flex }
 
 @media(max-width:900px) {
   .random-workspace .session-bar {
