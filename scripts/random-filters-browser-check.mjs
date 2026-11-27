@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { BANKS, storageKey } from '../src/banks.js';
 import { DIFFICULTIES, parsePracticeRoute, practiceHash } from '../src/core.js';
+import { openWorkbook } from './bookshelf-browser-check.mjs';
 
 export async function checkRandomFilters(browser) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -88,7 +89,7 @@ export async function checkRandomFilters(browser) {
       await assertPool(data.questions);
       await page.goForward();
       await page.locator('#bank-picker').waitFor({ state: 'visible' });
-      await page.locator(`[data-bank="${bank.id}"]`).click();
+      await openWorkbook(page, bank.id);
       await page.locator('#random-mode').click();
       await page.locator('#workspace').waitFor({ state: 'visible' });
       assert.equal(route().category, 'all');

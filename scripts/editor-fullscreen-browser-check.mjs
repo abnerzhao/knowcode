@@ -60,7 +60,7 @@ export async function checkEditorFullscreen(browser) {
     await active();
     assert.equal(await editor.inputValue(), '// fullscreen draft');
     await page.locator('#editor-theme').selectOption('dark');
-    assert.equal(await page.locator('.code-area').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(32, 40, 37)');
+    assert.equal(await page.locator('.code-area').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
     await page.locator('#code-language').selectOption('python');
     await editor.fill('print("fullscreen")');
     await page.locator('#code-language').selectOption('java');

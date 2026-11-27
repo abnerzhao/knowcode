@@ -19,7 +19,7 @@ for (const source of imageSources) {
 }
 const dist = path.join(root, 'dist');
 await mkdir(dist, { recursive: true });
-for (const name of ['index.html', 'styles.css', 'src']) {
+for (const name of ['index.html', 'styles.css', 'bookshelf.css', 'src']) {
   await cp(path.join(root, name), path.join(dist, name), { recursive: true });
 }
 await cp(path.join(root, 'public'), dist, { recursive: true });

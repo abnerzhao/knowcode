@@ -9,6 +9,7 @@ import { checkEditorFullscreen } from './editor-fullscreen-browser-check.mjs';
 import { checkCatalogCollapse, openCatalogQuestion } from './catalog-browser-check.mjs';
 import { checkRandomFilters } from './random-filters-browser-check.mjs';
 import { checkScratchpad } from './scratchpad-browser-check.mjs';
+import { checkBookshelf, openWorkbook } from './bookshelf-browser-check.mjs';
 
 const modulePath = process.env.PLAYWRIGHT_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
@@ -29,6 +30,8 @@ const checks = [];
 const screenshots = fileURLToPath(new URL('../.cache/screenshots/', import.meta.url));
 await mkdir(screenshots, { recursive: true });
 try {
+  await checkBookshelf(browser);
+  checks.push('紧凑立体书架支持滚轮、拖动、点击、键盘和首尾循环，无下方信息区；12本习题册可打开，深色模式页、移动端、减少动态效果及编辑器入口正常');
   await checkScratchpad(browser, screenshots);
   checks.push('首页独立编辑器复用六语言、高亮、缩进、格式化与撤销、复制、保存、配色、全屏和清空确认，草稿与题库隔离，无题库请求，手机与存储失败场景正常');
   await checkRandomFilters(browser);
@@ -45,7 +48,7 @@ try {
   assert.equal(await page.locator('[data-bank="hot100"] .book-title').textContent(), 'HOT 100');
   assert.equal(await page.locator('.bookshelf-intro p').innerText(), '从算法到系统设计，选一本，练一题。');
   assert.equal(await page.locator('.workbook').count(), BANKS.length);
-  assert.equal(await page.locator('.book-row').count(), Math.ceil(BANKS.length / 3));
+  assert.equal(await page.locator('.book-row').count(), 0);
   assert.equal(await page.locator('.book-label, .book-action').count(), 0);
   const favicon = await page.locator('link[rel="icon"]').getAttribute('href');
   const faviconResponse = await page.request.get(new URL(favicon, page.url()).href);
@@ -60,11 +63,8 @@ try {
     }
     for (const book of await page.locator('.workbook').all()) {
       assert.ok(await book.evaluate(el => {
-        const cover = el.querySelector('.book-object');
         const title = el.querySelector('.book-title');
-        return cover.offsetWidth <= 160 && el.children.length === 1 &&
-          title.children.length === 0 && title.scrollWidth <= title.clientWidth &&
-          getComputedStyle(title).fontSize === '18px' && getComputedStyle(title).whiteSpace === 'nowrap';
+        return el.children.length === 1 && title.children.length === 0 && title.scrollWidth <= title.clientWidth;
       }));
     }
   }
@@ -73,7 +73,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   assert.equal(await page.locator('#mode-picker').isVisible(), false);
   await page.screenshot({ path: `${screenshots}/banks.png`, fullPage: true });
-  await page.locator('[data-bank="hot100"] .book-cover').click();
+  await openWorkbook(page, 'hot100');
   await page.locator('#mode-picker').waitFor({ state: 'visible' });
   assert.equal(await page.title(), 'HOT 100 · 一题一会');
   assert.equal(await page.locator('#workspace').isVisible(), false);
@@ -366,7 +366,7 @@ try {
   await savePage.locator('#practice-bookshelf').click();
   await savePage.locator('#bank-picker').waitFor({ state: 'visible' });
   assert.equal(await dispatchSave({}), false);
-  await savePage.locator('[data-bank="hot100"]').click();
+  await openWorkbook(savePage, 'hot100');
   await savePage.locator('#mode-picker').waitFor({ state: 'visible' });
   assert.equal(await dispatchSave({}), false);
   await saveContext.close();
@@ -528,7 +528,7 @@ try {
   await blockedContext.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; });
   const blockedPage = await blockedContext.newPage();
   await blockedPage.goto('http://127.0.0.1:4173/');
-  await blockedPage.locator('[data-bank="hot100"]').click();
+  await openWorkbook(blockedPage, 'hot100');
   await blockedPage.locator('#mode-picker').waitFor({ state: 'visible' });
   await blockedPage.locator('#ordered-mode').click();
   await blockedPage.locator('#workspace').waitFor({ state: 'visible' });
@@ -537,7 +537,7 @@ try {
   checks.push('浏览器存储被禁用时仍可做题，并明确显示保存失败');
 
   await page.goto('http://127.0.0.1:4173/#rotate-array');
-  await page.locator('[data-bank="hot100"]').click();
+  await openWorkbook(page, 'hot100');
   await page.locator('#mode-picker').waitFor({ state: 'visible' });
   await page.locator('#ordered-mode').click();
   await page.locator('#workspace').waitFor({ state: 'visible' });
@@ -753,7 +753,7 @@ try {
     await page.locator('#bank-picker').waitFor({ state: 'visible' });
   }
   for (const bank of ['hot100', 'interview150']) {
-    await page.locator(`[data-bank="${bank}"]`).click();
+    await openWorkbook(page, bank);
     await page.locator('#ordered-mode').click();
     await page.locator('#workspace').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#code-editor').inputValue(), `// ${bank} 两数之和`);
@@ -824,7 +824,7 @@ try {
   await fasttrackPage.emulateMedia({ forcedColors: 'none' });
   await fasttrackPage.locator('#code-editor').fill('// 速通独立草稿');
   await fasttrackPage.locator('#practice-bookshelf').click();
-  await fasttrackPage.locator('[data-bank="hot100"]').click();
+  await openWorkbook(fasttrackPage, 'hot100');
   await fasttrackPage.locator('#ordered-mode').click();
   await fasttrackPage.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await fasttrackPage.locator('#problem-review').isVisible(), false);
@@ -840,7 +840,7 @@ try {
   const loadingPage = await loadingContext.newPage();
   await loadingPage.route('**/data/interview150.json', route => route.fulfill({ status: 503, body: 'Unavailable' }), { times: 1 });
   await loadingPage.goto('http://127.0.0.1:4173/');
-  await loadingPage.locator('[data-bank="interview150"]').click();
+  await openWorkbook(loadingPage, 'interview150');
   await loadingPage.locator('#load-error').waitFor({ state: 'visible' });
   assert.match(await loadingPage.locator('#load-error-message').innerText(), /503/);
   await loadingPage.locator('#retry-load').click();
@@ -849,14 +849,14 @@ try {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   await loadingPage.route('**/data/offer.json', async route => { await gate; await route.continue(); });
-  await loadingPage.locator('[data-bank="offer"]').click();
+  await openWorkbook(loadingPage, 'offer');
   await loadingPage.locator('#loading').waitFor({ state: 'visible' });
   await loadingPage.goBack();
   await loadingPage.locator('#bank-picker').waitFor({ state: 'visible' });
   const response = loadingPage.waitForResponse('**/data/offer.json');
   release();
   await (await response).finished();
-  await loadingPage.locator('[data-bank="hot100"]').click();
+  await openWorkbook(loadingPage, 'hot100');
   await loadingPage.locator('#ordered-mode').click();
   await loadingPage.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await loadingPage.locator('.question-button').count(), 100);
@@ -870,10 +870,13 @@ try {
   await themePage.locator('#workspace').waitFor({ state: 'visible' });
   const palette = () => themePage.locator('.code-area').evaluate(el => getComputedStyle(el).backgroundColor);
   assert.equal(await themePage.locator('#editor-theme').inputValue(), 'light');
-  assert.equal(await palette(), 'rgb(247, 249, 247)');
+  assert.equal(await palette(), 'rgb(255, 255, 255)');
+  assert.equal(await themePage.locator(':root').getAttribute('data-theme'), 'light');
+  assert.equal(await themePage.locator('#workspace-theme-slot #site-theme-toggle').isVisible(), true);
   await themePage.locator('#code-editor').fill('// 配色不能修改草稿\nclass Solution {}');
   await themePage.locator('#editor-theme').selectOption('dark');
-  assert.equal(await palette(), 'rgb(32, 40, 37)');
+  assert.equal(await palette(), 'rgb(0, 0, 0)');
+  assert.equal(await themePage.locator(':root').getAttribute('data-theme'), 'dark');
   assert.equal(await themePage.locator('#code-editor').inputValue(), '// 配色不能修改草稿\nclass Solution {}');
   await themePage.screenshot({ path: `${screenshots}/editor-code-dark.png`, fullPage: true });
   await themePage.reload();
@@ -881,7 +884,7 @@ try {
   assert.equal(await themePage.locator('#editor-theme').inputValue(), 'dark');
   assert.equal(await themePage.locator('#code-editor').inputValue(), '// 配色不能修改草稿\nclass Solution {}');
   await themePage.locator('#code-language').selectOption('python');
-  assert.equal(await palette(), 'rgb(32, 40, 37)');
+  assert.equal(await palette(), 'rgb(0, 0, 0)');
   for (const width of [320, 390, 768]) {
     await themePage.setViewportSize({ width, height: 844 });
     if (await themePage.locator('#show-editor').isVisible()) await themePage.locator('#show-editor').click();
@@ -896,7 +899,7 @@ try {
   assert.equal(await themePage.locator('#code-language').isVisible(), false);
   await themePage.locator('#code-editor').fill('独立的中文思路草稿');
   await themePage.locator('#editor-theme').selectOption('light');
-  assert.equal(await palette(), 'rgb(247, 249, 247)');
+  assert.equal(await palette(), 'rgb(255, 255, 255)');
   assert.equal(await themePage.locator('#code-editor').inputValue(), '独立的中文思路草稿');
   await themePage.setViewportSize({ width: 1440, height: 1000 });
   await themePage.screenshot({ path: `${screenshots}/editor-discussion-light.png`, fullPage: true });
@@ -904,10 +907,23 @@ try {
   await themePage.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await themePage.locator('#editor-theme').inputValue(), 'light');
   assert.equal(await themePage.locator('#code-editor').inputValue(), '独立的中文思路草稿');
-  await themePage.evaluate(() => localStorage.setItem('knowcode:editor-theme:v1', 'invalid'));
+  await themePage.evaluate(() => localStorage.setItem('knowcode:theme:v1', 'invalid'));
   await themePage.reload();
   await themePage.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await themePage.locator('#editor-theme').inputValue(), 'light');
+  await themePage.locator('#site-theme-toggle').click();
+  assert.equal(await themePage.locator('#editor-theme').inputValue(), 'dark');
+  await themePage.locator('#practice-bookshelf').click();
+  await themePage.locator('#bank-picker').waitFor({ state: 'visible' });
+  assert.equal(await themePage.locator('#home-theme-slot #site-theme-toggle').isVisible(), true);
+  await themePage.reload();
+  await themePage.locator('#bank-picker').waitFor({ state: 'visible' });
+  assert.equal(await themePage.locator(':root').getAttribute('data-theme'), 'dark');
+  await themePage.locator('#site-theme-toggle').click();
+  assert.equal(await themePage.locator(':root').getAttribute('data-theme'), 'light');
+  await themePage.goto('http://127.0.0.1:4173/#/os-network/ordered/os-process-thread');
+  await themePage.locator('#workspace').waitFor({ state: 'visible' });
+  assert.equal(await themePage.locator('#code-editor').inputValue(), '独立的中文思路草稿');
   await themePage.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new Error('Storage blocked'); };
     Storage.prototype.setItem = () => { throw new Error('Storage blocked'); };
@@ -915,10 +931,10 @@ try {
   await themePage.reload();
   await themePage.locator('#workspace').waitFor({ state: 'visible' });
   await themePage.locator('#editor-theme').selectOption('dark');
-  assert.equal(await palette(), 'rgb(32, 40, 37)');
+  assert.equal(await palette(), 'rgb(0, 0, 0)');
   assert.match(await themePage.locator('#toast').innerText(), /配色已切换.*无法保存/);
   await themeContext.close();
-  checks.push('草稿默认浅色，深浅配色跨题库和语言共用、刷新恢复；切换不改草稿，320px 不溢出，存储失败可继续切换');
+  checks.push('全站默认浅色，首页/模式页/练习页可切换主题；编辑器同步，刷新记忆，切换不改草稿，320px 不溢出，存储失败可继续切换');
   const navigationContext = await browser.newContext();
   const navigationPage = await navigationContext.newPage();
   navigationPage.on('pageerror', error => errors.push(error.message));
@@ -952,7 +968,7 @@ try {
     await navigationPage.goForward();
     await navigationPage.locator('#bank-picker').waitFor({ state: 'visible' });
     await navigationPage.reload();
-    await navigationPage.locator(`[data-bank="${bank}"]`).click();
+    await openWorkbook(navigationPage, bank);
     await navigationPage.locator('#ordered-mode').click();
     await navigationPage.locator('#workspace').waitFor({ state: 'visible' });
     assert.equal(await navigationPage.locator('#code-editor').inputValue(), draft);

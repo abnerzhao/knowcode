@@ -1,26 +1,32 @@
 import { DIFFICULTIES, LANGUAGES, SCRATCHPAD_STORAGE_KEY, draftKey, initialCode, indentedNewline, validateDataset, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, parsePracticeRoute, practiceHash } from './core.js';
 import { highlightCode } from './highlight.js';
 import { canFormat, formatDraft } from './formatter.js';
-import { BANKS, bankById, storageKey } from './banks.js';
+import { bankById, storageKey } from './banks.js';
 import { renderProblemHTML } from './content.js';
+import { initBookshelf } from './bookshelf.js';
 
 const $ = id => document.getElementById(id);
 const SITE_NAME = '一题一会';
-const EDITOR_THEME_KEY = 'knowcode:editor-theme:v1';
-let editorTheme = 'light';
-try { if (localStorage.getItem(EDITOR_THEME_KEY) === 'dark') editorTheme = 'dark'; }
-catch { /* Storage is optional; keep the default light palette. */ }
-function applyEditorTheme(theme) {
+const THEME_KEY = 'knowcode:theme:v1';
+let siteTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
   document.querySelector('.editor-panel').dataset.editorTheme = theme;
   $('editor-theme').value = theme;
+  const label = theme === 'dark' ? '切换为浅色' : '切换为深色';
+  $('site-theme-toggle').setAttribute('aria-label', label);
+  $('site-theme-toggle').title = label;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#000000' : '#ffffff';
 }
-applyEditorTheme(editorTheme);
-$('editor-theme').addEventListener('change', () => {
-  editorTheme = $('editor-theme').value === 'dark' ? 'dark' : 'light';
-  applyEditorTheme(editorTheme);
-  try { localStorage.setItem(EDITOR_THEME_KEY, editorTheme); }
+applyTheme(siteTheme);
+function setTheme(theme) {
+  siteTheme = theme === 'dark' ? 'dark' : 'light';
+  applyTheme(siteTheme);
+  try { localStorage.setItem(THEME_KEY, siteTheme); }
   catch { notify('配色已切换，但浏览器无法保存此偏好。'); }
-});
+}
+$('editor-theme').addEventListener('change', () => setTheme($('editor-theme').value));
+$('site-theme-toggle').addEventListener('click', () => setTheme(siteTheme === 'dark' ? 'light' : 'dark'));
 let data;
 let bank = bankById('hot100');
 let routeVersion = 0;
@@ -56,34 +62,7 @@ for (const [value, { label }] of Object.entries(LANGUAGES)) {
   $('code-language').add(new Option(label, value));
 }
 $('code-language').value = language;
-let shelfRow;
-for (const [index, item] of BANKS.entries()) {
-  if (index % 3 === 0) {
-    shelfRow = document.createElement('div');
-    shelfRow.className = 'book-row';
-    $('bank-options').append(shelfRow);
-  }
-  const button = document.createElement('button');
-  button.className = 'workbook';
-  button.dataset.bank = item.id;
-  button.setAttribute('aria-label', `${item.name}，${item.count} 题，开始练习`);
-  const book = document.createElement('span');
-  book.className = 'book-object';
-  const cover = document.createElement('span');
-  cover.className = 'book-cover';
-  const title = document.createElement('strong');
-  title.className = 'book-title';
-  title.textContent = item.name;
-  const footer = document.createElement('span');
-  footer.className = 'book-footer';
-  const count = document.createElement('span');
-  count.textContent = `${item.count} 道题`;
-  footer.append(count);
-  cover.append(title, footer);
-  book.append(cover);
-  button.append(book);
-  shelfRow.append(button);
-}
+initBookshelf(id => { location.hash = `#/${id}`; });
 
 function isDiscussion() { return current?.kind === 'discussion'; }
 function isScratchpad() { return mode === 'editor'; }
@@ -416,6 +395,8 @@ async function applyRoute() {
   current = null;
   const route = parsePracticeRoute(location.hash);
   mode = route.mode;
+  const themeSlot = isScratchpad() || mode ? 'workspace-theme-slot' : route.bank ? 'mode-theme-slot' : 'home-theme-slot';
+  $(themeSlot).append($('site-theme-toggle'));
   saved = isScratchpad() ? scratchSaved : bankSaves.get(bank.id);
   language = saved.language;
   $('code-language').value = language;
@@ -484,7 +465,9 @@ async function applyRoute() {
   }
   $('loading').hidden = true;
   $('back-to-modes').href = `#/${bank.id}`;
-  $('back-to-banks').textContent = `← 书架 · ${bank.name}`;
+  $('back-to-banks').textContent = '← 书架';
+  $('mode-title').textContent = bank.name;
+  $('mode-count').textContent = `${bank.count} 道题`;
   $('bank-source').href = data.source;
   $('bank-source').textContent = bank.curated || bank.kind === 'discussion' ? '选题参考 ↗' : '官方题单 ↗';
   $('catalog-caption').textContent = bank.curated ? '按结构与算法分类，可搜索题号或题型' : bank.kind === 'discussion' ? '按主题整理，难度为本站练习分级' : '按官方分类顺序排列';
@@ -536,10 +519,6 @@ function mobileView(editor) {
 }
 
 $('retry-load').addEventListener('click', applyRoute);
-$('bank-options').addEventListener('click', event => {
-  const button = event.target.closest('[data-bank]');
-  if (button) location.hash = `#/${button.dataset.bank}`;
-});
 $('ordered-mode').addEventListener('click', () => setMode('ordered'));
 $('random-mode').addEventListener('click', () => setMode('random'));
 $('code-language').addEventListener('change', event => {
