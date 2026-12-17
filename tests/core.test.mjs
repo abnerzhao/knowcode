@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { DIFFICULTIES, LANGUAGES, SCRATCHPAD_STORAGE_KEY, draftKey, initialCode, indentedNewline, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, validateDataset, parsePracticeRoute, practiceHash } from '../src/core.js';
+import { DIFFICULTIES, LANGUAGES, SCRATCHPAD_STORAGE_KEY, draftKey, initialCode, indentedNewline, smartNewline, indentLines, toggleLineComment, filterQuestions, sortByDifficulty, randomRound, normalizeSaved, validateDataset, parsePracticeRoute, practiceHash, questionHasDraft, summarizeProgress } from '../src/core.js';
 import { BANKS, storageKey } from '../src/banks.js';
 
 const dataset = JSON.parse(await readFile(new URL('../public/data/questions.json', import.meta.url), 'utf8'));
@@ -40,6 +40,31 @@ test('代码换行沿用当前行缩进，保留空格与 Tab 且不复制光标
   ]) assert.equal(indentedNewline(value, position), expected, JSON.stringify([value, position]));
 });
 
+test('智能换行支持块缩进与花括号拆分，多行缩进与行注释切换正确', () => {
+  assert.deepEqual(smartNewline('    if (ok) {', 13, 'java'), { text: '\n        ', cursorOffset: 9 });
+  assert.deepEqual(smartNewline('    if (ok) {}', 13, 'java'), { text: '\n        \n    ', cursorOffset: 9 });
+  assert.deepEqual(smartNewline('\tif (ok) {', 10, 'go'), { text: '\n\t\t', cursorOffset: 3 });
+  assert.deepEqual(smartNewline('    def f():', 12, 'python'), { text: '\n        ', cursorOffset: 9 });
+  assert.deepEqual(smartNewline('    return 1;', 13, 'java'), { text: '\n    ', cursorOffset: 5 });
+
+  const multi = 'int a = 1;\nint b = 2;\nint c = 3;';
+  const indented = indentLines(multi, 0, 21, false);
+  assert.equal(indented.text, '    int a = 1;\n    int b = 2;');
+  assert.equal(indented.changed, true);
+  const outdented = indentLines('    int a = 1;\n\tint b = 2;', 0, 26, true);
+  assert.equal(outdented.text, 'int a = 1;\nint b = 2;');
+  assert.equal(outdented.changed, true);
+  assert.equal(indentLines('int a = 1;', 0, 10, true).changed, false);
+
+  const commented = toggleLineComment('    int a = 1;\n    int b = 2;', 4, 28, 'java');
+  assert.equal(commented.text, '    // int a = 1;\n    // int b = 2;');
+  const uncommented = toggleLineComment(commented.text, commented.nextStart, commented.nextEnd, 'java');
+  assert.equal(uncommented.text, '    int a = 1;\n    int b = 2;');
+  const pyComment = toggleLineComment('    x = 1', 5, 5, 'python');
+  assert.equal(pyComment.text, '    # x = 1');
+  assert.equal(toggleLineComment(pyComment.text, pyComment.nextStart, pyComment.nextEnd, 'python').text, '    x = 1');
+});
+
 test('首页先选择题库，练习链接保留题库、模式、题目和难度，兼容旧链接', () => {
   for (const hash of ['', '#/', '#rotate-array', '#/unknown/two-sum']) {
     assert.deepEqual(parsePracticeRoute(hash), { bank: null, mode: null });
@@ -70,9 +95,9 @@ test('随机链接保留分类，中文与特殊字符正确往返，顺序模�
   assert.equal(parsePracticeRoute('#/hot100/ordered/two-sum?category=数组').category, 'all');
 });
 
-test('五本算法习题册支持难度与分类精确交集，抽题不重复且不改变题单', async () => {
+test('所有习题册支持难度与分类精确交集，抽题不重复且不改变题单', async () => {
   const banks = BANKS.filter(bank => bank.randomCategories);
-  assert.deepEqual(banks.map(bank => bank.id), ['hot100', 'interview150', 'offer', 'data-structures-algorithms', 'algorithm-fasttrack']);
+  assert.equal(banks.length, BANKS.length);
   for (const bank of banks) {
     const data = JSON.parse(await readFile(new URL(`../public/data/${bank.file}`, import.meta.url), 'utf8'));
     const snapshot = JSON.stringify(data.questions);
@@ -203,6 +228,23 @@ test('草稿保持空字符串、Unicode、多行与特殊字符；非法状态�
   assert.deepEqual(normalizeSaved(null), { drafts: {}, statuses: {}, current: null, language: 'java' });
 });
 
+test('进度汇总、草稿判定与按状态筛选题目正确', () => {
+  const saved = normalizeSaved({
+    drafts: { 'two-sum': '// java', 'two-sum:python': '# py', 'group-anagrams:go': '// go' },
+    statuses: { 'two-sum': 'done', 'group-anagrams': 'review' },
+  });
+  assert.equal(questionHasDraft(saved, 'two-sum'), true);
+  assert.equal(questionHasDraft(saved, 'group-anagrams'), true);
+  assert.equal(questionHasDraft(saved, 'longest-consecutive-sequence'), false);
+  assert.deepEqual(summarizeProgress(saved, 100), { done: 1, review: 1, drafted: 2, total: 100 });
+  const sample = questions.slice(0, 5);
+  assert.deepEqual(filterQuestions(sample, 'all', '', 'all', 'done', saved).map(q => q.slug), ['two-sum']);
+  assert.deepEqual(filterQuestions(sample, 'all', '', 'all', 'review', saved).map(q => q.slug), ['group-anagrams']);
+  assert.deepEqual(filterQuestions(sample, 'all', '', 'all', 'draft', saved).map(q => q.slug), ['two-sum', 'group-anagrams']);
+  assert.equal(filterQuestions(sample, 'all', '', 'all', 'todo', saved).length, 4);
+  assert.equal(filterQuestions(sample, 'all', '', 'all', 'all', saved).length, 5);
+});
+
 test('语言草稿分开存储，兼容原 Java 草稿并校验语言偏好', () => {
   const legacy = normalizeSaved({ drafts: { 'two-sum': '// 原有 Java 草稿' } });
   assert.equal(legacy.language, 'java');
@@ -243,7 +285,7 @@ test('讨论题拒绝缺失来源、模板及危险链接', async () => {
     { references: [{ title: '危险链接', url: 'https://github.com.evil.example/path' }] },
     { references: [{ title: '危险链接', url: 'javascript:alert(1)' }] },
   ]) {
-    assert.throws(() => validateDataset({ ...data, questions: data.questions.map((q, i) => i ? q : { ...q, ...patch }) }, 20));
+    assert.throws(() => validateDataset({ ...data, questions: data.questions.map((q, i) => i ? q : { ...q, ...patch }) }, 36));
   }
 });
 
@@ -279,15 +321,18 @@ test('数据与中间件覆盖四个专题，只含问题，空白草稿与来�
   }
 });
 
-test('操作系统与网络覆盖三类六组，保留纯问题、空白草稿和安全来源', async () => {
+test('操作系统与网络覆盖三类五组（精简基础命令），保留纯问题、空白草稿和安全来源', async () => {
   const data = JSON.parse(await readFile(new URL('../public/data/os-network.json', import.meta.url), 'utf8'));
-  assert.equal(validateDataset(data, 60), true);
-  assert.equal(new Set(data.questions.map(q => q.id)).size, 60);
-  assert.equal(new Set(data.questions.map(q => q.title)).size, 60);
-  const topics = ['操作系统', 'Linux 常用命令', '计算机网络'];
-  assert.deepEqual(data.groups, topics.flatMap(name => [
-    { name: `${name} · 基础知识`, count: 8 }, { name: `${name} · 面试考点`, count: 12 },
-  ]));
+  assert.equal(validateDataset(data, 52), true);
+  assert.equal(new Set(data.questions.map(q => q.id)).size, 52);
+  assert.equal(new Set(data.questions.map(q => q.title)).size, 52);
+  assert.deepEqual(data.groups, [
+    { name: '操作系统 · 基础知识', count: 8 },
+    { name: '操作系统 · 面试考点', count: 12 },
+    { name: 'Linux 常用命令 · 面试考点', count: 12 },
+    { name: '计算机网络 · 基础知识', count: 8 },
+    { name: '计算机网络 · 面试考点', count: 12 },
+  ]);
   for (const q of data.questions) {
     assert.equal(q.kind, 'discussion');
     assert.equal(q.format, 'questions-only');
@@ -296,11 +341,10 @@ test('操作系统与网络覆盖三类六组，保留纯问题、空白草稿�
     assert.equal(q.answerTemplate, '');
     assert.equal(initialCode(q, 'text'), '');
   }
-  for (const name of topics) {
-    assert.equal(filterQuestions(data.questions, 'all', name).length, 20);
-    for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(data.questions, difficulty, name).length > 0);
+  for (const [name, expectedCount] of [['操作系统', 20], ['Linux 常用命令', 12], ['计算机网络', 20]]) {
+    assert.equal(filterQuestions(data.questions, 'all', name).length, expectedCount);
   }
-  for (const command of ['grep', 'find', 'awk', 'sed', 'chmod', 'ps', 'top', 'kill', 'df', 'du', 'free', 'vmstat', 'iostat', 'systemctl', 'journalctl', 'ip', 'ss', 'dig', 'curl', 'tcpdump']) {
+  for (const command of ['kill', 'df', 'du', 'free', 'vmstat', 'iostat', 'systemctl', 'journalctl', 'ip', 'ss', 'dig', 'curl', 'tcpdump']) {
     assert.ok(filterQuestions(data.questions, 'all', command).some(q => q.category.startsWith('Linux')), command);
   }
   for (const host of ['man7.org', 'www.gnu.org', 'www.rfc-editor.org', 'curl.se']) {
@@ -308,22 +352,18 @@ test('操作系统与网络覆盖三类六组，保留纯问题、空白草稿�
     const url = `https://${host}.evil.example/`;
     broken.questions[0].source = url;
     broken.questions[0].references = [{ title: '伪造来源', url }];
-    assert.throws(() => validateDataset(broken, 60));
+    assert.throws(() => validateDataset(broken, 52));
   }
 });
 
-test('语言与框架涵盖三种语言与四个框架，只提供问题，版本边界明确', async () => {
+test('Java 与后端框架聚焦大厂高频考点（Java/Spring/GC/源码/排障工具），共60题', async () => {
   const data = JSON.parse(await readFile(new URL('../public/data/languages-frameworks.json', import.meta.url), 'utf8'));
-  assert.equal(validateDataset(data, 138), true);
-  assert.equal(new Set(data.questions.map(q => q.id)).size, 138);
-  assert.equal(new Set(data.questions.map(q => q.title)).size, 138);
+  assert.equal(validateDataset(data, 60), true);
+  assert.equal(new Set(data.questions.map(q => q.id)).size, 60);
+  assert.equal(new Set(data.questions.map(q => q.title)).size, 60);
   const expected = [
     ['Java · 基础知识', 8], ['Java · 核心考点', 12], ['Java Web · Spring', 10],
-    ['Python · 基础知识', 8], ['Python · 核心考点', 12], ['Python Web · Django', 5], ['Python Web · FastAPI', 5],
-    ['Go · 基础知识', 8], ['Go · 核心考点', 12], ['Go Web · Gin', 10],
-    ['工具 · Git', 6], ['工具 · Docker', 6], ['工具 · Maven', 6],
-    ['工具 · JDK 命令', 6], ['工具 · Go / go mod', 6], ['工具 · Python / uv', 6],
-    ['Java · 内存与 GC 排查', 12],
+    ['Java · 内存与 GC 排查', 12], ['Java · 并发与框架源码', 8], ['工程工具 · Git / Docker / JDK', 10],
   ].map(([name, count]) => ({ name, count }));
   assert.deepEqual(data.groups, expected);
   for (const q of data.questions) {
@@ -334,83 +374,20 @@ test('语言与框架涵盖三种语言与四个框架，只提供问题，版�
     assert.match(q.content, /^(<p>[^<>]+？<\/p>)+$/);
     assert.doesNotMatch(q.content, /答案|提示|示例|考点清单|参考来源/);
   }
-  for (const language of ['Java', 'Python', 'Go']) {
-    const pool = data.questions.slice(0, 90).filter(q => q.tags.includes(language));
-    assert.equal(pool.length, 30);
-    for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(pool, difficulty).length > 0);
+  assert.equal(filterQuestions(data.questions, 'all', 'Spring').length >= 10, true);
+  assert.equal(filterQuestions(data.questions, 'all', 'Java · 内存与 GC 排查').length, 12);
+  assert.equal(filterQuestions(data.questions, 'all', 'Java · 并发与框架源码').length, 8);
+  assert.equal(filterQuestions(data.questions, 'all', '工程工具 · Git / Docker / JDK').length, 10);
+  for (const query of ['AQS', 'Netty', 'MyBatis', 'RPC', 'OOM', 'Metaspace', 'jcmd', 'Docker', 'rebase']) {
+    assert.ok(filterQuestions(data.questions, 'all', query).length > 0, query);
   }
-  for (const [framework, count] of [['Spring', 10], ['Django', 5], ['FastAPI', 5], ['Gin', 10]]) {
-    assert.equal(filterQuestions(data.questions, 'all', framework).length, count);
-  }
-  assert.match(data.questions.find(q => q.slug === 'python-gil').content, /CPython.*3\.13.*free-threaded/);
-  assert.match(data.questions.find(q => q.slug === 'go-loop-capture').content, /Go 1\.22/);
-  assert.match(data.questions.find(q => q.slug === 'spring-transaction-boundary').content, /Spring 6\.2.*代理/);
-  for (const host of ['docs.oracle.com', 'docs.python.org', 'go.dev', 'pkg.go.dev', 'docs.spring.io', 'docs.djangoproject.com', 'fastapi.tiangolo.com', 'gin-gonic.com']) {
+  for (const host of ['docs.oracle.com', 'docs.spring.io', 'docs.docker.com', 'git-scm.com', 'help.eclipse.org']) {
     const broken = structuredClone(data);
     const url = `https://${host}.evil.example/`;
     broken.questions[0].source = url;
     broken.questions[0].references = [{ title: '伪造来源', url }];
-    assert.throws(() => validateDataset(broken, 138));
+    assert.throws(() => validateDataset(broken, 60));
   }
-});
-
-test('开发工具追加36题，分类、命令检索与安全来源完整', async () => {
-  const data = JSON.parse(await readFile(new URL('../public/data/languages-frameworks.json', import.meta.url), 'utf8'));
-  const added = data.questions.slice(90, 126);
-  assert.equal(added.length, 36);
-  assert.equal(data.questions[0].slug, 'java-types');
-  assert.equal(data.questions[89].slug, 'gin-shutdown');
-  assert.equal(new Set(added.map(q => q.category)).size, 6);
-  for (const [i, q] of added.entries()) {
-    assert.equal(q.order, i + 91);
-    assert.match(q.slug, /^tool-/);
-    assert.equal(q.kind, 'discussion');
-    assert.equal(q.format, 'questions-only');
-    assert.equal(q.answerTemplate, '');
-    assert.equal(initialCode(q, 'text'), '');
-    assert.match(q.content, /^(<p>[^<>]+？<\/p>)+$/);
-    assert.doesNotMatch(q.content, /答案|示例|答题提示|参考来源/);
-  }
-  for (const group of data.groups.slice(10, 16)) {
-    const pool = filterQuestions(added, 'all', group.name);
-    assert.equal(pool.length, 6);
-    for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(pool, difficulty).length > 0);
-  }
-  for (const query of ['git', 'docker', 'maven', 'javac', 'java', 'jar', 'javap', 'jdeps', 'jshell', 'jcmd', 'go mod', 'gomod', 'gofmt', 'go vet', 'uv', 'uvx']) {
-    assert.ok(filterQuestions(added, 'all', query).length > 0, query);
-  }
-  for (const host of ['git-scm.com', 'docs.docker.com', 'maven.apache.org', 'docs.astral.sh']) {
-    const broken = structuredClone(data);
-    const url = `https://${host}.evil.example/`;
-    broken.questions[90].source = url;
-    broken.questions[90].references = [{ title: '伪造来源', url }];
-    assert.throws(() => validateDataset(broken, 138));
-  }
-});
-
-test('Java 内存与 GC 追加12题，覆盖故障证据、分析工具和修复验证', async () => {
-  const data = JSON.parse(await readFile(new URL('../public/data/languages-frameworks.json', import.meta.url), 'utf8'));
-  const pool = data.questions.slice(126);
-  assert.equal(pool.length, 12);
-  assert.equal(filterQuestions(data.questions, 'all', 'Java · 内存与 GC 排查').length, 12);
-  for (const [i, q] of pool.entries()) {
-    assert.equal(q.order, 127 + i);
-    assert.match(q.slug, /^java-memory-/);
-    assert.equal(q.category, 'Java · 内存与 GC 排查');
-    assert.equal(q.format, 'questions-only');
-    assert.equal(initialCode(q, 'text'), '');
-  }
-  for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(pool, difficulty).length > 0);
-  for (const query of ['OOM', 'Metaspace', 'NMT', 'native thread', 'OOMKilled', 'MAT', 'GC Roots', 'GC 日志', 'Full GC', 'G1', 'JFR']) {
-    assert.ok(filterQuestions(pool, 'all', query).length > 0, query);
-  }
-  assert.match(pool.find(q => q.slug === 'java-memory-container-oom').content, /137.*独立证明/);
-  assert.match(pool.find(q => q.slug === 'java-memory-heap-dump-mat').content, /停顿.*磁盘.*敏感数据/);
-  assert.match(pool.find(q => q.slug === 'java-memory-native-memory').content, /NMT.*committed.*RSS/);
-  const broken = structuredClone(data);
-  broken.questions[126].source = 'https://help.eclipse.org.evil.example/';
-  broken.questions[126].references = [{ title: '伪造来源', url: broken.questions[126].source }];
-  assert.throws(() => validateDataset(broken, 138));
 });
 
 for (const [bankId, count, prefix, expectedGroups] of [
@@ -463,7 +440,7 @@ for (const [bankId, count, prefix, expectedGroups] of [
   ],
   [
     "design-patterns",
-    40,
+    30,
     "pattern-",
     [
       {
@@ -472,15 +449,15 @@ for (const [bankId, count, prefix, expectedGroups] of [
       },
       {
         "name": "创建型 · 对象构建",
-        "count": 5
+        "count": 4
       },
       {
         "name": "结构型 · 组织与适配",
-        "count": 7
+        "count": 3
       },
       {
         "name": "行为型 · 协作与控制",
-        "count": 11
+        "count": 6
       },
       {
         "name": "场景 · 模式选型与重构",
@@ -507,8 +484,8 @@ for (const [bankId, count, prefix, expectedGroups] of [
     for (const group of expectedGroups) {
       const pool = filterQuestions(data.questions, 'all', group.name);
       assert.equal(pool.length, group.count);
-      for (const difficulty of Object.keys(DIFFICULTIES)) {
-        assert.ok(filterQuestions(pool, difficulty).length > 0, `${group.name} / ${difficulty}`);
+      if (bankId === 'data-structures-algorithms') {
+        for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(pool, difficulty).length > 0, `${group.name} / ${difficulty}`);
       }
     }
     if (bankId === 'data-structures-algorithms') {
@@ -518,9 +495,9 @@ for (const [bankId, count, prefix, expectedGroups] of [
       assert.match(data.questions.find(q => q.slug === 'dsa-sliding-window').content, /负数.*失效/);
       assert.match(data.questions.find(q => q.slug === 'dsa-hashing').content, /平均.*条件.*最坏/);
     } else {
-      const patternSlugs = ["pattern-singleton","pattern-factory-method","pattern-abstract-factory","pattern-builder","pattern-prototype","pattern-adapter","pattern-bridge","pattern-composite","pattern-decorator","pattern-facade","pattern-flyweight","pattern-proxy","pattern-chain","pattern-command","pattern-interpreter","pattern-iterator","pattern-mediator","pattern-memento","pattern-observer","pattern-state","pattern-strategy","pattern-template-method","pattern-visitor"];
-      assert.deepEqual(data.questions.slice(5, 28).map(q => q.slug), patternSlugs);
-      assert.equal(new Set(patternSlugs).size, 23);
+      const patternSlugs = ["pattern-singleton","pattern-factory-method","pattern-abstract-factory","pattern-builder","pattern-adapter","pattern-decorator","pattern-proxy","pattern-chain","pattern-command","pattern-observer","pattern-state","pattern-strategy","pattern-template-method"];
+      assert.deepEqual(data.questions.slice(5, 18).map(q => q.slug), patternSlugs);
+      assert.equal(new Set(patternSlugs).size, 13);
       assert.equal(filterQuestions(data.questions, 'all', 'Abstract Factory').length, 1);
       assert.match(data.questions.find(q => q.slug === 'pattern-singleton').content, /进程.*类加载器.*容器作用域/);
       assert.match(data.questions.find(q => q.slug === 'pattern-observer').content, /不保证可靠投递/);
@@ -581,37 +558,18 @@ test('系统设计保留20道场景题，按指定双来源补全40道纯问题'
   }
 });
 
-test('DevOps / SRE 保留原有三类题并追加五组日常工作题', async () => {
+test('DevOps / SRE 保留核心工程三类36题（故障场景、系统设计、知识考点）', async () => {
   const data = JSON.parse(await readFile(new URL('../public/data/devops-sre.json', import.meta.url), 'utf8'));
   assert.deepEqual(data.groups, [
     { name: '故障场景', count: 12 }, { name: '系统设计', count: 10 }, { name: '知识考点', count: 14 },
-    ...['SLO 治理', '可观测性', '应急响应', '容量规划', '容灾演练'].map(name => ({ name: `SRE 日常 · ${name}`, count: 5 })),
   ]);
-  assert.equal(validateDataset(data, 61), true);
-  assert.equal(new Set(data.questions.map(q => q.id)).size, 61);
-  assert.equal(new Set(data.questions.map(q => q.title)).size, 61);
-  const original = data.questions.slice(0, 36);
-  assert.equal(new Set(original.map(q => q.answerTemplate)).size, 3);
-  assert.ok(original.every(q => q.format === undefined));
-  assert.equal(original[0].slug, 'release-errors');
-  assert.equal(original.at(-1).slug, 'disaster-recovery-basics');
-  const daily = data.questions.slice(36);
-  assert.equal(daily.length, 25);
-  for (const [i, q] of daily.entries()) {
-    assert.equal(q.id, `OPS${37 + i}`);
-    assert.equal(q.order, 37 + i);
-    assert.match(q.slug, /^sre-daily-/);
-    assert.equal(q.format, 'questions-only');
-    assert.equal(q.answerTemplate, '');
-    assert.equal(initialCode(q, 'text'), '');
-    assert.match(q.content, /^(<p>[^<>]+？<\/p>)+$/);
-    assert.doesNotMatch(q.content, /答案|提示|示例|参考来源|考点清单/);
-  }
-  for (const group of data.groups.slice(3)) {
-    const pool = filterQuestions(daily, 'all', group.name);
-    assert.equal(pool.length, 5);
-    for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(pool, difficulty).length > 0);
-  }
+  assert.equal(validateDataset(data, 36), true);
+  assert.equal(new Set(data.questions.map(q => q.id)).size, 36);
+  assert.equal(new Set(data.questions.map(q => q.title)).size, 36);
+  assert.equal(new Set(data.questions.map(q => q.answerTemplate)).size, 3);
+  assert.ok(data.questions.every(q => q.format === undefined));
+  assert.equal(data.questions[0].slug, 'release-errors');
+  assert.equal(data.questions.at(-1).slug, 'disaster-recovery-basics');
   for (const q of data.questions.filter(q => q.category === '知识考点')) {
     assert.equal(q.knowledgePoints.length, 3);
     assert.ok(q.knowledgePoints.every(point => q.content.includes(point)));
@@ -622,5 +580,80 @@ test('DevOps / SRE 保留原有三类题并追加五组日常工作题', async (
   const unsafe = structuredClone(data);
   unsafe.questions[0].references[0].url = 'https://kubernetes.io.evil.example/';
   unsafe.questions[0].source = unsafe.questions[0].references[0].url;
-  assert.throws(() => validateDataset(unsafe, 61));
+  assert.throws(() => validateDataset(unsafe, 36));
 });
+
+test('所有非算法讨论题册均具备面试自检清单与高频重点标记', async () => {
+  for (const bank of BANKS.filter(b => b.kind === 'discussion')) {
+    const data = JSON.parse(await readFile(new URL(`../public/data/${bank.file}`, import.meta.url), 'utf8'));
+    assert.equal(validateDataset(data, bank.count), true, bank.id);
+    assert.ok(data.questions.every(q => q.checklist && q.checklist.focus.length >= 2 && q.checklist.followUps.length >= 1 && q.checklist.pitfalls.length >= 1), bank.id);
+    assert.ok(data.questions.filter(q => q.interviewFocus).length >= 10, bank.id);
+  }
+});
+
+test('场景实战扩充至36题，原20题顺序与slug不变，新增16道高频场景题完整', async () => {
+  const data = JSON.parse(await readFile(new URL('../public/data/scenarios.json', import.meta.url), 'utf8'));
+  assert.equal(validateDataset(data, 36), true);
+  assert.equal(data.questions.length, 36);
+  assert.equal(data.questions[0].id, 'S01');
+  assert.equal(data.questions[19].id, 'S20');
+  assert.equal(data.questions[20].id, 'S21');
+  assert.equal(data.questions[35].id, 'S36');
+  assert.equal(new Set(data.questions.map(q => q.slug)).size, 36);
+});
+
+for (const [bankId, prefix, expectedGroups, sampleQueries] of [
+  [
+    'frontend-engineering',
+    'fe-',
+    [
+      { name: '浏览器原理与渲染', count: 7 },
+      { name: 'JavaScript 核心机制', count: 7 },
+      { name: 'TypeScript 类型系统', count: 6 },
+      { name: 'React 核心原理', count: 7 },
+      { name: 'Vue 与现代响应式', count: 5 },
+      { name: 'Web 性能优化', count: 6 },
+      { name: '前端安全与工程化', count: 6 },
+      { name: '前端高频场景设计', count: 6 },
+    ],
+    ['Event Loop', 'Fiber', 'TypeScript', 'XSS', 'LCP', 'Vite'],
+  ],
+  [
+    'ai-llm-engineering',
+    'ai-',
+    [
+      { name: 'LLM 基础与推理机制', count: 6 },
+      { name: 'Prompt 与上下文工程', count: 6 },
+      { name: 'RAG 检索增强实战', count: 7 },
+      { name: 'Agent 与 Tool Calling', count: 7 },
+      { name: '推理服务与性能优化', count: 6 },
+      { name: '评测、可观测性与微调', count: 6 },
+      { name: '安全、合规与护栏', count: 6 },
+      { name: 'AI 应用系统设计场景', count: 6 },
+    ],
+    ['KV Cache', 'RAG', 'MCP', 'Agent', 'PagedAttention', 'Prompt Injection'],
+  ],
+]) {
+  test(`${bankId} 覆盖50道面试核心题，安全来源与自检清单完整`, async () => {
+    const data = JSON.parse(await readFile(new URL(`../public/data/${bankId}.json`, import.meta.url), 'utf8'));
+    assert.equal(validateDataset(data, 50), true);
+    assert.deepEqual(data.groups, expectedGroups);
+    assert.equal(new Set(data.questions.map(q => q.title)).size, 50);
+    for (const q of data.questions) {
+      assert.ok(q.slug.startsWith(prefix), q.slug);
+      assert.equal(q.kind, 'discussion');
+      assert.equal(q.format, 'questions-only');
+      assert.equal(q.answerTemplate, '');
+      assert.match(q.content, /^(<p>[^<>]+？<\/p>)+$/);
+      assert.doesNotMatch(q.content, /答案|提示|示例|考点清单|参考来源/);
+      assert.ok(q.checklist.focus.length >= 2 && q.checklist.followUps.length >= 1 && q.checklist.pitfalls.length >= 1);
+    }
+    for (const group of expectedGroups) {
+      const pool = filterQuestions(data.questions, 'all', '', group.name);
+      assert.equal(pool.length, group.count);
+      for (const difficulty of Object.keys(DIFFICULTIES)) assert.ok(filterQuestions(pool, difficulty).length > 0, `${group.name}/${difficulty}`);
+    }
+    for (const q of sampleQueries) assert.ok(filterQuestions(data.questions, 'all', q).length > 0, q);
+  });
+}

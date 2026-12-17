@@ -1,6 +1,8 @@
 import { bankById } from './banks.js';
 
 export const DIFFICULTIES = { easy: '简单', medium: '中等', hard: '困难' };
+export const STATUSES = { done: '已掌握', review: '待复习' };
+export const STATUS_FILTERS = { all: '全部', todo: '未掌握', review: '待复习', done: '已掌握', draft: '有草稿' };
 export const STORAGE_KEY = 'hot100-review:v1';
 export const SCRATCHPAD_STORAGE_KEY = 'knowcode:scratchpad:v1';
 export const LANGUAGES = {
@@ -16,6 +18,99 @@ export function indentedNewline(value, position) {
   const before = value.slice(0, position);
   const line = before.slice(before.lastIndexOf('\n') + 1);
   return '\n' + line.match(/^[\t ]*/)[0];
+}
+
+export function smartNewline(value, position, language = 'java') {
+  const before = value.slice(0, position);
+  const line = before.slice(before.lastIndexOf('\n') + 1);
+  const indent = line.match(/^[\t ]*/)[0];
+  const unit = indent.startsWith('\t') && !indent.includes(' ') ? '\t' : '    ';
+  const trimmed = line.trimEnd();
+  const opensBlock = language === 'python' ? trimmed.endsWith(':') : trimmed.endsWith('{');
+  if (opensBlock) {
+    const inner = indent + unit;
+    if (language !== 'python' && value[position] === '}') {
+      return { text: `\n${inner}\n${indent}`, cursorOffset: 1 + inner.length };
+    }
+    return { text: `\n${inner}`, cursorOffset: 1 + inner.length };
+  }
+  return { text: `\n${indent}`, cursorOffset: 1 + indent.length };
+}
+
+function lineRange(value, start, end) {
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  const endProbe = end > start && value[end - 1] === '\n' ? end - 1 : end;
+  const nextNl = value.indexOf('\n', endProbe);
+  const lineEnd = nextNl === -1 ? value.length : nextNl;
+  return { lineStart, lineEnd };
+}
+
+export function indentLines(value, start, end, outdent = false) {
+  const { lineStart, lineEnd } = lineRange(value, start, end);
+  const block = value.slice(lineStart, lineEnd);
+  const lines = block.split('\n');
+  let firstDelta = 0;
+  let totalDelta = 0;
+  const updated = lines.map((line, idx) => {
+    if (!outdent) {
+      if (lines.length > 1 && line === '') return line;
+      if (idx === 0) firstDelta = 4;
+      totalDelta += 4;
+      return `    ${line}`;
+    }
+    let removed = 0;
+    if (line.startsWith('\t')) removed = 1;
+    else {
+      const m = line.match(/^ {1,4}/);
+      if (m) removed = m[0].length;
+    }
+    if (idx === 0) firstDelta = -removed;
+    totalDelta -= removed;
+    return line.slice(removed);
+  });
+  const text = updated.join('\n');
+  const nextStart = Math.max(lineStart, start + firstDelta);
+  const nextEnd = Math.max(nextStart, end + totalDelta);
+  return { text, replaceStart: lineStart, replaceEnd: lineEnd, nextStart, nextEnd, changed: text !== block };
+}
+
+export function toggleLineComment(value, start, end, language = 'java') {
+  const token = language === 'python' ? '#' : '//';
+  const { lineStart, lineEnd } = lineRange(value, start, end);
+  const block = value.slice(lineStart, lineEnd);
+  const lines = block.split('\n');
+  const nonEmpty = lines.filter(line => line.trim().length > 0);
+  const targetLines = nonEmpty.length ? nonEmpty : lines;
+  const allCommented = targetLines.every(line => line.trimStart().startsWith(token));
+  let firstDelta = 0;
+  let totalDelta = 0;
+  let updated;
+  if (allCommented) {
+    updated = lines.map((line, idx) => {
+      if (nonEmpty.length && !line.trim()) return line;
+      const lead = line.match(/^[\t ]*/)[0];
+      const rest = line.slice(lead.length);
+      const cut = rest.startsWith(`${token} `) ? token.length + 1 : rest.startsWith(token) ? token.length : 0;
+      if (idx === 0) firstDelta = -cut;
+      totalDelta -= cut;
+      return lead + rest.slice(cut);
+    });
+  } else {
+    const minIndent = nonEmpty.length
+      ? Math.min(...nonEmpty.map(line => line.match(/^[\t ]*/)[0].length))
+      : 0;
+    const prefix = `${token} `;
+    updated = lines.map((line, idx) => {
+      if (nonEmpty.length && !line.trim()) return line;
+      if (idx === 0) firstDelta = prefix.length;
+      totalDelta += prefix.length;
+      return line.slice(0, minIndent) + prefix + line.slice(minIndent);
+    });
+  }
+  const text = updated.join('\n');
+  const nextStart = Math.max(lineStart, start + firstDelta);
+  const nextEnd = start === end ? nextStart : Math.max(nextStart, end + totalDelta);
+  return { text, replaceStart: lineStart, replaceEnd: lineEnd, nextStart, nextEnd };
 }
 
 // Keep the original Java keys so existing drafts need no migration.
@@ -43,7 +138,11 @@ export function isReferenceURL(value) {
         'docs.spring.io', 'docs.djangoproject.com', 'fastapi.tiangolo.com', 'gin-gonic.com',
         'git-scm.com', 'docs.docker.com', 'maven.apache.org', 'docs.astral.sh', 'help.eclipse.org',
         'algs4.cs.princeton.edu', 'ocw.mit.edu', 'cses.fi', 'www.informit.com',
-        'www.unicode.org', 'blog.cleancoder.com', 'bytebytego.com'].includes(url.hostname);
+        'www.unicode.org', 'blog.cleancoder.com', 'bytebytego.com',
+        'developer.mozilla.org', 'react.dev', 'vuejs.org', 'www.typescriptlang.org',
+        'web.dev', 'vite.dev', 'webpack.js.org', 'tc39.es', 'html.spec.whatwg.org', 'v8.dev',
+        'platform.openai.com', 'docs.anthropic.com', 'ai.google.dev', 'huggingface.co',
+        'modelcontextprotocol.io', 'docs.vllm.ai', 'arxiv.org', 'owasp.org', 'genai.owasp.org'].includes(url.hostname);
   } catch { return false; }
 }
 
@@ -76,6 +175,13 @@ export function validateDataset(data, count = 100) {
     if (q.interviewFocus !== undefined && (typeof q.interviewFocus !== 'string' || !q.interviewFocus.trim())) {
       throw new Error('面试重点标记缺少有效说明。');
     }
+    if (q.checklist !== undefined) {
+      const validList = (list, min) => Array.isArray(list) && list.length >= min && list.every(item => typeof item === 'string' && item.trim().length > 0);
+      if (!q.checklist || typeof q.checklist !== 'object' || Array.isArray(q.checklist) ||
+          !validList(q.checklist.focus, 2) || !validList(q.checklist.followUps, 1) || !validList(q.checklist.pitfalls, 1)) {
+        throw new Error('面试自检清单不完整。');
+      }
+    }
     if (q.review !== undefined && (typeof q.review !== 'string' || !q.review.trim() ||
         typeof q.technique !== 'string' || !q.technique.trim())) throw new Error('速通笔记或题型不完整。');
     if ((q.format !== undefined && !questionsOnly) || (questionsOnly && q.kind !== 'discussion')) throw new Error('题目格式无效。');
@@ -99,11 +205,43 @@ export function validateDataset(data, count = 100) {
   return true;
 }
 
-export function filterQuestions(questions, difficulty = 'all', query = '', category = 'all') {
+export function questionHasDraft(saved, slug) {
+  if (!saved?.drafts || !slug) return false;
+  if (Object.hasOwn(saved.drafts, slug)) return true;
+  const prefix = `${slug}:`;
+  return Object.keys(saved.drafts).some(key => key.startsWith(prefix));
+}
+
+export function summarizeProgress(saved, total = 0) {
+  const statuses = saved?.statuses || {};
+  let done = 0;
+  let review = 0;
+  for (const value of Object.values(statuses)) {
+    if (value === 'done') done++;
+    else if (value === 'review') review++;
+  }
+  const draftSlugs = new Set();
+  for (const key of Object.keys(saved?.drafts || {})) {
+    const slug = key.split(':')[0];
+    if (slug) draftSlugs.add(slug);
+  }
+  return { done, review, drafted: draftSlugs.size, total };
+}
+
+export function filterQuestions(questions, difficulty = 'all', query = '', category = 'all', statusFilter = 'all', saved = null) {
   const text = query.trim().toLowerCase();
-  return questions.filter(q => (difficulty === 'all' || q.difficulty === difficulty) &&
-    (category === 'all' || q.category === category) &&
-    (!text || `${q.id} ${q.title} ${q.englishTitle} ${q.category} ${q.technique || ''}`.toLowerCase().includes(text)));
+  return questions.filter(q => {
+    if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
+    if (category !== 'all' && q.category !== category) return false;
+    if (statusFilter !== 'all' && saved) {
+      const status = saved.statuses?.[q.slug];
+      if (statusFilter === 'todo' && status === 'done') return false;
+      if (statusFilter === 'review' && status !== 'review') return false;
+      if (statusFilter === 'done' && status !== 'done') return false;
+      if (statusFilter === 'draft' && !questionHasDraft(saved, q.slug)) return false;
+    }
+    return !text || `${q.id} ${q.title} ${q.englishTitle} ${q.category} ${q.technique || ''}`.toLowerCase().includes(text);
+  });
 }
 
 // Sort a catalog group without changing the workbook's practice order.

@@ -19,60 +19,16 @@
       "count": 10
     },
     {
-      "name": "Python · 基础知识",
-      "count": 8
-    },
-    {
-      "name": "Python · 核心考点",
-      "count": 12
-    },
-    {
-      "name": "Python Web · Django",
-      "count": 5
-    },
-    {
-      "name": "Python Web · FastAPI",
-      "count": 5
-    },
-    {
-      "name": "Go · 基础知识",
-      "count": 8
-    },
-    {
-      "name": "Go · 核心考点",
-      "count": 12
-    },
-    {
-      "name": "Go Web · Gin",
-      "count": 10
-    },
-    {
-      "name": "工具 · Git",
-      "count": 6
-    },
-    {
-      "name": "工具 · Docker",
-      "count": 6
-    },
-    {
-      "name": "工具 · Maven",
-      "count": 6
-    },
-    {
-      "name": "工具 · JDK 命令",
-      "count": 6
-    },
-    {
-      "name": "工具 · Go / go mod",
-      "count": 6
-    },
-    {
-      "name": "工具 · Python / uv",
-      "count": 6
-    },
-    {
       "name": "Java · 内存与 GC 排查",
       "count": 12
+    },
+    {
+      "name": "Java · 并发与框架源码",
+      "count": 8
+    },
+    {
+      "name": "工程工具 · Git / Docker / JDK",
+      "count": 10
     }
   ],
   "questions": [
@@ -98,7 +54,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 基本类型与包装类型在默认值、内存语义和相等比较上有什么区别？</p><p>自动装箱、拆箱与缓存机制容易导致哪些空指针或比较问题？</p>"
+      "content": "<p>Java 基本类型与包装类型在默认值、内存语义和相等比较上有什么区别？</p><p>自动装箱、拆箱与缓存机制容易导致哪些空指针或比较问题？</p>",
+      "checklist": {
+        "focus": [
+          "区分基本类型与包装类型在默认值（0/false vs null）、栈/堆存储与 ==（值比较 vs 引用比较）上的语义差异",
+          "讲清自动装箱调用 valueOf()、拆箱调用 xxxValue()，以及 IntegerCache（默认 -128~127）对 == 比较结果的影响",
+          "说明混合运算（包装类与基本类型做 == 或三目运算符）触发隐式拆箱的条件及空指针来源"
+        ],
+        "followUps": [
+          "三目运算符 `flag ? integerVal : primitiveInt` 中如果 integerVal 为 null，为什么会直接抛出 NPE？",
+          "除了 Integer 之外，Byte、Short、Long、Character、Boolean 各自的缓存范围是什么，Float/Double 为什么不缓存？"
+        ],
+        "pitfalls": [
+          "误以为 `Integer a = 128; Integer b = 128; a == b` 为 true，或忽略 `-XX:AutoBoxCacheMax` 可调上限",
+          "只答“包装类放堆里、基本类型放栈里”，忽略对象的成员变量基本类型随对象存在堆中"
+        ]
+      }
     },
     {
       "order": 2,
@@ -122,7 +93,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>抽象类与接口分别适合什么场景？</p><p>重载、重写、静态方法隐藏与运行时多态有什么区别？</p>"
+      "content": "<p>抽象类与接口分别适合什么场景？</p><p>重载、重写、静态方法隐藏与运行时多态有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "区分抽象类（单继承、可持有实例状态与构造器、表达 is-a）与接口（多实现、行为契约、JDK 8+ 支持 default/static 与 JDK 9 private 方法）的选型边界",
+          "讲清重载（编译期静态分派，看声明类型与参数列表）与重写（运行期动态分派，看实际对象类型与方法表 vtable）的本质差异",
+          "解释静态方法、私有方法与成员变量不存在多态覆盖，子类同名静态方法仅是隐藏（hiding）"
+        ],
+        "followUps": [
+          "一个类同时实现两个包含相同签名 default 方法的接口时，编译期如何处理、代码中如何指定调用哪一个？",
+          "在父类构造器中调用被子类重写的方法，为什么可能导致子类字段仍为零值或 NPE？"
+        ],
+        "pitfalls": [
+          "把方法返回值不同当成合法的重载条件，或忽略重写时的协变返回类型与访问修饰符不能更严格的规则",
+          "误认为静态方法或字段也会按运行时实际类型动态分派"
+        ]
+      }
     },
     {
       "order": 3,
@@ -146,7 +132,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>equals 与 hashCode 需要遵守什么约定？</p><p>把可变对象作为 HashMap 的键可能出现什么问题，如何设计一个可靠的不可变值对象？</p>"
+      "content": "<p>equals 与 hashCode 需要遵守什么约定？</p><p>把可变对象作为 HashMap 的键可能出现什么问题，如何设计一个可靠的不可变值对象？</p>",
+      "interviewFocus": "equals/hashCode 契约与不可变对象是 Java 集合正确性与并发安全的基础，面试官常借 HashMap 丢键场景排查基本功。",
+      "checklist": {
+        "focus": [
+          "完整陈述 equals 的五大性质（自反、对称、传递、一致、非空）以及“equals 为 true 则 hashCode 必相等”的契约",
+          "说明把可变对象作为 HashMap/HashSet 的键并在放入后修改参与 hashCode 的字段，会导致定位到错误桶位而查不到、删不掉甚至泄漏",
+          "列出设计不可变值对象的要点：final 类或私有构造、private final 字段、无 setter、构造与 getter 对可变内部集合/数组做防御性拷贝（或使用 Java 17 record + List.copyOf）"
+        ],
+        "followUps": [
+          "在继承体系中重写 equals 时，用 instanceof 还是 getClass() 比较类型，为什么 instanceof 容易破坏对称性？",
+          "Java 17 的 record 自动生成的 equals/hashCode 在包含数组或可变 List 字段时是否保证真正不可变？"
+        ],
+        "pitfalls": [
+          "把契约记反，误以为“hashCode 相等则 equals 必须为 true”",
+          "只给字段加 final 就宣称对象不可变，忽略引用指向的 Date/List/数组内容仍可被外部篡改"
+        ]
+      }
     },
     {
       "order": 4,
@@ -170,7 +172,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>String 为什么不可变，字符串常量池与 intern 分别是什么？</p><p>循环拼接字符串时如何选择 String、StringBuilder 和 StringBuffer？</p>"
+      "content": "<p>String 为什么不可变，字符串常量池与 intern 分别是什么？</p><p>循环拼接字符串时如何选择 String、StringBuilder 和 StringBuffer？</p>",
+      "interviewFocus": "String 不可变性串起了安全、哈希缓存、常量池与高频拼接性能，是最容易顺藤摸瓜问到字节码和内存分配的考点。",
+      "checklist": {
+        "focus": [
+          "从安全性（类加载器/文件路径/网络参数）、hashCode 缓存（HashMap 高频键）与字符串常量池复用三个维度解释 String 不可变的设计原因及 JDK 9+ byte[] + coder 压缩存储",
+          "区分字面量入池与 new String() 堆对象的差异，讲清 JDK 7+ 字符串常量池位于堆中以及 intern() 记录首次出现引用的语义",
+          "对比循环内外拼接：单行字面量/变量拼接由编译器优化（JDK 9+ invokedynamic makeConcatWithConstants），循环内必须显式使用 StringBuilder，跨线程共享缓冲才考虑 StringBuffer"
+        ],
+        "followUps": [
+          "在循环中使用 `s += item` 为什么会产生大量临时对象，JDK 9+ 的 invokedynamic 字符串拼接能消除循环内的重复扩容吗？",
+          "高并发场景下滥用 String.intern() 为什么会拖慢性能，StringTable 桶大小（-XX:StringTableSize）不足会有什么表现？"
+        ],
+        "pitfalls": [
+          "误以为 JDK 8/17 的字符串常量池仍在永久代或元空间（Metaspace）中",
+          "把 String 不可变单纯归因于 `private final byte[] value`，忽略不暴露内部数组且类为 final 防止子类破坏语义"
+        ]
+      }
     },
     {
       "order": 5,
@@ -194,7 +212,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>受检异常与非受检异常有什么区别，异常处理应放在哪一层？</p><p>try-with-resources 如何处理关闭失败与被抑制的异常？</p>"
+      "content": "<p>受检异常与非受检异常有什么区别，异常处理应放在哪一层？</p><p>try-with-resources 如何处理关闭失败与被抑制的异常？</p>",
+      "checklist": {
+        "focus": [
+          "区分 Checked Exception（强制调用方显式恢复或声明）与 Unchecked Exception（RuntimeException/Error，编程错误或不可恢复故障），说明在分层架构中应于边界层统一转译而非层层吞异常",
+          "讲清 try-with-resources 要求实现 AutoCloseable，按声明逆序自动调用 close()，且当 try 块与 close() 同时抛异常时，主异常被抛出而 close 异常通过 addSuppressed 挂载",
+          "对比传统 try-finally 中 finally 抛异常或 return 会直接覆盖 try 块原始异常的隐患"
+        ],
+        "followUps": [
+          "为什么在高频业务校验分支中用抛异常代替返回状态码会带来显著开销（fillInStackTrace）？",
+          "try-with-resources 里如果装饰流（如 BufferedOutputStream 包装 FileOutputStream）在 close 时刷新失败，底层流是否仍能保证关闭？"
+        ],
+        "pitfalls": [
+          "在 finally 块里写 return 语句，导致 try/catch 中的异常被静默吞掉",
+          "捕获 Exception 后只打印 `e.getMessage()` 或空 catch，丢失堆栈与 suppressed 异常链"
+        ]
+      }
     },
     {
       "order": 6,
@@ -218,7 +251,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 泛型的类型擦除会影响哪些运行时行为？</p><p>List&lt;Object&gt; 与 List&lt;?&gt; 有什么区别，extends 和 super 通配符各适合什么读写场景？</p>"
+      "content": "<p>Java 泛型的类型擦除会影响哪些运行时行为？</p><p>List&lt;Object&gt; 与 List&lt;?&gt; 有什么区别，extends 和 super 通配符各适合什么读写场景？</p>",
+      "checklist": {
+        "focus": [
+          "说明泛型只在编译期做类型检查并在字节码中擦除为边界类型（默认 Object）并插入强制类型转换与桥接方法，导致无法 `new T()`、无法 `instanceof List<String>`、无法创建泛型数组",
+          "区分 `List<Object>`（不协变，不能接收 `List<String>`）与 `List<?>`（所有泛型 List 的父类型，只读 Object、除 null 外不可写入）",
+          "应用 PECS 原则：`? extends T` 作为生产者支持安全读取为 T 但不可写，`? super T` 作为消费者支持安全写入 T 但读取只能为 Object"
+        ],
+        "followUps": [
+          "既然存在类型擦除，为什么 Jackson/Gson 的 TypeReference 或 Spring 的 ResolvableType 仍能在运行时拿到泛型实参？",
+          "子类重写泛型父类的方法时，编译器为什么要生成 synthetic bridge 方法？"
+        ],
+        "pitfalls": [
+          "把原始类型（raw type `List`）和无界通配符（`List<?>`）混为一谈，忽略 raw type 会完全绕过编译期类型检查",
+          "记反 extends 与 super 的读写限制，以为 `? extends Number` 可以 add(Integer)"
+        ]
+      }
     },
     {
       "order": 7,
@@ -242,7 +290,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>List、Set、Map 的语义有什么区别？</p><p>ArrayList、LinkedList、HashSet 与 TreeMap 各适合什么场景，选型时除了复杂度还应考虑什么？</p>"
+      "content": "<p>List、Set、Map 的语义有什么区别？</p><p>ArrayList、LinkedList、HashSet 与 TreeMap 各适合什么场景，选型时除了复杂度还应考虑什么？</p>",
+      "checklist": {
+        "focus": [
+          "区分 List（有序可重复）、Set（去重集合）、Map（键值映射）的核心语义，以及 ArrayList（随机访问 O(1)、尾插均摊 O(1)）与 LinkedList（节点指针开销大、CPU 缓存不友好、几乎不用于随机访问）的实际差距",
+          "对比 HashSet/HashMap（哈希 O(1)、无序）、LinkedHashMap（维护插入/访问顺序、可做 LRU）与 TreeMap（红黑树 O(log n)、按键自然序或 Comparator 排序与范围查询）",
+          "说明集合选型除时间复杂度外还需考量内存占用（对象头与 Node 包装）、缓存局部性、扩容拷贝开销、null 键/值允许性及并发需求"
+        ],
+        "followUps": [
+          "为什么绝大多数场景下即使有中间插入删除，ArrayList 的实际性能也常常优于 LinkedList？",
+          "TreeMap 的比较器如果与 equals 不一致（如 compare 返回 0 但 equals 为 false），会对 Map 行为产生什么影响？"
+        ],
+        "pitfalls": [
+          "套用教科书结论说“频繁增删就用 LinkedList”，忽略定位节点的 O(n) 遍历成本与指针追踪导致的缓存未命中",
+          "在增强 for 循环中直接调用集合自身的 remove()，触发 fail-fast 的 ConcurrentModificationException"
+        ]
+      }
     },
     {
       "order": 8,
@@ -266,7 +329,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Stream 的中间操作、终止操作和惰性求值是什么关系？</p><p>Lambda 捕获局部变量有哪些限制，为什么并行流中的共享可变状态需要谨慎处理？</p>"
+      "content": "<p>Stream 的中间操作、终止操作和惰性求值是什么关系？</p><p>Lambda 捕获局部变量有哪些限制，为什么并行流中的共享可变状态需要谨慎处理？</p>",
+      "checklist": {
+        "focus": [
+          "区分 Stream 中间操作（map/filter/flatMap，仅记录操作链、惰性求值）与终止操作（collect/reduce/forEach，触发整条流水线执行且流不可复用）",
+          "解释 Lambda 捕获局部变量要求 effectively final 的原因（捕获的是值副本而非栈帧变量地址，避免生命周期与并发不一致）",
+          "说明并行流默认共享 `ForkJoinPool.commonPool()`，在其中修改非线程安全集合（如 ArrayList）或执行阻塞 I/O 会导致数据损坏或拖垮全进程异步任务"
+        ],
+        "followUps": [
+          "Stream 的短路操作（findFirst、anyMatch、limit）与无状态/有状态中间操作（sorted、distinct）结合时执行顺序有何不同？",
+          "如何在不污染公共 ForkJoinPool 的前提下隔离一个并行流的执行线程（或不该强行用并行流）？"
+        ],
+        "pitfalls": [
+          "在 `parallelStream().forEach()` 里直接 `list.add(x)`，造成元素丢失或 ArrayIndexOutOfBoundsException",
+          "以为把方法抽成 Stream 链式写法就一定比 for 循环更快，忽略拆装箱与 lambda/spliterator 对象分配开销"
+        ]
+      }
     },
     {
       "order": 9,
@@ -290,7 +368,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 JDK 17 中，HashMap 如何处理哈希冲突与扩容？</p><p>容量、负载因子、键的哈希分布和迭代顺序有哪些关系？</p>"
+      "content": "<p>在 JDK 17 中，HashMap 如何处理哈希冲突与扩容？</p><p>容量、负载因子、键的哈希分布和迭代顺序有哪些关系？</p>",
+      "interviewFocus": "HashMap 是 Java 集合源码考察的头号高频题，能直接检验数据结构功底、位运算技巧与工程防退化意识。",
+      "checklist": {
+        "focus": [
+          "讲清 JDK 17 HashMap 的数组+链表+红黑树结构：扰动函数 `(h = key.hashCode()) ^ (h >>> 16)`、尾插法、链表长度 >= 8 且数组容量 >= 64 时树化、节点 <= 6 退化为链表",
+          "解释容量必为 2 的幂（用 `(n - 1) & hash` 替代取模），以及扩容 2 倍时节点只留在原索引 `i` 或迁移到 `i + oldCap`（看 `hash & oldCap` 高位）的优化",
+          "说明负载因子（默认 0.75）在时间冲突率与空间利用率间的权衡、预设初始容量 `(int)(expected / 0.75f) + 1` 避免频繁 resize，以及迭代顺序不保证稳定"
+        ],
+        "followUps": [
+          "为什么树化阈值定为 8 且退化阈值定为 6（而不是 7），背后与泊松分布和防止频繁抖动有什么关系？",
+          "JDK 8 将头插法改为尾插法消除了多线程扩容的链表成环死循环，但并发写 HashMap 仍会出现哪些问题？"
+        ],
+        "pitfalls": [
+          "以为链表长度一达到 8 就立刻转红黑树，漏掉 `table.length >= MIN_TREEIFY_CAPACITY (64)` 的前提（否则优先扩容）",
+          "误把 `new HashMap<>(100)` 当成可以不扩容直接存 100 个元素（实际 128 * 0.75 = 96，存第 97 个就会触发扩容）"
+        ]
+      }
     },
     {
       "order": 10,
@@ -314,7 +408,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>ConcurrentHashMap 与给 HashMap 外部加锁有什么不同？</p><p>单次方法线程安全是否能保证先检查再写入的复合操作安全，computeIfAbsent 又有哪些使用边界？</p>"
+      "content": "<p>ConcurrentHashMap 与给 HashMap 外部加锁有什么不同？</p><p>单次方法线程安全是否能保证先检查再写入的复合操作安全，computeIfAbsent 又有哪些使用边界？</p>",
+      "interviewFocus": "ConcurrentHashMap 考察并发容器设计演进与复合操作原子性边界，线上很多隐蔽并发 Bug 都源于对它的误用。",
+      "checklist": {
+        "focus": [
+          "对比 `Collections.synchronizedMap`/Hashtable 的全表粗粒度锁，讲清 JDK 8+ ConcurrentHashMap 采用 `Node[] + CAS + synchronized(桶头节点)` 细粒度锁与多线程协助扩容（ForwardingNode）",
+          "指出单次 `get/put` 线程安全不等于 `if (!map.containsKey(k)) map.put(k, v)` 这类 check-then-act 复合操作安全，必须使用 `putIfAbsent/compute/merge` 等原子方法",
+          "说明 `computeIfAbsent` 在桶锁内执行 mappingFunction，不能在回调里递归修改同一个 map（尤其同桶或触发扩容会死锁），也不宜在回调里做耗时的网络 I/O"
+        ],
+        "followUps": [
+          "ConcurrentHashMap 的 `get()` 为什么全程不加锁还能保证读到最新值，Node 的 val 和 next 字段以及 table 是如何保证可见性的？",
+          "为什么 ConcurrentHashMap 不允许 null 键和 null 值，而 HashMap 允许？"
+        ],
+        "pitfalls": [
+          "以为把 HashMap 换成 ConcurrentHashMap 后，`map.put(k, map.get(k) + 1)` 就线程安全了",
+          "回答仍停留在 JDK 7 的 Segment 分段锁模型，未说明 JDK 8+ 已取消 Segment"
+        ]
+      }
     },
     {
       "order": 11,
@@ -342,7 +452,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 内存模型如何描述线程间可见性和有序性？</p><p>哪些操作能够建立 happens-before 关系，为什么仅观察某次运行结果不能证明没有数据竞争？</p>"
+      "content": "<p>Java 内存模型如何描述线程间可见性和有序性？</p><p>哪些操作能够建立 happens-before 关系，为什么仅观察某次运行结果不能证明没有数据竞争？</p>",
+      "interviewFocus": "JMM 与 happens-before 是理解 Java 并发可见性、指令重排与无锁编程的底层基石，区分背概念与真懂并发。",
+      "checklist": {
+        "focus": [
+          "区分 JMM 抽象模型（主内存与线程工作内存的读写协议）与物理硬件（CPU 缓存、Store Buffer、编译器与处理器重排序）的对应关系",
+          "准确列举核心 happens-before 规则：程序次序、监视器锁解锁先于加锁、volatile 写先于读、线程 start/join、以及传递性",
+          "解释为什么“某次压测或本机跑通”不能证明无数据竞争：缺乏 happens-before 约束时，JIT 优化（如循环变量提升）或不同 CPU 架构（x86 TSO vs ARM 弱内存序）随时会暴露可见性与重排故障"
+        ],
+        "followUps": [
+          "经典 DCL（双重检查锁单例）如果不给 instance 加 volatile，对象的半初始化状态是如何通过指令重排被另一线程读到的？",
+          "happens-before 说的“A happens-before B”是否等同于“物理时间上 A 一定在 B 之前执行”？"
+        ],
+        "pitfalls": [
+          "把 JMM 的工作内存/主内存与 JVM 运行时数据区的栈/堆混为一谈",
+          "误认为只要没有并发写冲突（单写多读）就不需要 volatile 或同步，忽略读线程可能永远看不到最新写入"
+        ]
+      }
     },
     {
       "order": 12,
@@ -366,7 +492,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>volatile 能保证什么，为什么不能直接保证复合自增的原子性？</p><p>CAS、AtomicInteger 与 LongAdder 在并发更新和读取语义上有什么取舍？</p>"
+      "content": "<p>volatile 能保证什么，为什么不能直接保证复合自增的原子性？</p><p>CAS、AtomicInteger 与 LongAdder 在并发更新和读取语义上有什么取舍？</p>",
+      "interviewFocus": "volatile、CAS 与 LongAdder 是并发面试必考连环题，直接考察原子性拆解与高竞争场景的底层优化思维。",
+      "checklist": {
+        "focus": [
+          "明确 volatile 保证可见性与禁止特定重排序（内存屏障），但 `count++` 包含读-改-写三步，无法靠 volatile 保证原子性",
+          "讲清 CAS（Compare-And-Swap，底层 `cmpxchg` + `lock` 前缀）的自旋乐观锁机制、ABA 问题（AtomicStampedReference 版本号解决）及高竞争下 CPU 自旋开销",
+          "对比 AtomicInteger/AtomicLong（单变量 CAS，高并发冲突大）与 LongAdder（base + Cell[] 分段累加 + `@Contended` 避免伪共享，写吞吐极高，但 `sum()` 是非强一致快照）"
+        ],
+        "followUps": [
+          "什么是缓存行伪共享（False Sharing），LongAdder 的 Cell 为什么要用 `@Contended` 填充？",
+          "既然 LongAdder 并发写性能远高于 AtomicLong，哪些场景依然必须用 AtomicLong？"
+        ],
+        "pitfalls": [
+          "认为 volatile 能保证 `++` 操作原子性，或误以为 volatile 会像锁一样阻塞线程",
+          "忽略 LongAdder 的 `sum()` 没有加全局锁，在并发写入时只能提供弱一致性估算值，不适合做精确序列号生成"
+        ]
+      }
     },
     {
       "order": 13,
@@ -390,7 +532,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>synchronized 与 ReentrantLock 在可重入性、中断、超时和条件等待上有什么区别？</p><p>如何分析锁粒度、死锁风险及锁释放是否可靠？</p>"
+      "content": "<p>synchronized 与 ReentrantLock 在可重入性、中断、超时和条件等待上有什么区别？</p><p>如何分析锁粒度、死锁风险及锁释放是否可靠？</p>",
+      "interviewFocus": "synchronized 与 ReentrantLock 的对比和锁竞争/死锁治理，是排查线上并发卡顿与设计同步结构的核心能力。",
+      "checklist": {
+        "focus": [
+          "对比两者能力：均支持可重入；ReentrantLock 额外支持可中断获取（lockInterruptibly）、超时获取（tryLock）、公平锁选项及多 Condition 精准唤醒，但必须在 finally 中手动 unlock",
+          "说明 synchronized 的 JVM 层面优化（偏向锁在 JDK 15+ 已默认废弃、轻量级锁 CAS、重量级锁 ObjectMonitor）与异常自动释放优势",
+          "给出死锁排查与预防套路：识别互斥/持有并等待/不可剥夺/环路等待，通过固定加锁顺序、tryLock 超时、缩小锁粒度与 `jstack` 检测 deadlock 定位"
+        ],
+        "followUps": [
+          "AQS（AbstractQueuedSynchronizer）内部如何用 volatile state 和 CLH 变体双向队列管理 ReentrantLock 的独占与重入？",
+          "ReentrantLock 公平锁与非公平锁在吞吐量上的差距来自哪里，为什么默认是非公平锁？"
+        ],
+        "pitfalls": [
+          "把 `lock.lock()` 写在 try 块内部，若加锁前抛异常会导致 finally 中误调用 unlock 抛出 IllegalMonitorStateException",
+          "在 synchronized 块内执行远程 RPC 或慢 SQL，导致锁持有时间拉长、整个服务线程池被拖垮"
+        ]
+      }
     },
     {
       "order": 14,
@@ -414,7 +572,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>ThreadPoolExecutor 如何决定新建线程、入队还是拒绝任务？</p><p>如何结合 CPU 密集型或 I/O 密集型负载设置线程数与队列，并避免无界积压？</p>"
+      "content": "<p>ThreadPoolExecutor 如何决定新建线程、入队还是拒绝任务？</p><p>如何结合 CPU 密集型或 I/O 密集型负载设置线程数与队列，并避免无界积压？</p>",
+      "interviewFocus": "线程池配置失当是 Java 服务 OOM、雪崩和接口超时的头号元凶，面试官必问核心流转顺序与参数建模。",
+      "checklist": {
+        "focus": [
+          "准确画出 ThreadPoolExecutor 提交任务后的决策链：小于 corePoolSize 建核心线程 -> 否则入 workQueue -> 队列满且小于 maximumPoolSize 建非核心线程 -> 否则触发 RejectedExecutionHandler",
+          "对比 4 种内置拒绝策略（AbortPolicy、CallerRunsPolicy、DiscardPolicy、DiscardOldestPolicy）及生产自定义策略（记录指标、落盘/降级）的副作用，尤其指出 CallerRunsPolicy 在核心链路可能反压拖垮调用方线程（如 Tomcat 工作线程）",
+          "结合 CPU 密集型（~N+1）与 I/O 密集型（结合等待/计算比与下游承载上限压测调优）设定线程数，强调用有界队列替代 `Executors.newFixedThreadPool/newCachedThreadPool` 防止无界队列 OOM 或线程暴涨"
+        ],
+        "followUps": [
+          "Tomcat/Dubbo 等 I/O 密集框架为什么常自定义队列实现“先扩容到 maxPoolSize 再入队”的反直觉行为？",
+          "核心线程默认不会回收，什么场景需要开启 `allowCoreThreadTimeOut(true)`，动态调整 corePoolSize/maxPoolSize 需要注意什么？"
+        ],
+        "pitfalls": [
+          "把任务流转顺序记错为“先扩容到 maxPoolSize，再进队列”",
+          "线上直接使用 `Executors.newFixedThreadPool`（无界 LinkedBlockingQueue）或 `newCachedThreadPool`（max 为 Integer.MAX_VALUE）导致内存或线程打满"
+        ]
+      }
     },
     {
       "order": 15,
@@ -438,7 +612,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>CompletableFuture 的异步阶段由哪个线程池执行，非 async 阶段又可能在哪个线程执行？</p><p>如何组合超时、异常处理与取消，并避免阻塞公共线程池？</p>"
+      "content": "<p>CompletableFuture 的异步阶段由哪个线程池执行，非 async 阶段又可能在哪个线程执行？</p><p>如何组合超时、异常处理与取消，并避免阻塞公共线程池？</p>",
+      "checklist": {
+        "focus": [
+          "区分 `thenApply`（由前驱完成线程或当前调用线程执行）与 `thenApplyAsync`（提交给指定 Executor，未指定则默认走 `ForkJoinPool.commonPool()`）的线程归属",
+          "说明组合超时（JDK 9+ `orTimeout`/`completeOnTimeout`）、异常恢复（`exceptionally`/`handle`/`whenComplete` 的返回值差异）与 `allOf`/`anyOf` 编排",
+          "强调生产中必须在异步方法显式传入业务独立线程池，避免阻塞公共 ForkJoinPool 或在同一个线程池内父任务 `get()/join()` 等子任务造成线程池饥饿死锁"
+        ],
+        "followUps": [
+          "调用 `CompletableFuture.cancel(true)` 真的会中断正在运行的底层工作线程吗？",
+          "多个并行下游 RPC 用 `allOf` 聚合时，如何做到“某个非关键依赖超时降级，关键依赖失败立即快速失败”？"
+        ],
+        "pitfalls": [
+          "误以为 `cancel(true)` 会像 `FutureTask` 一样发送线程中断信号（CompletableFuture 忽略 mayInterruptIfRunning 参数）",
+          "在有界线程池里用 `supplyAsync(..., pool)` 提交父任务，父任务内部又向同一个 `pool` 提交子任务并调用 `.join()`，导致所有线程占满互相等待死锁"
+        ]
+      }
     },
     {
       "order": 16,
@@ -462,7 +651,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>类的加载、链接和初始化分别做什么，哪些操作会触发初始化？</p><p>类加载器与类型身份有什么关系，双亲委派能解决什么、又不保证什么？</p>"
+      "content": "<p>类的加载、链接和初始化分别做什么，哪些操作会触发初始化？</p><p>类加载器与类型身份有什么关系，双亲委派能解决什么、又不保证什么？</p>",
+      "interviewFocus": "类加载机制与双亲委派是理解框架插件化、SPI（如 JDBC）、热部署和 ClassCastException 诡异故障的关键。",
+      "checklist": {
+        "focus": [
+          "拆解类生命周期：加载（获取字节流建 Class 对象）-> 链接（验证、准备阶段为 static 赋零值、解析符号引用）-> 初始化（执行 `<clinit>` 赋值与静态块），并列举主动引用（new、读写非编译期常量 static、反射、子类初始化触发父类）与被动引用（数组定义、引用父类静态字段、编译期常量）",
+          "说明 JVM 中“类的唯一性 = 全限定名 + 类加载器实例”，不同类加载器加载的同一份 class 文件彼此 instanceof 返回 false",
+          "讲清双亲委派（向上委托父加载器，保护核心类如 `java.lang.String` 不被篡改）以及打破双亲委派的典型场景（SPI 线程上下文类加载器 TCCL、Tomcat WebApp 隔离、OSGi/Arthas）"
+        ],
+        "followUps": [
+          "JDBC 的 `DriverManager` 位于核心类库由 Bootstrap 加载，它是如何加载位于 classpath 下第三方数据库驱动的？",
+          "静态变量 `static final int A = 1` 与 `static final String B = UUID.randomUUID().toString()` 在外部类访问时，哪一个会触发类初始化？"
+        ],
+        "pitfalls": [
+          "混淆准备阶段（赋零值）与初始化阶段（执行赋值语句与静态代码块），或忘记 `static final` 编译期常量在准备阶段直接赋 ConstantValue",
+          "以为双亲委派是 JVM 规范强制不可违背的，说不清 Tomcat/JDBC 为什么以及如何打破它"
+        ]
+      }
     },
     {
       "order": 17,
@@ -490,7 +695,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 JDK 17 中，堆、线程栈和元空间分别存放什么？</p><p>如何区分内存泄漏、对象分配过快与正常缓存增长，并选择相应的 JVM 诊断证据？</p>"
+      "content": "<p>在 JDK 17 中，堆、线程栈和元空间分别存放什么？</p><p>如何区分内存泄漏、对象分配过快与正常缓存增长，并选择相应的 JVM 诊断证据？</p>",
+      "checklist": {
+        "focus": [
+          "区分 JDK 17 运行时内存布局：线程共享的堆（对象与数组）和元空间（类元数据、位于本地内存），线程私有的虚拟机栈（栈帧/局部变量表）、本地方法栈与程序计数器",
+          "辨别三类内存现象：内存泄漏（GC 后老年代存活基线持续阶梯上升）、对象分配过快（Young GC 极频繁但回收率高、晋升异常）、正常缓存增长（达到上限后趋于平稳）",
+          "匹配诊断证据：GC 日志看存活趋势与分配速率，Heap Dump + MAT 看 Dominator Tree 与 GC Roots，NMT/jcmd 看元空间与本地内存"
+        ],
+        "followUps": [
+          "JDK 8 用 Metaspace 替代 PermGen 后，为什么依然可能发生 `OutOfMemoryError: Metaspace`？",
+          "在栈帧中，JIT 的逃逸分析与标量替换是如何让部分对象不分配在堆上的？"
+        ],
+        "pitfalls": [
+          "把元空间仍当成堆的一部分，以为调大 `-Xmx` 能解决 Metaspace OOM",
+          "只看监控里的“堆使用率 80%”就断定内存泄漏，不看 Full GC/Mixed GC 之后的存活基线"
+        ]
+      }
     },
     {
       "order": 18,
@@ -514,7 +734,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>ThreadLocal 如何为线程保存状态，在线程池中为什么容易遗留请求数据或占用内存？</p><p>如何设计设置、清理与跨线程传递，避免身份信息串用？</p>"
+      "content": "<p>ThreadLocal 如何为线程保存状态，在线程池中为什么容易遗留请求数据或占用内存？</p><p>如何设计设置、清理与跨线程传递，避免身份信息串用？</p>",
+      "interviewFocus": "ThreadLocal 底层弱引用设计与线程池复用引发的数据串用/内存泄漏，是 Java 线上事故和面试追问的经典组合。",
+      "checklist": {
+        "focus": [
+          "讲清底层结构：数据实际存在 `Thread.threadLocals`（ThreadLocalMap）中，Entry 继承 `WeakReference<ThreadLocal<?>>`，key 为弱引用而 value 为强引用",
+          "区分线程池复用下的两类事故：业务数据串用（上个请求未清理导致下个请求读到脏身份/租户信息）与内存泄漏（ThreadLocal 失去外部强引用后 key 被回收为 null，但长生命周期工作线程仍强引用 value）",
+          "给出工程规范：必须在入口/拦截器的 `try-finally` 中显式 `remove()`；跨线程池传递上下文需在提交任务时显式捕获快照、执行前恢复、执行后清理（或采用阿里 TTL / Micrometer Context Propagation）"
+        ],
+        "followUps": [
+          "既然 Entry 的 key 已经设计为弱引用了，为什么还会发生内存泄漏？如果 key 改成强引用会更糟吗？",
+          "InheritableThreadLocal 为什么在线程池场景下会失效甚至串用？"
+        ],
+        "pitfalls": [
+          "误以为数据存在 ThreadLocal 对象自身的 Map 里，说反了 Thread 与 ThreadLocalMap 的持有关系",
+          "以为“弱引用会自动回收 value”或者“用完把 ThreadLocal 设为 null 就安全了”，忽略显式 `remove()`"
+        ]
+      }
     },
     {
       "order": 19,
@@ -538,7 +774,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 服务出现高 CPU 或长时间停顿时，如何结合线程栈、GC 日志和运行时事件区分计算热点、锁竞争与垃圾回收？</p><p>如何验证一次优化没有把问题转移到内存或尾延迟？</p>"
+      "content": "<p>Java 服务出现高 CPU 或长时间停顿时，如何结合线程栈、GC 日志和运行时事件区分计算热点、锁竞争与垃圾回收？</p><p>如何验证一次优化没有把问题转移到内存或尾延迟？</p>",
+      "checklist": {
+        "focus": [
+          "建立高 CPU 排查链路：`top -Hp <pid>` 找热点线程 -> 转十六进制 nid -> `jstack` 连续多次采样（或 async-profiler/JFR CPU 火焰图）区分业务死循环/正则回溯、GC 线程狂转、还是锁自旋/序列化热点",
+          "建立长停顿排查链路：对照 `-Xlog:gc*,safepoint` 区分 GC 暂停（Young/Mixed/Full/Humongous）、非 GC safepoint（偏向锁撤销、堆转储、JIT 去优化）与锁竞争/I/O 阻塞（看线程 BLOCKED/WAITING 栈）",
+          "强调优化闭环验证：压测或灰度对比 P99/P999 尾延迟、GC 频率、堆外 RSS 与吞吐，防止“加本地缓存降 CPU 却引发老年代暴涨与长 GC 停顿”的问题转移"
+        ],
+        "followUps": [
+          "为什么只采一次 `jstack` 往往抓不准热点，且为什么传统基于 safepoint 的采样器存在 Safepoint Bias（安全点偏差）？",
+          "如果 `top -Hp` 显示 CPU 最高的是多个 `GC Thread#N`，下一步应该查什么而不是盲目加核？"
+        ],
+        "pitfalls": [
+          "一看到 CPU 飙高就只猜业务死循环，忽略 Full GC 频繁导致 GC 线程打满 CPU",
+          "优化后只看平均耗时（Avg）下降，忽略 P99 尾延迟恶化或 RSS 缓慢爬升"
+        ]
+      }
     },
     {
       "order": 20,
@@ -562,7 +813,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 的线程中断是否等同于立即终止线程？</p><p>关闭线程池和服务时，如何协调停止接收任务、处理中断、限时等待与未完成任务的补偿？</p>"
+      "content": "<p>Java 的线程中断是否等同于立即终止线程？</p><p>关闭线程池和服务时，如何协调停止接收任务、处理中断、限时等待与未完成任务的补偿？</p>",
+      "checklist": {
+        "focus": [
+          "明确 Java 线程中断（`interrupt()`）只是协作式状态标志位，不会强行杀死线程；可中断阻塞方法（sleep/wait/BlockingQueue.take）响应中断抛 InterruptedException 并清除标志位，非阻塞计算循环需主动检查 `isInterrupted()`",
+          "说明线程池优雅关闭标准流程：`shutdown()` 拒收新任务并处理完队列 -> `awaitTermination(timeout)` 限时等待 -> 超时后 `shutdownNow()` 发中断并记录/补偿未执行任务",
+          "梳理微服务优雅停机全链路：先向注册中心摘流/标记就绪探针失败 -> 等待网关与负载均衡缓存刷新 -> 停止接收新请求并排空在途请求/MQ 消费 -> 关闭线程池与连接池 -> 与 K8s `terminationGracePeriodSeconds` 对齐"
+        ],
+        "followUps": [
+          "捕获 `InterruptedException` 后如果不打算直接退出，为什么必须调用 `Thread.currentThread().interrupt()` 恢复中断标志？",
+          "正在执行不可中断阻塞（如传统 Socket I/O 或 synchronized 等待锁）的线程收到 `interrupt()` 会怎样，如何让它退出？"
+        ],
+        "pitfalls": [
+          "捕获 InterruptedException 后只打一行日志就吞掉，导致上层取消/停机逻辑完全失效",
+          "容器收到 SIGTERM 后直接 `shutdownNow()` 或未提前摘流，导致在途写请求中断、数据半成品"
+        ]
+      }
     },
     {
       "order": 21,
@@ -586,7 +852,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 Spring Framework 6.2 中，IoC 容器如何管理 Bean 的创建、依赖注入和销毁？</p><p>构造器注入与字段注入有什么取舍，循环依赖为什么可能暴露设计问题？</p>"
+      "content": "<p>在 Spring Framework 6.2 中，IoC 容器如何管理 Bean 的创建、依赖注入和销毁？</p><p>构造器注入与字段注入有什么取舍，循环依赖为什么可能暴露设计问题？</p>",
+      "interviewFocus": "IoC 容器与 Bean 生命周期是 Spring 体系的总纲，AOP、事务、循环依赖和自动装配都挂在生命周期扩展点上。",
+      "checklist": {
+        "focus": [
+          "完整梳理 Bean 生命周期主线：BeanDefinition 解析 -> 实例化 -> 属性填充（DI）-> Aware 接口 -> BeanPostProcessor.before -> 初始化（@PostConstruct / InitializingBean / init-method）-> BeanPostProcessor.after（AOP 代理在此织入）-> 销毁（@PreDestroy / DisposableBean）",
+          "对比构造器注入（不可变 final 字段、依赖显式可见、天然暴露循环依赖、便于无容器单测）与字段注入（@Autowired 隐藏依赖膨胀、强耦合反射）的取舍",
+          "解释 Spring 三级缓存（singletonObjects / earlySingletonObjects / singletonFactories）如何仅对 setter/字段注入的单例解决循环依赖，以及 Spring Boot 2.6+ 默认禁用循环依赖以倒逼架构解耦"
+        ],
+        "followUps": [
+          "为什么 Spring 解决循环依赖需要三级缓存而不是二级缓存，ObjectFactory 在其中起什么作用？",
+          "构造器注入发生循环依赖时为什么三级缓存也救不了，除了 `@Lazy` 还有哪些更好的重构手段？"
+        ],
+        "pitfalls": [
+          "混淆 BeanFactoryPostProcessor（修改 BeanDefinition）与 BeanPostProcessor（拦截 Bean 实例初始化前后）的作用时机",
+          "误以为三级缓存能解决 prototype 作用域或构造器注入的循环依赖"
+        ]
+      }
     },
     {
       "order": 22,
@@ -610,7 +892,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Spring Boot 3.5 的自动配置根据什么条件生效？</p><p>自动配置、组件扫描与显式 Bean 定义是什么关系，如何查明某项配置为什么生效或未生效？</p>"
+      "content": "<p>Spring Boot 3.5 的自动配置根据什么条件生效？</p><p>自动配置、组件扫描与显式 Bean 定义是什么关系，如何查明某项配置为什么生效或未生效？</p>",
+      "interviewFocus": "Spring Boot 自动配置原理与排查能力是日常排障（Bean 冲突、配置不生效）的刚需，面试官常追问源码入口与诊断手段。",
+      "checklist": {
+        "focus": [
+          "讲清 `@SpringBootApplication` 组合 `@EnableAutoConfiguration`，在 Spring Boot 3.x 中通过 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 加载候选自动配置类",
+          "说明条件注解体系（`@ConditionalOnClass`、`@ConditionalOnMissingBean`、`@ConditionalOnProperty` 等）如何实现“约定优于配置”与用户显式 Bean 优先覆盖",
+          "给出排查配置为何生效/未生效的实战手段：启动加 `--debug` 查看 ConditionEvaluationReport，或通过 Actuator `/actuator/conditions`、`/actuator/beans` 核验"
+        ],
+        "followUps": [
+          "用户自定义 Bean 与自动配置类里的 `@ConditionalOnMissingBean` 是如何保证加载顺序不反的？",
+          "Spring Boot 3 相比 2.x 在自动配置声明文件上做了什么变化（`spring.factories` -> `AutoConfiguration.imports`），为什么要改？"
+        ],
+        "pitfalls": [
+          "把 `@ComponentScan` 扫描业务包与自动配置加载混为一谈，忽略自动配置类有意放在业务包之外按顺序后置解析",
+          "回答 Spring Boot 3.5 时仍只说 `META-INF/spring.factories`（3.0 起自动配置已移除对其支持）"
+        ]
+      }
     },
     {
       "order": 23,
@@ -634,7 +932,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>一个 HTTP 请求在 Spring MVC 中如何经过 DispatcherServlet、映射、参数绑定、控制器和响应处理？</p><p>Filter、HandlerInterceptor 与 ControllerAdvice 分别适合处理什么职责？</p>"
+      "content": "<p>一个 HTTP 请求在 Spring MVC 中如何经过 DispatcherServlet、映射、参数绑定、控制器和响应处理？</p><p>Filter、HandlerInterceptor 与 ControllerAdvice 分别适合处理什么职责？</p>",
+      "interviewFocus": "Spring MVC 请求链路决定了认证、日志、参数解析和全局异常该放在哪一层，是 Web 架构设计高频考点。",
+      "checklist": {
+        "focus": [
+          "梳理 DispatcherServlet 核心流程：HandlerMapping 查找执行链 -> HandlerAdapter 调用（ArgumentResolver 参数绑定/反序列化 + 控制器执行 + ReturnValueHandler / HttpMessageConverter 写响应）-> 异常交由 HandlerExceptionResolver",
+          "清晰区分三层扩展职责：Servlet Filter（容器级、最外层，适合编码、CORS、请求体包装、全链路 Trace）、HandlerInterceptor（Spring MVC 级，可拿到 HandlerMethod 注解，适合鉴权/审计）、`@RestControllerAdvice`（统一异常处理与响应包装）",
+          "指出 Filter 与 Interceptor 在异常处理边界上的差异：Filter 中抛出的异常默认走容器 `/error`，不会进入 `@ControllerAdvice`"
+        ],
+        "followUps": [
+          "如果在 Filter 中读取了 `request.getInputStream()` 做验签，为什么后续 Controller 的 `@RequestBody` 会报错，如何解决？",
+          "多个 HandlerInterceptor 的 `preHandle`、`postHandle`、`afterCompletion` 在中间某个拦截器返回 false 或抛出异常时执行顺序是什么？"
+        ],
+        "pitfalls": [
+          "以为 `@ControllerAdvice` 能捕获 Servlet Filter 里抛出的异常",
+          "在拦截器里直接写业务逻辑或忽略 `postHandle` 在 `@ResponseBody` 写入响应体之后才执行、无法再修改已提交响应头"
+        ]
+      }
     },
     {
       "order": 24,
@@ -658,7 +972,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>singleton、prototype 和请求作用域的 Bean 有什么区别？</p><p>单例 Service 或 Controller 中保存可变字段会产生什么并发风险，如何处理生命周期不同的依赖？</p>"
+      "content": "<p>singleton、prototype 和请求作用域的 Bean 有什么区别？</p><p>单例 Service 或 Controller 中保存可变字段会产生什么并发风险，如何处理生命周期不同的依赖？</p>",
+      "checklist": {
+        "focus": [
+          "对比 singleton（容器内单实例，默认）、prototype（每次获取建新实例，容器不管理其销毁）与 Web 作用域（request/session）的生命周期差异",
+          "分析单例 Service/Controller 中持有可变成员变量（如缓存用户上下文、SimpleDateFormat、累加器）在多线程并发请求下引发的数据错乱与安全事故",
+          "说明长生命周期 Bean（singleton）依赖短生命周期 Bean（prototype/request）时的失效问题及解法：`ObjectProvider<T>`、`@Lookup` 或 scoped proxy（`proxyMode = ScopedProxyMode.TARGET_CLASS`）"
+        ],
+        "followUps": [
+          "如果把一个 prototype Bean 直接通过 `@Autowired` 注入到 singleton Service 中，每次请求调用时它真的会变成新实例吗？",
+          "prototype Bean 的 `@PreDestroy` 方法为什么不会被 Spring 容器自动调用，资源应该由谁释放？"
+        ],
+        "pitfalls": [
+          "以为只要给被依赖类标了 `@Scope(\"prototype\")`，注入到单例后每次方法调用就会自动创建新对象",
+          "在单例 Controller 中定义实例变量存当前登录 userId，压测或上线后出现严重串号"
+        ]
+      }
     },
     {
       "order": 25,
@@ -682,7 +1011,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Spring AOP 的接口代理与类代理有什么区别？</p><p>同一个对象内部直接调用带切面的方法时，为什么可能绕过代理，如何判断哪些调用会被拦截？</p>"
+      "content": "<p>Spring AOP 的接口代理与类代理有什么区别？</p><p>同一个对象内部直接调用带切面的方法时，为什么可能绕过代理，如何判断哪些调用会被拦截？</p>",
+      "interviewFocus": "AOP 代理机制与自调用失效直接关联事务、缓存、重试等核心注解能否生效，是面试官最爱出的踩坑题。",
+      "checklist": {
+        "focus": [
+          "对比 JDK 动态代理（基于接口实现 `InvocationHandler`）与 CGLIB 代理（运行时生成子类重写非 final 方法，Spring Boot 默认 `proxy-target-class=true`）的机制与限制（private/final/static 方法无法被 CGLIB 代理）",
+          "解释自调用（类内 `this.methodB()`）绕过代理的本质：`this` 指向原始目标对象而非容器中的代理对象，导致切面逻辑（事务/缓存/异步）完全不执行",
+          "给出自调用的合规解法：优先拆分到独立协作 Bean（最干净），其次通过 `ObjectProvider`/构造延迟注入自身代理，或仅在迫不得已时使用 `AopContext.currentProxy()`（需开启 `exposeProxy`）"
+        ],
+        "followUps": [
+          "为什么 CGLIB 代理类的构造器里调用另一个方法，或者访问被代理类的 `final` 方法时，切面和字段注入可能出异常？",
+          "同一个方法上同时存在多个切面（如自定义分布式锁、缓存与 `@Transactional`），如何控制它们的内外执行顺序？"
+        ],
+        "pitfalls": [
+          "在 `@Transactional` 方法内部加分布式锁，导致锁先释放、事务后提交，其他线程读到未提交旧数据（锁切面应包在事务切面外层）",
+          "以为把方法改成 `public` 就能解决同类内部 `this.foo()` 的代理失效问题"
+        ]
+      }
     },
     {
       "order": 26,
@@ -706,7 +1051,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 Spring 6.2 的默认代理式事务配置下，Transactional 的事务何时开始和结束？</p><p>自调用、异常被捕获和默认回滚规则会怎样改变结果，如何验证事务实际生效？</p>"
+      "content": "<p>在 Spring 6.2 的默认代理式事务配置下，Transactional 的事务何时开始和结束？</p><p>自调用、异常被捕获和默认回滚规则会怎样改变结果，如何验证事务实际生效？</p>",
+      "interviewFocus": "Spring 声明式事务的回滚边界与失效场景几乎每场 Java 面试必问，直接对应线上脏数据与长事务事故。",
+      "checklist": {
+        "focus": [
+          "说明默认代理式事务下，代理在目标方法进入前通过 PlatformTransactionManager 开启事务并绑定数据库连接至 ThreadLocal，正常返回则提交、抛出回滚异常则回滚",
+          "列出经典事务失效/异常行为：默认仅对 RuntimeException 和 Error 回滚（Checked Exception 不回滚，需显式 `rollbackFor = Exception.class`）、同类自调用、非 public 方法、异常被 try-catch 吞掉未重新抛出、多线程异步方法脱离当前线程事务上下文",
+          "给出验证事务生效的手段：开启 `org.springframework.transaction` / JDBC debug 日志观察连接与 commit/rollback，或在集成测试中结合 `TransactionSynchronizationManager.isActualTransactionActive()` 与真实数据库回滚断言"
+        ],
+        "followUps": [
+          "方法 A（`@Transactional`）调用方法 B（`@Transactional`，默认 REQUIRED），B 抛出 RuntimeException 后被 A 用 try-catch 吞掉，最终 A 提交时会发生什么（`UnexpectedRollbackException`）？",
+          "为什么大事务中夹杂 RPC 调用或文件上传非常危险，如何用 `TransactionTemplate` 编程式缩小事务粒度？"
+        ],
+        "pitfalls": [
+          "以为 `@Transactional` 对所有 Exception 默认回滚，忽略受检异常默认提交",
+          "在 `@Transactional` 方法内开启新线程写库，以为子线程也处于同一个数据库事务中"
+        ]
+      }
     },
     {
       "order": 27,
@@ -730,7 +1091,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>REQUIRED 与 REQUIRES_NEW 如何影响事务边界、连接占用和回滚行为？</p><p>数据库事务能否回滚已经发出的 HTTP 请求或消息，如何处理这类跨系统副作用？</p>"
+      "content": "<p>REQUIRED 与 REQUIRES_NEW 如何影响事务边界、连接占用和回滚行为？</p><p>数据库事务能否回滚已经发出的 HTTP 请求或消息，如何处理这类跨系统副作用？</p>",
+      "interviewFocus": "事务传播与跨系统副作用（发 MQ/RPC）是分布式业务一致性的分水岭，能快速区分 CRUD 开发者与资深后端。",
+      "checklist": {
+        "focus": [
+          "对比 `REQUIRED`（加入当前事务，共用同一连接与提交/回滚命运）与 `REQUIRES_NEW`（挂起外层事务并申请新连接开启独立事务），指出 `REQUIRES_NEW` 在高并发下可能耗尽连接池甚至造成自死锁（外层持行锁不放、内层等锁或等连接）",
+          "明确数据库事务无法回滚已发出的 HTTP 请求、MQ 消息或缓存更新；反之若先发消息后提交事务，消费者可能读不到尚未提交的数据",
+          "给出工程解法：利用 `TransactionSynchronizationManager.registerSynchronization`（`afterCommit`）或 `@TransactionalEventListener(phase = AFTER_COMMIT)` 推迟非关键副作用；对关键一致链路采用本地消息表（Transactional Outbox）+ 定时补偿 + 消费端幂等"
+        ],
+        "followUps": [
+          "如果把 `@TransactionalEventListener(AFTER_COMMIT)` 里的事件监听器也加上 `@Transactional`，为什么里面的数据库写操作默认不会提交（需配 `REQUIRES_NEW`）？",
+          "连接池最大连接数为 10，10 个并发请求都在外层事务里调用 `REQUIRES_NEW` 方法，会发生什么？"
+        ],
+        "pitfalls": [
+          "在数据库事务块里直接发送 MQ 或调用支付扣款接口，忽略事务回滚后外部状态无法撤销",
+          "误以为 `NESTED` 和 `REQUIRES_NEW` 一样开启独立连接（`NESTED` 是同一连接上的 JDBC Savepoint）"
+        ]
+      }
     },
     {
       "order": 28,
@@ -754,7 +1131,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Spring MVC 中参数绑定、Bean Validation 与业务校验应该如何分工？</p><p>如何统一错误响应并避免把内部异常细节或敏感字段暴露给客户端？</p>"
+      "content": "<p>Spring MVC 中参数绑定、Bean Validation 与业务校验应该如何分工？</p><p>如何统一错误响应并避免把内部异常细节或敏感字段暴露给客户端？</p>",
+      "checklist": {
+        "focus": [
+          "划分三层校验职责：参数绑定（类型/格式转换，触发 TypeMismatch/HttpMessageNotReadable）、Bean Validation（`@Valid`/`@Validated` + 分组校验，处理字段级非空/范围/正则）、领域服务校验（查库判断唯一性、状态机与业务不变量）",
+          "用 `@RestControllerAdvice` + `@ExceptionHandler` 统一映射为标准化错误体（如 RFC 9457 `ProblemDetail` 或统一错误码+traceId），精确区分 400（参数错）、401/403、404、409（业务冲突）与 500",
+          "确保生产环境不返回原始堆栈、SQL 语句、内部类名或字段校验的敏感值，完整异常栈仅记录到服务端结构化日志"
+        ],
+        "followUps": [
+          "`@Valid` 和 Spring 的 `@Validated` 在分组校验、嵌套对象级联校验以及方法参数级别校验上有什么区别？",
+          "如果一个接口需要同时返回多个字段的校验错误，如何在 `MethodArgumentNotValidException` 中聚合所有 FieldError 而不只返回第一个？"
+        ],
+        "pitfalls": [
+          "把所有业务异常和系统异常全部包装成 HTTP 200 或全部返回 500，破坏监控告警与客户端重试语义",
+          "在全局异常处理器中直接把 `e.getMessage()` 透传给前端，泄露数据库表名、字段名或内部服务拓扑"
+        ]
+      }
     },
     {
       "order": 29,
@@ -786,7 +1178,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 Spring Web 应用中，认证和授权应该在哪些边界实施？</p><p>使用浏览器 Cookie 或 Bearer Token 时，如何分别评估 CSRF、CORS、会话管理与接口越权风险？</p>"
+      "content": "<p>在 Spring Web 应用中，认证和授权应该在哪些边界实施？</p><p>使用浏览器 Cookie 或 Bearer Token 时，如何分别评估 CSRF、CORS、会话管理与接口越权风险？</p>",
+      "checklist": {
+        "focus": [
+          "明确认证（Authentication，你是谁）与授权（Authorization，你能操作什么）的实施边界：网关/Filter 链做粗粒度身份校验，应用层/方法级（`@PreAuthorize`）做细粒度资源归属校验（防 IDOR/水平越权）",
+          "对比 Cookie 会话与 Bearer Token 风险：浏览器自动携带 Cookie 需防 CSRF（Synchronizer Token + `SameSite=Lax/Strict`）与 XSS 窃取（`HttpOnly`、`Secure`）；Bearer Token 放 Authorization 头天然免疫 CSRF 但需防 XSS 窃取 localStorage 与注意吊销/短有效期",
+          "正确配置 CORS（禁止在 `allowCredentials=true` 时反射任意 Origin），并防范伪造 `X-Forwarded-For` 等代理头"
+        ],
+        "followUps": [
+          "接口已经校验了用户持有合法 JWT 且角色为 USER，为什么仍然可能发生水平越权（IDOR），应该如何从查询条件层面根治？",
+          "为什么 JWT 一旦签发就很难像 Session 一样即时强制下线，生产中通常如何平衡无状态与登出/封禁需求？"
+        ],
+        "pitfalls": [
+          "只做认证不做对象级授权（仅凭 URL 里的 orderId 查库返回，未校验 `order.userId == currentUserId`）",
+          "把 CORS 当成服务端安全防线（CORS 仅是浏览器同源策略的放行声明，无法阻止 curl/脚本直接调用接口）"
+        ]
+      }
     },
     {
       "order": 30,
@@ -814,2382 +1221,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>一个 Spring Boot 服务在本地测试正常但部署后行为不同，你会如何检查配置来源和环境差异？</p><p>如何划分单元、Web 切片与完整集成测试，避免只验证 Mock 行为而漏掉真实装配问题？</p>"
+      "content": "<p>一个 Spring Boot 服务在本地测试正常但部署后行为不同，你会如何检查配置来源和环境差异？</p><p>如何划分单元、Web 切片与完整集成测试，避免只验证 Mock 行为而漏掉真实装配问题？</p>",
+      "checklist": {
+        "focus": [
+          "按 Spring Boot 外部化配置优先级排查环境差异：命令行参数 > 环境变量 > 外部 `application-{profile}.yml` > 配置中心 > 包内默认配置，结合 Actuator `/actuator/env` 或配置绑定日志定位生效来源",
+          "分层规划测试金字塔：纯单元测试（无容器、测领域逻辑）、Web/数据切片测试（`@WebMvcTest`/`@DataJpaTest` 验证序列化、校验、SQL 与映射）、完整集成测试（`@SpringBootTest` + Testcontainers 验证真实装配、事务与数据库行为）",
+          "防范 Mock 幻觉：单元测试过度 Mock 掉框架代理与 SQL 边界会导致“单测全绿但线上自调用事务失效或 SQL 报错”"
+        ],
+        "followUps": [
+          "在 `@SpringBootTest` 测试类上标注 `@Transactional` 时，为什么有时会导致“测试通过但生产代码实际漏加了事务”的假阳性？",
+          "大量使用 `@MockitoBean`（原 `@MockBean`）为什么会显著拖慢 Spring 集成测试套的执行速度（Context Caching 失效）？"
+        ],
+        "pitfalls": [
+          "用 H2 内存库替代生产 MySQL/PostgreSQL 跑集成测试，导致方言、锁行为和索引差异在线上才暴露",
+          "修改了配置文件却忘了激活对应 `spring.profiles.active`，或被容器环境变量里的同名键静默覆盖"
+        ]
+      }
     },
     {
       "order": 31,
-      "id": "PYTHON01",
-      "slug": "python-mutability",
-      "title": "可变对象与对象共享",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/library/stdtypes.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 内置类型",
-          "url": "https://docs.python.org/3.13/library/stdtypes.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Python 中哪些常见对象可变、哪些不可变？</p><p>函数参数传递、浅层容器赋值和列表重复操作为什么可能产生意外共享？</p>"
-    },
-    {
-      "order": 32,
-      "id": "PYTHON02",
-      "slug": "python-identity",
-      "title": "is、相等性与可哈希性",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/reference/datamodel.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 数据模型",
-          "url": "https://docs.python.org/3.13/reference/datamodel.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>is 与 == 分别比较什么？</p><p>对象的相等性与哈希值应满足哪些约定，为什么一些对象不能直接作为字典键？</p>"
-    },
-    {
-      "order": 33,
-      "id": "PYTHON03",
-      "slug": "python-arguments",
-      "title": "函数参数与默认参数",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/tutorial/controlflow.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 函数与控制流",
-          "url": "https://docs.python.org/3.13/tutorial/controlflow.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>位置参数、关键字参数、仅限位置和仅限关键字参数有什么区别？</p><p>默认参数何时求值，使用可变对象作为默认值会造成什么问题？</p>"
-    },
-    {
-      "order": 34,
-      "id": "PYTHON04",
-      "slug": "python-scope",
-      "title": "作用域、闭包与变量绑定",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/reference/executionmodel.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 执行模型",
-          "url": "https://docs.python.org/3.13/reference/executionmodel.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Python 如何查找局部、外层、全局与内置名称？</p><p>global、nonlocal 和闭包分别如何工作，循环中创建的函数为什么可能读到相同的最终值？</p>"
-    },
-    {
-      "order": 35,
-      "id": "PYTHON05",
-      "slug": "python-iterators",
-      "title": "可迭代对象、迭代器与生成器",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/reference/datamodel.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 数据模型",
-          "url": "https://docs.python.org/3.13/reference/datamodel.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>可迭代对象、迭代器和生成器是什么关系？</p><p>生成器的惰性执行如何影响内存、异常发生时间以及资源释放？</p>"
-    },
-    {
-      "order": 36,
-      "id": "PYTHON06",
-      "slug": "python-comprehensions",
-      "title": "推导式与生成器表达式",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/tutorial/controlflow.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 函数与控制流",
-          "url": "https://docs.python.org/3.13/tutorial/controlflow.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>列表、集合和字典推导式与生成器表达式有什么区别？</p><p>处理大规模数据时，如何权衡可读性、重复遍历需求和内存占用？</p>"
-    },
-    {
-      "order": 37,
-      "id": "PYTHON07",
-      "slug": "python-exceptions",
-      "title": "异常捕获与上下文管理",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/tutorial/errors.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 异常处理",
-          "url": "https://docs.python.org/3.13/tutorial/errors.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>try、except、else 和 finally 各在什么情况下执行？</p><p>with 与上下文管理器如何确保资源清理，异常链能保留什么信息？</p>"
-    },
-    {
-      "order": 38,
-      "id": "PYTHON08",
-      "slug": "python-modules",
-      "title": "模块、包与导入行为",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "基础知识"
-      ],
-      "source": "https://docs.python.org/3.13/reference/import.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 导入系统",
-          "url": "https://docs.python.org/3.13/reference/import.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>模块与包有什么区别，导入时哪些代码会执行？</p><p>模块缓存、循环导入与直接运行脚本分别可能带来什么问题？</p>"
-    },
-    {
-      "order": 39,
-      "id": "PYTHON09",
-      "slug": "python-decorators",
-      "title": "装饰器与函数元信息",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/functools.html",
-      "references": [
-        {
-          "title": "Python 3.13 · functools",
-          "url": "https://docs.python.org/3.13/library/functools.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>装饰器如何包装函数或类，多个装饰器按什么顺序应用？</p><p>需要保留签名、名称和文档信息时，应如何设计包装逻辑？</p>"
-    },
-    {
-      "order": 40,
-      "id": "PYTHON10",
-      "slug": "python-copy",
-      "title": "浅拷贝、深拷贝与引用图",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/copy.html",
-      "references": [
-        {
-          "title": "Python 3.13 · copy",
-          "url": "https://docs.python.org/3.13/library/copy.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>赋值、浅拷贝与深拷贝分别如何处理嵌套对象？</p><p>存在循环引用、共享对象或外部资源时，深拷贝有哪些边界？</p>"
-    },
-    {
-      "order": 41,
-      "id": "PYTHON11",
-      "slug": "python-object-model",
-      "title": "属性查找、描述符与继承",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/reference/datamodel.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 数据模型",
-          "url": "https://docs.python.org/3.13/reference/datamodel.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>实例属性、类属性、property 和描述符之间如何协作？</p><p>多继承的 MRO 与 super 如何影响方法调用，为什么 super 不一定指向代码中写出的某个父类？</p>"
-    },
-    {
-      "order": 42,
-      "id": "PYTHON12",
-      "slug": "python-typing",
-      "title": "类型注解与运行时校验",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/typing.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 类型注解",
-          "url": "https://docs.python.org/3.13/library/typing.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Python 类型注解是否会自动执行运行时类型校验？</p><p>Protocol、泛型与 Optional 各表达什么，类型检查与接口输入校验应如何分工？</p>"
-    },
-    {
-      "order": 43,
-      "id": "PYTHON13",
-      "slug": "python-gil",
-      "title": "GIL 与并行执行的边界",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/howto/free-threading-python.html",
-      "references": [
-        {
-          "title": "Python 3.13 · free-threaded 构建",
-          "url": "https://docs.python.org/3.13/howto/free-threading-python.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>在常规带 GIL 的 CPython 中，多线程对 CPU 密集型和 I/O 密集型任务分别有什么影响？</p><p>Python 3.13 的可选 free-threaded 构建改变了哪些前提，是否意味着不再需要同步？</p>"
-    },
-    {
-      "order": 44,
-      "id": "PYTHON14",
-      "slug": "python-asyncio",
-      "title": "协程、Task 与事件循环",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/asyncio-task.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 协程与任务",
-          "url": "https://docs.python.org/3.13/library/asyncio-task.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>async 函数、协程对象和 asyncio Task 有什么区别？</p><p>事件循环中的阻塞调用会影响什么，如何选择 await、线程执行或进程执行？</p>"
-    },
-    {
-      "order": 45,
-      "id": "PYTHON15",
-      "slug": "python-concurrency",
-      "title": "线程池与进程池如何选择",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/concurrent.futures.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 并发执行器",
-          "url": "https://docs.python.org/3.13/library/concurrent.futures.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>ThreadPoolExecutor 与 ProcessPoolExecutor 在隔离、通信和任务序列化上有什么区别？</p><p>如何设计并发度、任务粒度、超时和资源回收？</p>"
-    },
-    {
-      "order": 46,
-      "id": "PYTHON16",
-      "slug": "python-cancellation",
-      "title": "异步取消、超时与任务组",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/asyncio-task.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 协程与任务",
-          "url": "https://docs.python.org/3.13/library/asyncio-task.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>asyncio 中的取消如何传播，为什么不应随意吞掉 CancelledError？</p><p>TaskGroup 与 gather 在子任务失败时有什么区别，如何确保资源最终释放？</p>"
-    },
-    {
-      "order": 47,
-      "id": "PYTHON17",
-      "slug": "python-memory",
-      "title": "引用计数、循环引用与内存增长",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/gc.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 垃圾回收",
-          "url": "https://docs.python.org/3.13/library/gc.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>CPython 的引用计数与循环垃圾回收分别解决什么问题？</p><p>对象已经释放但进程 RSS 没有下降时，如何区分分配器行为、缓存与真实泄漏？</p>"
-    },
-    {
-      "order": 48,
-      "id": "PYTHON18",
-      "slug": "python-async-shared-state",
-      "title": "异步程序中的共享状态",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "hard",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/asyncio-sync.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 异步同步原语",
-          "url": "https://docs.python.org/3.13/library/asyncio-sync.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>只有一个事件循环线程时，多个协程是否仍可能产生竞态？</p><p>如何判断临界区跨越 await 的风险，并正确选择 asyncio 同步原语或消息传递？</p>"
-    },
-    {
-      "order": 49,
-      "id": "PYTHON19",
-      "slug": "python-profiling",
-      "title": "性能测量与优化验证",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "hard",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/profile.html",
-      "references": [
-        {
-          "title": "Python 3.13 · 性能分析",
-          "url": "https://docs.python.org/3.13/library/profile.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Python 服务变慢时，如何区分计算热点、I/O 等待、序列化和内存分配开销？</p><p>如何选择剖析与基准测试方法，并避免把微基准结果直接当成线上收益？</p>"
-    },
-    {
-      "order": 50,
-      "id": "PYTHON20",
-      "slug": "python-request-context",
-      "title": "异步上下文与请求隔离",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python · 核心考点",
-      "difficulty": "hard",
-      "tags": [
-        "Python",
-        "核心考点"
-      ],
-      "source": "https://docs.python.org/3.13/library/contextvars.html",
-      "references": [
-        {
-          "title": "Python 3.13 · contextvars",
-          "url": "https://docs.python.org/3.13/library/contextvars.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>异步 Web 服务如何保存每个请求的追踪 ID 或身份上下文？</p><p>contextvars 与线程局部变量有什么区别，创建任务和转交线程时需要检查哪些传播边界？</p>"
-    },
-    {
-      "order": 51,
-      "id": "PYTHONWEB01",
-      "slug": "python-web-django-request",
-      "title": "Django 请求、路由与中间件",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · Django",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://docs.djangoproject.com/en/5.2/topics/http/middleware/",
-      "references": [
-        {
-          "title": "Django 5.2 · 中间件",
-          "url": "https://docs.djangoproject.com/en/5.2/topics/http/middleware/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Django 5.2 中一个请求如何经过中间件、URL 路由、视图与响应处理？</p><p>中间件的执行顺序、提前返回和异常处理会影响什么？</p>"
-    },
-    {
-      "order": 52,
-      "id": "PYTHONWEB02",
-      "slug": "python-web-django-orm",
-      "title": "Django QuerySet 与数据库访问",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · Django",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://docs.djangoproject.com/en/5.2/topics/db/optimization/",
-      "references": [
-        {
-          "title": "Django 5.2 · 数据库优化",
-          "url": "https://docs.djangoproject.com/en/5.2/topics/db/optimization/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Django QuerySet 的惰性求值和结果缓存如何影响实际 SQL 次数？</p><p>如何识别 N+1 查询，并在 select_related 与 prefetch_related 之间做选择？</p>"
-    },
-    {
-      "order": 53,
-      "id": "PYTHONWEB03",
-      "slug": "python-web-django-transactions",
-      "title": "Django 事务与提交后任务",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · Django",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://docs.djangoproject.com/en/5.2/topics/db/transactions/",
-      "references": [
-        {
-          "title": "Django 5.2 · 事务",
-          "url": "https://docs.djangoproject.com/en/5.2/topics/db/transactions/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Django 的 autocommit、atomic 和 on_commit 分别提供什么能力？</p><p>如何处理事务块中的异常、嵌套保存点，以及任务提交与数据库提交的先后关系？</p>"
-    },
-    {
-      "order": 54,
-      "id": "PYTHONWEB04",
-      "slug": "python-web-django-security",
-      "title": "Django 安全机制与权限边界",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · Django",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://docs.djangoproject.com/en/5.2/topics/security/",
-      "references": [
-        {
-          "title": "Django 5.2 · 安全",
-          "url": "https://docs.djangoproject.com/en/5.2/topics/security/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Django 对 SQL 注入、XSS、CSRF 与 Host 校验分别提供哪些机制，哪些场景仍需开发者处理？</p><p>登录校验与对象级权限校验有什么区别？</p>"
-    },
-    {
-      "order": 55,
-      "id": "PYTHONWEB05",
-      "slug": "python-web-django-deploy",
-      "title": "Django 生产部署与并发模型",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · Django",
-      "difficulty": "hard",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://docs.djangoproject.com/en/5.2/howto/deployment/",
-      "references": [
-        {
-          "title": "Django 5.2 · 部署",
-          "url": "https://docs.djangoproject.com/en/5.2/howto/deployment/"
-        },
-        {
-          "title": "Django 5.2 · 异步支持",
-          "url": "https://docs.djangoproject.com/en/5.2/topics/async/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Django 的开发服务器与生产部署有什么区别，WSGI 与 ASGI 分别适合什么执行模型？</p><p>同步和异步代码混用时，如何评估中间件、ORM 调用和数据库连接的边界？</p>"
-    },
-    {
-      "order": 56,
-      "id": "PYTHONWEB06",
-      "slug": "python-web-fastapi-dependencies",
-      "title": "FastAPI 依赖注入",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · FastAPI",
-      "difficulty": "easy",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://fastapi.tiangolo.com/tutorial/dependencies/",
-      "references": [
-        {
-          "title": "FastAPI · 依赖注入",
-          "url": "https://fastapi.tiangolo.com/tutorial/dependencies/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>FastAPI 的 Depends 如何组织可复用的参数、身份与资源依赖？</p><p>请求内依赖缓存、子依赖以及 yield 清理逻辑会怎样影响数据库会话的生命周期？</p>"
-    },
-    {
-      "order": 57,
-      "id": "PYTHONWEB07",
-      "slug": "python-web-fastapi-async",
-      "title": "FastAPI 的 def 与 async def",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · FastAPI",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://fastapi.tiangolo.com/async/",
-      "references": [
-        {
-          "title": "FastAPI · 并发与异步",
-          "url": "https://fastapi.tiangolo.com/async/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>FastAPI 的同步与异步路径操作在执行方式上有什么区别？</p><p>在 async def 中调用阻塞数据库驱动或 HTTP 客户端时会发生什么，如何选择兼容的调用方式？</p>"
-    },
-    {
-      "order": 58,
-      "id": "PYTHONWEB08",
-      "slug": "python-web-fastapi-validation",
-      "title": "请求模型、校验与响应模型",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · FastAPI",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://fastapi.tiangolo.com/tutorial/response-model/",
-      "references": [
-        {
-          "title": "FastAPI · 响应模型",
-          "url": "https://fastapi.tiangolo.com/tutorial/response-model/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>FastAPI 如何区分路径、查询和请求体参数，并基于模型进行校验？</p><p>请求模型与响应模型为什么可能需要分离，如何避免把密码哈希等内部字段返回给客户端？</p>"
-    },
-    {
-      "order": 59,
-      "id": "PYTHONWEB09",
-      "slug": "python-web-fastapi-lifespan",
-      "title": "应用生命周期与资源管理",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · FastAPI",
-      "difficulty": "medium",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://fastapi.tiangolo.com/advanced/events/",
-      "references": [
-        {
-          "title": "FastAPI · 生命周期",
-          "url": "https://fastapi.tiangolo.com/advanced/events/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>FastAPI 的 lifespan 适合初始化和关闭哪些资源？</p><p>多 worker 部署时初始化代码会执行几次，如何避免把进程内状态误当成所有实例共享的状态？</p>"
-    },
-    {
-      "order": 60,
-      "id": "PYTHONWEB10",
-      "slug": "python-web-fastapi-background",
-      "title": "后台任务与可靠执行",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Python Web · FastAPI",
-      "difficulty": "hard",
-      "tags": [
-        "Python",
-        "Web 框架"
-      ],
-      "source": "https://fastapi.tiangolo.com/tutorial/background-tasks/",
-      "references": [
-        {
-          "title": "FastAPI · 后台任务",
-          "url": "https://fastapi.tiangolo.com/tutorial/background-tasks/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>FastAPI 的进程内后台任务适合处理什么工作，与独立任务队列有什么区别？</p><p>进程退出、执行失败或客户端重试时，如何保证关键业务任务可追踪、可重试且幂等？</p>"
-    },
-    {
-      "order": 61,
-      "id": "GO01",
-      "slug": "go-types",
-      "title": "值、指针与参数传递",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 的赋值和函数传参如何处理值与指针？</p><p>结构体中包含 slice、map 或指针时，复制结构体是否会复制其引用的数据？</p>"
-    },
-    {
-      "order": 62,
-      "id": "GO02",
-      "slug": "go-slices",
-      "title": "数组、切片与 append",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>数组和切片在类型、长度与底层存储上有什么区别？</p><p>append 何时可能更换底层数组，多个切片共享存储会带来哪些修改影响？</p>"
-    },
-    {
-      "order": 63,
-      "id": "GO03",
-      "slug": "go-maps",
-      "title": "map 的读写与零值",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>nil map 与空 map 在读取、写入和删除时有什么区别？</p><p>map 的遍历顺序有何保证，多个 goroutine 并发访问时需要哪些同步？</p>"
-    },
-    {
-      "order": 64,
-      "id": "GO04",
-      "slug": "go-methods",
-      "title": "方法接收者与方法集",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>值接收者和指针接收者如何影响复制、修改与方法集？</p><p>某个类型的方法集与它能否满足接口之间是什么关系？</p>"
-    },
-    {
-      "order": 65,
-      "id": "GO05",
-      "slug": "go-interfaces",
-      "title": "接口、类型断言与 nil",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 接口如何隐式实现，类型断言与类型 switch 各适合什么场景？</p><p>为什么包含一个 nil 指针的接口值可能不等于 nil？</p>"
-    },
-    {
-      "order": 66,
-      "id": "GO06",
-      "slug": "go-defer",
-      "title": "defer、panic 与 recover",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>defer 的参数在什么时候求值，多个 defer 按什么顺序执行？</p><p>panic 与 recover 的作用范围是什么，如何避免用它们代替常规错误处理？</p>"
-    },
-    {
-      "order": 67,
-      "id": "GO07",
-      "slug": "go-errors",
-      "title": "error、包装与错误判断",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://pkg.go.dev/errors",
-      "references": [
-        {
-          "title": "Go 标准库 · errors",
-          "url": "https://pkg.go.dev/errors"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 的错误返回与异常机制有什么区别？</p><p>错误包装后如何保留上下文并判断错误类型或身份，为什么不宜只比较错误文本？</p>"
-    },
-    {
-      "order": 68,
-      "id": "GO08",
-      "slug": "go-modules",
-      "title": "包、模块与依赖管理",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "基础知识"
-      ],
-      "source": "https://go.dev/doc/modules/managing-dependencies",
-      "references": [
-        {
-          "title": "Go · 依赖管理",
-          "url": "https://go.dev/doc/modules/managing-dependencies"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>package 与 module 分别是什么，go.mod 与 go.sum 各记录什么？</p><p>如何处理依赖版本、内部包边界和可复现构建？</p>"
-    },
-    {
-      "order": 69,
-      "id": "GO09",
-      "slug": "go-generics",
-      "title": "泛型、约束与接口的选择",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 类型参数与约束能解决哪些重复代码问题？</p><p>编译期类型约束和运行时接口有什么区别，如何避免为了泛型而增加不必要的抽象？</p>"
-    },
-    {
-      "order": 70,
-      "id": "GO10",
-      "slug": "go-goroutines",
-      "title": "goroutine 与运行时调度",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://pkg.go.dev/runtime",
-      "references": [
-        {
-          "title": "Go 标准库 · runtime",
-          "url": "https://pkg.go.dev/runtime"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>goroutine 与操作系统线程有什么区别？</p><p>如何理解 Go 运行时调度中的 G、M、P，阻塞系统调用和大量可运行任务会产生哪些影响？</p>"
-    },
-    {
-      "order": 71,
-      "id": "GO11",
-      "slug": "go-channels",
-      "title": "channel、缓冲与关闭",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>无缓冲和有缓冲 channel 在发送、接收时分别何时阻塞？</p><p>谁应负责关闭 channel，向已关闭或 nil channel 操作会发生什么？</p>"
-    },
-    {
-      "order": 72,
-      "id": "GO12",
-      "slug": "go-select",
-      "title": "select、超时与泄漏",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/ref/spec",
-      "references": [
-        {
-          "title": "Go · 语言规范",
-          "url": "https://go.dev/ref/spec"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>select 如何在多个通信操作之间选择？</p><p>如何为一个 goroutine 设计超时和退出路径，避免发送方或接收方提前退出后遗留阻塞任务？</p>"
-    },
-    {
-      "order": 73,
-      "id": "GO13",
-      "slug": "go-context",
-      "title": "context 的取消与截止时间",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://pkg.go.dev/context",
-      "references": [
-        {
-          "title": "Go 标准库 · context",
-          "url": "https://pkg.go.dev/context"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>context 如何传递取消、截止时间与请求范围的数据？</p><p>为什么应该调用 cancel，为什么不宜把 context 当成任意业务参数的容器？</p>"
-    },
-    {
-      "order": 74,
-      "id": "GO14",
-      "slug": "go-sync",
-      "title": "Mutex、WaitGroup 与同步职责",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://pkg.go.dev/sync",
-      "references": [
-        {
-          "title": "Go 标准库 · sync",
-          "url": "https://pkg.go.dev/sync"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Mutex、RWMutex、WaitGroup 与 Once 分别解决什么问题？</p><p>使用时如何安排对象生命周期，为什么包含同步原语的值需要避免随意复制？</p>"
-    },
-    {
-      "order": 75,
-      "id": "GO15",
-      "slug": "go-memory-model",
-      "title": "数据竞争与内存模型",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/ref/mem",
-      "references": [
-        {
-          "title": "Go · 内存模型",
-          "url": "https://go.dev/ref/mem"
-        },
-        {
-          "title": "Go · 竞态检测",
-          "url": "https://go.dev/doc/articles/race_detector"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 内存模型对跨 goroutine 读写提出哪些要求？</p><p>channel、互斥锁与原子操作如何建立同步，如何解释 race detector 未报错并不等于证明没有竞态？</p>"
-    },
-    {
-      "order": 76,
-      "id": "GO16",
-      "slug": "go-escape",
-      "title": "逃逸分析与内存分配",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/doc/gc-guide",
-      "references": [
-        {
-          "title": "Go · GC 指南",
-          "url": "https://go.dev/doc/gc-guide"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 编译器为什么会让一些局部变量分配到堆上？</p><p>如何结合逃逸分析和分配基准判断接口、闭包及返回指针对性能的实际影响？</p>"
-    },
-    {
-      "order": 77,
-      "id": "GO17",
-      "slug": "go-gc",
-      "title": "GC、内存限制与吞吐延迟",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/doc/gc-guide",
-      "references": [
-        {
-          "title": "Go · GC 指南",
-          "url": "https://go.dev/doc/gc-guide"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 的 GC 如何影响 CPU、堆大小和请求延迟？</p><p>GOGC 与 GOMEMLIMIT 分别控制什么，软内存限制是否等同于进程不会超过某个硬上限？</p>"
-    },
-    {
-      "order": 78,
-      "id": "GO18",
-      "slug": "go-loop-capture",
-      "title": "循环变量与 goroutine 捕获",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "hard",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/blog/loopvar-preview",
-      "references": [
-        {
-          "title": "Go · Go 1.22 循环变量语义",
-          "url": "https://go.dev/blog/loopvar-preview"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>循环中启动 goroutine 时，闭包捕获变量容易出现哪些问题？</p><p>Go 1.22 的循环变量语义变化与模块语言版本有什么关系，哪些共享对象问题仍需单独处理？</p>"
-    },
-    {
-      "order": 79,
-      "id": "GO19",
-      "slug": "go-profiling",
-      "title": "pprof、trace 与泄漏排查",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "hard",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://go.dev/doc/diagnostics",
-      "references": [
-        {
-          "title": "Go · 诊断指南",
-          "url": "https://go.dev/doc/diagnostics"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go 服务 CPU、内存或 goroutine 数持续增长时，如何选择 pprof 和执行跟踪定位原因？</p><p>如何区分忙计算、锁等待、channel 阻塞与外部依赖变慢？</p>"
-    },
-    {
-      "order": 80,
-      "id": "GO20",
-      "slug": "go-concurrent-shutdown",
-      "title": "并发流水线与优雅退出",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go · 核心考点",
-      "difficulty": "hard",
-      "tags": [
-        "Go",
-        "核心考点"
-      ],
-      "source": "https://pkg.go.dev/context",
-      "references": [
-        {
-          "title": "Go 标准库 · context",
-          "url": "https://pkg.go.dev/context"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>一个由多个 goroutine 和 channel 组成的任务流水线，应如何协调取消、错误传播和资源释放？</p><p>关闭入口、关闭 channel 与等待任务完成的顺序怎样设计才能避免 panic 或永久阻塞？</p>"
-    },
-    {
-      "order": 81,
-      "id": "GIN01",
-      "slug": "gin-routing",
-      "title": "Gin 路由、路由组与中间件",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/middleware/",
-      "references": [
-        {
-          "title": "Gin · 中间件",
-          "url": "https://gin-gonic.com/en/docs/middleware/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Gin 的路由组和全局、分组、路由级中间件如何组合？</p><p>注册顺序与路由参数设计会影响什么，如何避免把所有业务逻辑堆在 handler 中？</p>"
-    },
-    {
-      "order": 82,
-      "id": "GIN02",
-      "slug": "gin-next-abort",
-      "title": "Next、Abort 与响应控制",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/middleware/",
-      "references": [
-        {
-          "title": "Gin · 中间件",
-          "url": "https://gin-gonic.com/en/docs/middleware/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Gin 中 c.Next、c.Abort 与函数 return 各有什么作用？</p><p>鉴权失败后，如何确保后续 handler 不再执行，并避免重复写入响应？</p>"
-    },
-    {
-      "order": 83,
-      "id": "GIN03",
-      "slug": "gin-binding",
-      "title": "参数绑定与输入校验",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "easy",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/binding/binding-and-validation/",
-      "references": [
-        {
-          "title": "Gin · 绑定与验证",
-          "url": "https://gin-gonic.com/en/docs/binding/binding-and-validation/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Gin 的 Bind 与 ShouldBind 系列在错误处理和响应行为上有什么区别？</p><p>如何按输入来源选择绑定方式，并区分字段缺失、零值、格式错误与业务校验失败？</p>"
-    },
-    {
-      "order": 84,
-      "id": "GIN04",
-      "slug": "gin-auth",
-      "title": "鉴权中间件与接口权限",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/middleware/",
-      "references": [
-        {
-          "title": "Gin · 中间件",
-          "url": "https://gin-gonic.com/en/docs/middleware/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>如何为 Gin API 设计身份认证和权限校验中间件？</p><p>Token 有效是否意味着可以访问任意资源，浏览器 Cookie、CORS 与代理头又会带来哪些信任边界？</p>"
-    },
-    {
-      "order": 85,
-      "id": "GIN05",
-      "slug": "gin-errors",
-      "title": "错误处理、恢复与请求观测",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/middleware/",
-      "references": [
-        {
-          "title": "Gin · 中间件",
-          "url": "https://gin-gonic.com/en/docs/middleware/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Gin 服务如何统一处理业务错误、panic 和请求日志？</p><p>如何设置追踪 ID、状态码与延迟记录，同时避免日志泄露敏感信息或将恢复 panic 等同于业务成功？</p>"
-    },
-    {
-      "order": 86,
-      "id": "GIN06",
-      "slug": "gin-context-lifetime",
-      "title": "Gin Context 与后台 goroutine",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "hard",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/middleware/goroutines-inside-a-middleware/",
-      "references": [
-        {
-          "title": "Gin · Context 与 goroutine",
-          "url": "https://gin-gonic.com/en/docs/middleware/goroutines-inside-a-middleware/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Gin Context 为什么不能在请求结束后随意继续使用？</p><p>向后台 goroutine 传递数据时，Context 复制、标准 context.Context 和 ResponseWriter 各有哪些生命周期边界？</p>"
-    },
-    {
-      "order": 87,
-      "id": "GIN07",
-      "slug": "gin-timeouts",
-      "title": "HTTP 服务超时与请求限制",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://pkg.go.dev/net/http",
-      "references": [
-        {
-          "title": "Go 标准库 · net/http",
-          "url": "https://pkg.go.dev/net/http"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>使用 Gin 和 net/http 时，读头、读写、空闲连接与业务处理超时分别约束什么？</p><p>如何限制请求体和慢客户端的资源占用，而不误伤流式响应？</p>"
-    },
-    {
-      "order": 88,
-      "id": "GIN08",
-      "slug": "gin-http-client",
-      "title": "HTTP Client 复用与响应体关闭",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://pkg.go.dev/net/http",
-      "references": [
-        {
-          "title": "Go 标准库 · net/http",
-          "url": "https://pkg.go.dev/net/http"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Go Web 服务调用下游时，为什么需要考虑 HTTP Client 和 Transport 的复用？</p><p>响应体的读取、关闭和请求取消会怎样影响连接池与资源释放？</p>"
-    },
-    {
-      "order": 89,
-      "id": "GIN09",
-      "slug": "gin-request-cancellation",
-      "title": "请求取消与数据库操作",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "medium",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://pkg.go.dev/context",
-      "references": [
-        {
-          "title": "Go 标准库 · context",
-          "url": "https://pkg.go.dev/context"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>客户端断开连接或请求超时后，如何把取消信号传递给数据库和下游调用？</p><p>如何划分请求处理、事务与后台工作的边界，避免持锁时间过长或取消后继续执行关键副作用？</p>"
-    },
-    {
-      "order": 90,
-      "id": "GIN10",
-      "slug": "gin-shutdown",
-      "title": "Gin 服务优雅停机",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Go Web · Gin",
-      "difficulty": "hard",
-      "tags": [
-        "Go",
-        "Web 框架"
-      ],
-      "source": "https://gin-gonic.com/en/docs/server-config/graceful-restart-or-stop/",
-      "references": [
-        {
-          "title": "Gin · 优雅关闭",
-          "url": "https://gin-gonic.com/en/docs/server-config/graceful-restart-or-stop/"
-        },
-        {
-          "title": "Go 标准库 · net/http",
-          "url": "https://pkg.go.dev/net/http"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Gin 服务收到终止信号时，应如何停止接收请求、等待正在处理的请求并关闭依赖资源？</p><p>net/http 的 Shutdown 对长连接和后台 goroutine 有哪些边界，超时后如何处理？</p>"
-    },
-    {
-      "order": 91,
-      "id": "TOOLGIT01",
-      "slug": "tool-git-working-tree",
-      "title": "git status、diff 与暂存区",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Git",
-      "difficulty": "easy",
-      "tags": [
-        "Git",
-        "开发工具"
-      ],
-      "source": "https://git-scm.com/docs/git-diff",
-      "references": [
-        {
-          "title": "Git · diff",
-          "url": "https://git-scm.com/docs/git-diff"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Git 的工作区、暂存区与最近一次提交分别保存什么？</p><p>git status、git diff 和 git diff --cached 各在比较哪些内容，部分暂存后再次编辑文件会怎样？</p>"
-    },
-    {
-      "order": 92,
-      "id": "TOOLGIT02",
-      "slug": "tool-git-commit-history",
-      "title": "git add、commit 与历史查看",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Git",
-      "difficulty": "easy",
-      "tags": [
-        "Git",
-        "开发工具"
-      ],
-      "source": "https://git-scm.com/docs/git-add",
-      "references": [
-        {
-          "title": "Git · add",
-          "url": "https://git-scm.com/docs/git-add"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>如何只提交同一文件中的部分改动，并检查提交是否包含预期内容？</p><p>git log、git show 和 git blame 分别适合回答什么问题，为什么忽略规则不会自动停止跟踪已有文件？</p>"
-    },
-    {
-      "order": 93,
-      "id": "TOOLGIT03",
-      "slug": "tool-git-remote-sync",
-      "title": "fetch、pull、push 与远程跟踪",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Git",
-      "difficulty": "medium",
-      "tags": [
-        "Git",
-        "开发工具"
-      ],
-      "source": "https://git-scm.com/docs/git-fetch",
-      "references": [
-        {
-          "title": "Git · fetch",
-          "url": "https://git-scm.com/docs/git-fetch"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>git fetch、git pull 和 git push 分别改变本地或远程的什么状态？</p><p>远程跟踪分支与 upstream 有什么区别，push 被拒绝为非快进时应先检查什么？</p>"
-    },
-    {
-      "order": 94,
-      "id": "TOOLGIT04",
-      "slug": "tool-git-merge-rebase",
-      "title": "merge、rebase 与冲突处理",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Git",
-      "difficulty": "medium",
-      "tags": [
-        "Git",
-        "开发工具"
-      ],
-      "source": "https://git-scm.com/docs/git-rebase",
-      "references": [
-        {
-          "title": "Git · rebase",
-          "url": "https://git-scm.com/docs/git-rebase"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>git merge 与 git rebase 如何影响提交历史与提交标识？</p><p>遇到冲突时，如何检查、解决、继续或退出当前操作，为什么共享分支上的历史改写需要特别谨慎？</p>"
-    },
-    {
-      "order": 95,
-      "id": "TOOLGIT05",
-      "slug": "tool-git-stash-cherry-pick",
-      "title": "stash、cherry-pick 与临时切换",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Git",
-      "difficulty": "medium",
-      "tags": [
-        "Git",
-        "开发工具"
-      ],
-      "source": "https://git-scm.com/docs/git-stash",
-      "references": [
-        {
-          "title": "Git · stash",
-          "url": "https://git-scm.com/docs/git-stash"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>手头存在未提交改动但需要处理另一项任务时，stash 有哪些使用边界？</p><p>stash apply、stash pop 与 cherry-pick 分别适合什么场景，发生冲突后如何确认改动没有丢失？</p>"
-    },
-    {
-      "order": 96,
-      "id": "TOOLGIT06",
-      "slug": "tool-git-undo-recover",
-      "title": "reset、restore、revert 与 reflog",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Git",
-      "difficulty": "hard",
-      "tags": [
-        "Git",
-        "开发工具"
-      ],
-      "source": "https://git-scm.com/docs/git-reset",
-      "references": [
-        {
-          "title": "Git · reset",
-          "url": "https://git-scm.com/docs/git-reset"
-        },
-        {
-          "title": "Git · reflog",
-          "url": "https://git-scm.com/docs/git-reflog"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>reset 的 soft、mixed、hard 模式与 restore、revert 分别改变什么，哪些操作可能丢失未提交改动或改写历史？</p><p>误操作后如何利用 reflog 评估可恢复范围，什么情况下不能依赖它找回数据？</p>"
-    },
-    {
-      "order": 97,
-      "id": "TOOLDOCKER01",
-      "slug": "tool-docker-images-containers",
-      "title": "镜像、容器与 docker run",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Docker",
-      "difficulty": "easy",
-      "tags": [
-        "Docker",
-        "开发工具"
-      ],
-      "source": "https://docs.docker.com/engine/containers/run/",
-      "references": [
-        {
-          "title": "Docker · 运行容器",
-          "url": "https://docs.docker.com/engine/containers/run/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>镜像与容器是什么关系，docker run、start、stop 和 rm 分别操作什么？</p><p>如何理解容器主进程、前后台运行和退出状态，为什么容器停止不等于镜像被删除？</p>"
-    },
-    {
-      "order": 98,
-      "id": "TOOLDOCKER02",
-      "slug": "tool-docker-build-context",
-      "title": "Dockerfile、构建上下文与标签",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Docker",
-      "difficulty": "easy",
-      "tags": [
-        "Docker",
-        "开发工具"
-      ],
-      "source": "https://docs.docker.com/build/concepts/context/",
-      "references": [
-        {
-          "title": "Docker · 构建上下文",
-          "url": "https://docs.docker.com/build/concepts/context/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>docker build 的构建上下文和 Dockerfile 路径分别是什么，.dockerignore 会影响哪些文件？</p><p>镜像标签与 digest 有什么区别，为什么同一个标签不一定始终指向相同内容？</p>"
-    },
-    {
-      "order": 99,
-      "id": "TOOLDOCKER03",
-      "slug": "tool-docker-layers-cache",
-      "title": "构建缓存与多阶段构建",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Docker",
-      "difficulty": "medium",
-      "tags": [
-        "Docker",
-        "开发工具"
-      ],
-      "source": "https://docs.docker.com/build/cache/",
-      "references": [
-        {
-          "title": "Docker · 构建缓存",
-          "url": "https://docs.docker.com/build/cache/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Dockerfile 指令顺序如何影响缓存命中，COPY 与 RUN 的变化会让哪些步骤重建？</p><p>多阶段构建如何区分构建工具和运行产物，怎样检查最终镜像是否误带源码、缓存或凭据？</p>"
-    },
-    {
-      "order": 100,
-      "id": "TOOLDOCKER04",
-      "slug": "tool-docker-storage",
-      "title": "bind mount、volume 与数据保留",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Docker",
-      "difficulty": "medium",
-      "tags": [
-        "Docker",
-        "开发工具"
-      ],
-      "source": "https://docs.docker.com/engine/storage/volumes/",
-      "references": [
-        {
-          "title": "Docker · 卷",
-          "url": "https://docs.docker.com/engine/storage/volumes/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>bind mount、命名 volume 与容器可写层在生命周期和权限上有什么区别？</p><p>删除容器或执行清理操作之前，如何确认业务数据存放位置，以及哪些内容有备份或可以重建？</p>"
-    },
-    {
-      "order": 101,
-      "id": "TOOLDOCKER05",
-      "slug": "tool-docker-compose-network",
-      "title": "端口映射、网络与 Compose",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Docker",
-      "difficulty": "medium",
-      "tags": [
-        "Docker",
-        "开发工具"
-      ],
-      "source": "https://docs.docker.com/engine/network/port-publishing/",
-      "references": [
-        {
-          "title": "Docker · 发布端口",
-          "url": "https://docs.docker.com/engine/network/port-publishing/"
-        },
-        {
-          "title": "Docker · Compose CLI",
-          "url": "https://docs.docker.com/reference/cli/docker/compose/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>docker run 的端口映射与 Dockerfile 中的 EXPOSE 有什么区别，容器里的 localhost 指向哪里？</p><p>使用 Docker Compose 时，如何通过服务名访问依赖，服务已启动与真正可接收请求又有什么区别？</p>"
-    },
-    {
-      "order": 102,
-      "id": "TOOLDOCKER06",
-      "slug": "tool-docker-debug-safely",
-      "title": "logs、inspect、exec 与安全排查",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Docker",
-      "difficulty": "hard",
-      "tags": [
-        "Docker",
-        "开发工具"
-      ],
-      "source": "https://docs.docker.com/reference/",
-      "references": [
-        {
-          "title": "Docker · 命令参考",
-          "url": "https://docs.docker.com/reference/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>一个容器反复退出或无法访问依赖时，docker logs、inspect、exec 和 stats 分别能提供什么证据？</p><p>如何在确认容器状态、资源限制和挂载配置后选择排查动作，并避免泄露环境变量或直接修改不可追踪的运行环境？</p>"
-    },
-    {
-      "order": 103,
-      "id": "TOOLMAVEN01",
-      "slug": "tool-maven-lifecycle",
-      "title": "Maven 生命周期与常见阶段",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Maven",
-      "difficulty": "easy",
-      "tags": [
-        "Maven",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html",
-      "references": [
-        {
-          "title": "Maven · 构建生命周期",
-          "url": "https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>mvn clean、test、package、verify、install 和 deploy 分别在什么阶段执行，阶段与插件目标是什么关系？</p><p>install 安装到哪里，deploy 是否等同于把应用发布到运行服务器？</p>"
-    },
-    {
-      "order": 104,
-      "id": "TOOLMAVEN02",
-      "slug": "tool-maven-pom-dependencies",
-      "title": "POM、依赖作用域与传递依赖",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Maven",
-      "difficulty": "easy",
-      "tags": [
-        "Maven",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html",
-      "references": [
-        {
-          "title": "Maven · 依赖机制",
-          "url": "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>POM 中 dependencies、dependencyManagement 与 plugins 各负责什么？</p><p>compile、provided、runtime 和 test 作用域如何影响编译、测试、运行及传递依赖？</p>"
-    },
-    {
-      "order": 105,
-      "id": "TOOLMAVEN03",
-      "slug": "tool-maven-dependency-conflict",
-      "title": "依赖冲突与有效配置排查",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Maven",
-      "difficulty": "medium",
-      "tags": [
-        "Maven",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html",
-      "references": [
-        {
-          "title": "Maven · 依赖机制",
-          "url": "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html"
-        },
-        {
-          "title": "Maven · dependency:tree",
-          "url": "https://maven.apache.org/plugins/maven-dependency-plugin/tree-mojo.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>同一依赖通过不同路径引入多个版本时，Maven 如何决定最终版本？</p><p>如何利用 dependency:tree 和 help:effective-pom 检查来源、版本管理、排除规则与父 POM 的实际影响？</p>"
-    },
-    {
-      "order": 106,
-      "id": "TOOLMAVEN04",
-      "slug": "tool-maven-multimodule",
-      "title": "多模块构建与 Reactor",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Maven",
-      "difficulty": "medium",
-      "tags": [
-        "Maven",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://maven.apache.org/guides/mini/guide-multiple-modules.html",
-      "references": [
-        {
-          "title": "Maven · 多模块构建",
-          "url": "https://maven.apache.org/guides/mini/guide-multiple-modules.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>Maven 的聚合与继承有什么区别，Reactor 如何确定模块构建顺序？</p><p>只构建某个模块时，-pl、-am 与 -rf 分别适合什么场景，哪些本地仓库残留会掩盖依赖问题？</p>"
-    },
-    {
-      "order": 107,
-      "id": "TOOLMAVEN05",
-      "slug": "tool-maven-test-controls",
-      "title": "测试阶段与跳过测试参数",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Maven",
-      "difficulty": "medium",
-      "tags": [
-        "Maven",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://maven.apache.org/surefire/maven-surefire-plugin/examples/skipping-tests.html",
-      "references": [
-        {
-          "title": "Maven · 跳过测试",
-          "url": "https://maven.apache.org/surefire/maven-surefire-plugin/examples/skipping-tests.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>在常见的 Compiler、Surefire 和 Failsafe 配置下，单元测试与集成测试分别如何进入构建生命周期？</p><p>-DskipTests 与 -Dmaven.test.skip=true 有什么区别，为什么需要检查测试编译和插件配置而不能只看构建成功？</p>"
-    },
-    {
-      "order": 108,
-      "id": "TOOLMAVEN06",
-      "slug": "tool-maven-reproducible-build",
-      "title": "Wrapper、settings 与可复现构建",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Maven",
-      "difficulty": "hard",
-      "tags": [
-        "Maven",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://maven.apache.org/tools/wrapper/",
-      "references": [
-        {
-          "title": "Maven · Wrapper",
-          "url": "https://maven.apache.org/tools/wrapper/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>mvn 与项目里的 mvnw 在 Maven 版本管理上有什么区别，settings.xml 与项目 POM 应分别管理什么？</p><p>当本地构建成功而 CI 失败时，如何检查 JDK、镜像仓库、profiles、插件版本与 SNAPSHOT 依赖，并保护仓库凭据？</p>"
-    },
-    {
-      "order": 109,
-      "id": "TOOLJDK01",
-      "slug": "tool-jdk-javac",
-      "title": "javac 编译、包路径与 classpath",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · JDK 命令",
-      "difficulty": "easy",
-      "tags": [
-        "JDK",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javac.html",
-      "references": [
-        {
-          "title": "Java 17 · javac",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javac.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>使用 JDK 17 的 javac 编译带 package 声明且依赖外部 JAR 的源文件时，应如何理解源文件路径、-d 输出目录和 classpath？</p><p>javac 编译成功后，为什么执行 java 仍可能找不到主类或依赖类？</p>"
-    },
-    {
-      "order": 110,
-      "id": "TOOLJDK02",
-      "slug": "tool-jdk-java",
-      "title": "java 启动、版本与 JVM 参数",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · JDK 命令",
-      "difficulty": "easy",
-      "tags": [
-        "JDK",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html",
-      "references": [
-        {
-          "title": "Java 17 · java",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>java、javac 与 JAVA_HOME 分别如何影响实际使用的 JDK，怎样确认编译和运行使用的版本？</p><p>java 的 JVM 选项、主类或 -jar 以及应用参数的顺序有什么意义？</p>"
-    },
-    {
-      "order": 111,
-      "id": "TOOLJDK03",
-      "slug": "tool-jdk-compatibility",
-      "title": "--release、模块路径与版本兼容",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · JDK 命令",
-      "difficulty": "medium",
-      "tags": [
-        "JDK",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javac.html",
-      "references": [
-        {
-          "title": "Java 17 · javac",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javac.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>javac 的 --release 与只设置 -source、-target 有什么区别？</p><p>编译和运行时的 classpath、module-path 如何区分，遇到 UnsupportedClassVersionError 时应如何定位版本边界？</p>"
-    },
-    {
-      "order": 112,
-      "id": "TOOLJDK04",
-      "slug": "tool-jdk-jar",
-      "title": "jar 打包、清单与可执行产物",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · JDK 命令",
-      "difficulty": "medium",
-      "tags": [
-        "JDK",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jar.html",
-      "references": [
-        {
-          "title": "Java 17 · jar",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jar.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>JDK 的 jar 工具如何创建、查看和提取归档，MANIFEST.MF 中的 Main-Class 有什么作用？</p><p>普通 JAR、模块化 JAR 与包含第三方依赖的应用包有什么不同，java -jar 能否自动解决全部依赖？</p>"
-    },
-    {
-      "order": 113,
-      "id": "TOOLJDK05",
-      "slug": "tool-jdk-javap-jdeps-jshell",
-      "title": "javap、jdeps 与 jshell",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · JDK 命令",
-      "difficulty": "medium",
-      "tags": [
-        "JDK",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javap.html",
-      "references": [
-        {
-          "title": "Java 17 · javap",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javap.html"
-        },
-        {
-          "title": "Java 17 · jdeps",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jdeps.html"
-        },
-        {
-          "title": "Java 17 · jshell",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jshell.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>检查一个 class 文件的方法签名或字节码、分析 JAR 的类级或模块依赖、快速验证一段 Java 表达式时，javap、jdeps 和 jshell 应如何选择？</p><p>这些工具的输出各有哪些边界，为什么静态依赖分析不一定覆盖反射加载？</p>"
-    },
-    {
-      "order": 114,
-      "id": "TOOLJDK06",
-      "slug": "tool-jdk-runtime-diagnostics",
-      "title": "jcmd、jstack 与 jmap",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · JDK 命令",
-      "difficulty": "hard",
-      "tags": [
-        "JDK",
-        "Java",
-        "开发工具"
-      ],
-      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jcmd.html",
-      "references": [
-        {
-          "title": "Java 17 · jcmd",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jcmd.html"
-        },
-        {
-          "title": "Java 17 · jstack",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jstack.html"
-        },
-        {
-          "title": "Java 17 · jmap",
-          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jmap.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>排查 Java 进程高 CPU、线程阻塞或内存增长时，jcmd、jstack 和 jmap 各适合获取什么证据？</p><p>执行诊断前，如何检查进程权限、JDK 兼容、停顿风险、磁盘空间和转储中的敏感信息？</p>"
-    },
-    {
-      "order": 115,
-      "id": "TOOLGO01",
-      "slug": "tool-go-run-build-install",
-      "title": "go run、build 与 install",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Go / go mod",
-      "difficulty": "easy",
-      "tags": [
-        "Go 工具链",
-        "Go",
-        "开发工具"
-      ],
-      "source": "https://pkg.go.dev/cmd/go",
-      "references": [
-        {
-          "title": "Go · 命令参考",
-          "url": "https://pkg.go.dev/cmd/go"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>go run、go build 和 go install 分别产生或安装什么结果？</p><p>运行单个文件与运行一个包有什么区别，带版本后缀安装命令行工具时是否会修改当前项目依赖？</p>"
-    },
-    {
-      "order": 116,
-      "id": "TOOLGO02",
-      "slug": "tool-go-format-vet-test",
-      "title": "gofmt、go vet 与 go test",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Go / go mod",
-      "difficulty": "easy",
-      "tags": [
-        "Go 工具链",
-        "Go",
-        "开发工具"
-      ],
-      "source": "https://pkg.go.dev/cmd/go",
-      "references": [
-        {
-          "title": "Go · 命令参考",
-          "url": "https://pkg.go.dev/cmd/go"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>gofmt、go vet 和 go test 分别检查什么，三者能否互相替代？</p><p>如何理解测试缓存、指定包路径与 ./...，为什么测试成功不等于已经检查所有运行路径？</p>"
-    },
-    {
-      "order": 117,
-      "id": "TOOLGO03",
-      "slug": "tool-go-modules",
-      "title": "go mod init、tidy 与依赖文件",
-      "englishTitle": "gomod",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Go / go mod",
-      "difficulty": "medium",
-      "tags": [
-        "Go 工具链",
-        "Go",
-        "开发工具"
-      ],
-      "source": "https://go.dev/ref/mod",
-      "references": [
-        {
-          "title": "Go · Modules Reference",
-          "url": "https://go.dev/ref/mod"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>go mod init 和 go mod tidy 分别如何改变模块配置，go.mod 与 go.sum 有什么区别？</p><p>为什么 tidy 会增加或移除依赖，go.sum 能否等同于固定完整依赖版本的锁文件？</p>"
-    },
-    {
-      "order": 118,
-      "id": "TOOLGO04",
-      "slug": "tool-go-get-download",
-      "title": "go get、download 与依赖升级",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Go / go mod",
-      "difficulty": "medium",
-      "tags": [
-        "Go 工具链",
-        "Go",
-        "开发工具"
-      ],
-      "source": "https://go.dev/ref/mod",
-      "references": [
-        {
-          "title": "Go · Modules Reference",
-          "url": "https://go.dev/ref/mod"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>在基于 modules 的 Go 项目中，go get、go mod download 与 go install 命令路径@版本分别解决什么问题？</p><p>升级或降级依赖后，如何检查 go.mod、go.sum 和间接依赖的变化？</p>"
-    },
-    {
-      "order": 119,
-      "id": "TOOLGO05",
-      "slug": "tool-go-workspace-env",
-      "title": "go work、go env 与私有依赖",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Go / go mod",
-      "difficulty": "medium",
-      "tags": [
-        "Go 工具链",
-        "Go",
-        "开发工具"
-      ],
-      "source": "https://go.dev/ref/mod",
-      "references": [
-        {
-          "title": "Go · Modules Reference",
-          "url": "https://go.dev/ref/mod"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>go work 如何把多个本地模块放进同一个工作区，与各模块自己的 go.mod 有什么关系？</p><p>私有依赖下载失败时，如何检查 GOPROXY、GOPRIVATE、校验数据库与认证配置，而不在日志中泄露凭据？</p>"
-    },
-    {
-      "order": 120,
-      "id": "TOOLGO06",
-      "slug": "tool-go-build-debug",
-      "title": "跨平台构建、竞态检测与性能测试",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Go / go mod",
-      "difficulty": "hard",
-      "tags": [
-        "Go 工具链",
-        "Go",
-        "开发工具"
-      ],
-      "source": "https://pkg.go.dev/cmd/go",
-      "references": [
-        {
-          "title": "Go · 命令参考",
-          "url": "https://pkg.go.dev/cmd/go"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>GOOS、GOARCH 和 CGO_ENABLED 如何影响构建结果，为什么跨平台产物不一定能直接运行？</p><p>如何区分 go test -race、基准测试、覆盖率和 profile 的用途，并控制测试负载与观测开销？</p>"
-    },
-    {
-      "order": 121,
-      "id": "TOOLUV01",
-      "slug": "tool-uv-environments",
-      "title": "uv、pip、venv 与环境选择",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Python / uv",
-      "difficulty": "easy",
-      "tags": [
-        "uv",
-        "Python",
-        "开发工具"
-      ],
-      "source": "https://docs.astral.sh/uv/pip/environments/",
-      "references": [
-        {
-          "title": "uv · Python 环境",
-          "url": "https://docs.astral.sh/uv/pip/environments/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>uv 的项目管理、uv pip 接口与标准 pip、venv 各解决什么问题？</p><p>如何确认当前命令使用的解释器和虚拟环境，为什么激活环境、选择解释器与安装依赖不是同一件事？</p>"
-    },
-    {
-      "order": 122,
-      "id": "TOOLUV02",
-      "slug": "tool-uv-project-add",
-      "title": "uv init、add、remove 与项目声明",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Python / uv",
-      "difficulty": "easy",
-      "tags": [
-        "uv",
-        "Python",
-        "开发工具"
-      ],
-      "source": "https://docs.astral.sh/uv/guides/projects/",
-      "references": [
-        {
-          "title": "uv · 项目管理",
-          "url": "https://docs.astral.sh/uv/guides/projects/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>uv init、uv add 和 uv remove 分别如何影响项目文件与依赖声明？</p><p>把库加入项目依赖、开发依赖组或直接安装进某个环境有什么区别？</p>"
-    },
-    {
-      "order": 123,
-      "id": "TOOLUV03",
-      "slug": "tool-uv-lock-sync",
-      "title": "uv lock、sync 与 CI 一致性",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Python / uv",
-      "difficulty": "medium",
-      "tags": [
-        "uv",
-        "Python",
-        "开发工具"
-      ],
-      "source": "https://docs.astral.sh/uv/concepts/projects/sync/",
-      "references": [
-        {
-          "title": "uv · 锁定与同步",
-          "url": "https://docs.astral.sh/uv/concepts/projects/sync/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>pyproject.toml、uv.lock 和项目虚拟环境分别是什么关系，uv lock 与 uv sync 各会更新什么？</p><p>在 CI 中使用 --locked 与 --frozen 有什么区别，依赖声明与锁文件不一致时应如何发现问题？</p>"
-    },
-    {
-      "order": 124,
-      "id": "TOOLUV04",
-      "slug": "tool-uv-run-tool",
-      "title": "uv run、uvx 与工具隔离",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Python / uv",
-      "difficulty": "medium",
-      "tags": [
-        "uv",
-        "Python",
-        "开发工具"
-      ],
-      "source": "https://docs.astral.sh/uv/guides/tools/",
-      "references": [
-        {
-          "title": "uv · 工具管理",
-          "url": "https://docs.astral.sh/uv/guides/tools/"
-        },
-        {
-          "title": "uv · 锁定与同步",
-          "url": "https://docs.astral.sh/uv/concepts/projects/sync/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>uv run 与 uv tool run（uvx）使用的环境有什么区别？</p><p>运行项目脚本和临时命令行工具时如何选择，怎样固定工具版本并避免意外使用其他环境里的依赖？</p>"
-    },
-    {
-      "order": 125,
-      "id": "TOOLUV05",
-      "slug": "tool-uv-python-version",
-      "title": "uv python、pin 与解释器版本",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Python / uv",
-      "difficulty": "medium",
-      "tags": [
-        "uv",
-        "Python",
-        "开发工具"
-      ],
-      "source": "https://docs.astral.sh/uv/concepts/python-versions/",
-      "references": [
-        {
-          "title": "uv · Python 版本",
-          "url": "https://docs.astral.sh/uv/concepts/python-versions/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>uv python install、uv python pin 和 .python-version 分别解决什么问题？</p><p>解释器选择与 pyproject.toml 的 requires-python 如何配合，多个开发环境或 CI 使用不同 Python 版本时应怎样核对？</p>"
-    },
-    {
-      "order": 126,
-      "id": "TOOLUV06",
-      "slug": "tool-uv-build-publish",
-      "title": "uv build、publish 与包发布检查",
-      "englishTitle": "",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "工具 · Python / uv",
-      "difficulty": "hard",
-      "tags": [
-        "uv",
-        "Python",
-        "开发工具"
-      ],
-      "source": "https://docs.astral.sh/uv/guides/package/",
-      "references": [
-        {
-          "title": "uv · 构建与发布",
-          "url": "https://docs.astral.sh/uv/guides/package/"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>uv build 生成的 wheel 与源码分发包有什么区别，发布前如何检查包内容、版本和依赖元数据？</p><p>uv publish 与本地构建的外部影响有什么不同，如何选择目标仓库并保护发布凭据，避免误发正式仓库？</p>"
-    },
-    {
-      "order": 127,
       "id": "JVM01",
       "slug": "java-memory-oom-triage",
       "title": "Java OOM 类型与第一现场",
@@ -3211,10 +1261,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>以 Java 17 HotSpot 为例，遇到 OutOfMemoryError 时，如何根据完整异常信息区分堆、元空间、直接内存和线程创建失败？</p><p>在重启之前应保留哪些日志、运行参数与监控证据，为什么没有 heap dump 不能直接排除内存问题？</p>"
+      "content": "<p>以 Java 17 HotSpot 为例，遇到 OutOfMemoryError 时，如何根据完整异常信息区分堆、元空间、直接内存和线程创建失败？</p><p>在重启之前应保留哪些日志、运行参数与监控证据，为什么没有 heap dump 不能直接排除内存问题？</p>",
+      "interviewFocus": "准确识别 OOM 子类型并保住第一现场证据，是线上内存故障响应的起手式，直接决定能否一次定位根因。",
+      "checklist": {
+        "focus": [
+          "根据完整 `OutOfMemoryError` 消息精准定性：`Java heap space` / `GC overhead limit exceeded`（堆容量或泄漏）、`Metaspace` / `Compressed class space`（元空间类元数据膨胀或类加载器泄漏）、`Direct buffer memory`（NIO 堆外直接内存超 `-XX:MaxDirectMemorySize`）、`unable to create native thread`（OS 线程/内存/pids 上限）",
+          "列出重启前必保第一现场证据：完整异常堆栈与前后业务日志、GC 日志、JVM 启动参数与容器资源限额、线程快照（`jstack`）、内存/RSS/线程数监控曲线，以及预先配置 `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=...` 自动落盘的快照",
+          "解释“没有 heap dump 不能直接排除内存问题”：如 OOM 发生在堆外（DirectBuffer/Metaspace/JNI）、容器直接 OOMKilled 未触发 JVM 钩子、或磁盘满导致 dump 写入失败，需结合 GC 日志、NMT、内核 dmesg 与指标交叉定性"
+        ],
+        "followUps": [
+          "为什么生产环境配置 `-XX:+HeapDumpOnOutOfMemoryError` 时，如果 dump 路径挂在容器默认小根分区且服务已 OOM，常常会出现什么次生问题？",
+          "遇到 `GC overhead limit exceeded` 相比普通 `Java heap space` 多传递了什么关键信息？"
+        ],
+        "pitfalls": [
+          "一看到 `OutOfMemoryError` 就立刻重启止损，既没留日志也没留 dump，三天后复发依然两眼一抹黑",
+          "不看 OOM 冒号后面的子类型，不管三七二十一直接把 `-Xmx` 翻倍，结果遇到 `unable to create native thread` 反而死得更快"
+        ]
+      }
     },
     {
-      "order": 128,
+      "order": 32,
       "id": "JVM02",
       "slug": "java-memory-heap-oom",
       "title": "Java heap space 与堆容量排查",
@@ -3236,10 +1302,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>服务报 Java heap space 时，如何区分堆容量不足、单次大对象分配、突发并发与对象长期积压？</p><p>如果调大 -Xmx 后故障只是延后出现，应如何继续验证原因，并评估对容器总内存预算的影响？</p>"
+      "content": "<p>服务报 Java heap space 时，如何区分堆容量不足、单次大对象分配、突发并发与对象长期积压？</p><p>如果调大 -Xmx 后故障只是延后出现，应如何继续验证原因，并评估对容器总内存预算的影响？</p>",
+      "checklist": {
+        "focus": [
+          "区分 `Java heap space` 四类成因：堆容量本身偏小（稳态存活基线即逼近 `-Xmx`）、单次超大对象分配（如一次查全表 500 万行或导出未流式写 Excel，瞬时击穿可用空间）、突发并发流量脉冲（在途请求对象之和超预算）与对象长期积压/泄漏（GC 后老年代存活量单调爬升）",
+          "剖析“调大 `-Xmx` 只是延后 OOM”的验证思路：观察调大后每次 Full/Mixed GC 后的存活基线是否依然随时间线性增长（若是则铁定存在泄漏或无界缓存，必须抓 Heap Dump 用 MAT 查 Dominator Tree 与增长对象类，而不是继续加内存）",
+          "评估容器总内存预算：调大 `-Xmx` 会挤压元空间、线程栈、直接内存、CodeCache 与 OS Page Cache 的剩余配额，突破容器 memory limit 会把 Java OOM 演变成更难排查的容器 OOMKilled"
+        ],
+        "followUps": [
+          "如何仅从 GC 日志的存活曲线，区分“突发一次导出大对象导致的 OOM”与“缓慢积累三天的内存泄漏”？",
+          "在 4GiB 内存限制的容器里，把 `-Xmx` 从 2.5g 调到 3.8g 为什么反而容易触发 Pod 频繁重启？"
+        ],
+        "pitfalls": [
+          "遇到 `Java heap space` 不查增长趋势直接一味调大 `-Xmx`，掩盖泄漏的同时引入更长的 Full GC 停顿和 OOMKilled 风险",
+          "忽略下游批量接口未分页/未限制单次拉取条数导致的瞬时大对象分配"
+        ]
+      }
     },
     {
-      "order": 129,
+      "order": 33,
       "id": "JVM03",
       "slug": "java-memory-metaspace",
       "title": "Metaspace OOM 与类加载器泄漏",
@@ -3261,10 +1342,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>服务报 Metaspace 相关 OOM 时，应该关注哪些类加载、卸载、类加载器与本地内存指标？</p><p>如何验证动态生成类、重复部署或类加载器引用是否有关，为什么仅查看 Java 堆使用率可能发现不了容量问题？</p>"
+      "content": "<p>服务报 Metaspace 相关 OOM 时，应该关注哪些类加载、卸载、类加载器与本地内存指标？</p><p>如何验证动态生成类、重复部署或类加载器引用是否有关，为什么仅查看 Java 堆使用率可能发现不了容量问题？</p>",
+      "checklist": {
+        "focus": [
+          "聚焦 Metaspace 核心指标：已加载类数量（Loaded/Unloaded classes）、Metaspace Used/Committed、`CompressedClassSpace` 占用、`jcmd <pid> VM.metaspace` / `GC.class_stats` 以及开启 `-Xlog:class+load,class+unload` 观察类是否只增不减",
+          "定位典型根因：动态字节码生成失控（CGLIB/ASM/Groovy/Nashorn/反射 `GeneratedMethodAccessor` 未复用类定义）、热部署或插件化场景下旧 ClassLoader 被静态集合/`ThreadLocal`/JDBC 驱动/日志钩子强引用导致整个类加载器及其加载的类无法卸载",
+          "解释“只看 Java 堆监控发现不了 Metaspace 问题”：JDK 8+ Metaspace 位于本地内存（Native Memory）而非 Java 堆，且默认 `-XX:MaxMetaspaceSize` 无上限（直到吃光宿主机/容器内存触发 OOMKilled），生产应显式设置合理的 `-XX:MaxMetaspaceSize` 上限使问题尽早暴露为可控异常"
+        ],
+        "followUps": [
+          "JVM 卸载一个类需要同时满足哪三个苛刻条件（所有实例已回收、对应 ClassLoader 已回收、对应 `java.lang.Class` 对象无任何引用）？",
+          "如果一个业务接口每次请求都 `new BeanCopier` 或动态编译 Groovy 脚本且未缓存，Metaspace 监控曲线会呈现什么特征？"
+        ],
+        "pitfalls": [
+          "只盯着堆内存监控图看“堆很健康才用 30%”，完全忽略本地内存里的 Metaspace 已经涨到 1.5GB",
+          "生产不设 `-XX:MaxMetaspaceSize`，结果类泄漏最终把整台容器内存打爆被内核 OOMKilled，连 Metaspace OOM 日志都没打出来"
+        ]
+      }
     },
     {
-      "order": 130,
+      "order": 34,
       "id": "JVM04",
       "slug": "java-memory-native-memory",
       "title": "直接内存、RSS 与 NMT 分析",
@@ -3286,10 +1382,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>堆占用稳定但进程 RSS 持续增长时，如何排查直接缓冲区、线程栈、JVM 本地内存和本地库分配？</p><p>Native Memory Tracking 的启用前提、统计范围及开销是什么，为什么 NMT 的 committed 数值不能直接当作进程 RSS？</p>"
+      "content": "<p>堆占用稳定但进程 RSS 持续增长时，如何排查直接缓冲区、线程栈、JVM 本地内存和本地库分配？</p><p>Native Memory Tracking 的启用前提、统计范围及开销是什么，为什么 NMT 的 committed 数值不能直接当作进程 RSS？</p>",
+      "interviewFocus": "堆稳但 RSS 暴涨（堆外内存泄漏）是生产 Java 排障最棘手的场景之一，NMT 与堆外分类排查能力是高级工程师的分水岭。",
+      "checklist": {
+        "focus": [
+          "系统拆解堆外 RSS 构成：Java 堆 + Metaspace + DirectByteBuffer（Netty/NIO，受 `-XX:MaxDirectMemorySize` 约束）+ 线程栈（线程数 × `-Xss`）+ JIT CodeCache + GC 内部数据结构 + 第三方 JNI/本地库（压缩库 `Deflater`/ZipFile、RocksDB、glibc malloc arena 碎片）",
+          "掌握 NMT（Native Memory Tracking）用法与边界：需启动前加 `-XX:NativeMemoryTracking=summary`（或 `detail`，约 5%~10% 额外内存/CPU 开销），用 `jcmd <pid> VM.native_memory baseline` 与 `summary.diff` 追踪增量；NMT **只统计 JVM 自身及 `ByteBuffer.allocateDirect` 等受管分配，不覆盖第三方 JNI/C 库直接调用 `malloc` 分配的内存**",
+          "解释为何 NMT `committed` 不等于进程 `RSS`：OS 采用延迟物理页映射（committed 未触碰不计入 RSS），反之 `RSS` 还包含共享库、文件映射（mmap）以及 NMT 看不见的 native `malloc` 与 glibc 碎片（需借助 `pmap -x`、`/proc/<pid>/smaps`、`jemalloc`/`async-profiler` native 内存剖析定位）"
+        ],
+        "followUps": [
+          "如果 NMT 显示 JVM 各区域（Heap/Class/Thread/Internal/Code）全部稳定，但进程 RSS 仍在每小时涨 200MB，下一步用什么工具定位到底是谁在 `malloc`？",
+          "Netty 池化直接内存（PooledByteBufAllocator）发生泄漏时，如何利用 Netty 自带的 `-Dio.netty.leakDetection.level=PARANOID` 定位忘记 `release()` 的代码点？"
+        ],
+        "pitfalls": [
+          "以为运行中随时可以动态开启 NMT（必须 JVM 启动参数预先启用）",
+          "把 NMT 的 `committed` 直接等同于 `top` 里的 `RES/RSS`，或以为 NMT 能直接抓出 `Inflater`/`RocksDB` 里的 C 层面泄漏"
+        ]
+      }
     },
     {
-      "order": 131,
+      "order": 35,
       "id": "JVM05",
       "slug": "java-memory-native-thread",
       "title": "unable to create native thread 排查",
@@ -3319,10 +1431,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>出现 unable to create native thread 时，如何区分线程数量失控、本地内存不足与系统或容器任务数限制？</p><p>线程转储、线程池指标和系统资源信息各能提供什么证据，为什么单纯增加 Java 堆可能加重问题？</p>"
+      "content": "<p>出现 unable to create native thread 时，如何区分线程数量失控、本地内存不足与系统或容器任务数限制？</p><p>线程转储、线程池指标和系统资源信息各能提供什么证据，为什么单纯增加 Java 堆可能加重问题？</p>",
+      "checklist": {
+        "focus": [
+          "区分 `unable to create native thread` 三大根因：应用线程数失控（如每次请求 `newFixedThreadPool` 未关闭导致数万个线程池泄漏）、本地内存不足（剩余本地内存不够分配新线程栈）、或 OS/容器硬限制触顶（`ulimit -u` `nproc`、`/proc/sys/kernel/threads-max`、`vm.max_map_count`、容器 cgroup `pids.max`）",
+          "交叉取证：用 `jstack` / `jcmd Thread.print` 统计线程总数并按线程名前缀分组揪出暴涨来源；结合线程池监控与 `cat /proc/<pid>/limits`、`/sys/fs/cgroup/pids.current`、`dmesg` 核对到底撞到了哪条天花板",
+          "解释“调大 Java 堆反而加重问题”：在容器或宿主机总内存固定时，增大 `-Xmx` 会直接压缩留给操作系统和线程栈（每个线程默认 1MB `-Xss`）的可用本地内存，导致能创建的线程上限更低、更快报错"
+        ],
+        "followUps": [
+          "如何通过 `jstack <pid> | grep 'java.lang.Thread.State' -B 1` 快速看出是不是某个未命名的 `pool-N-thread-M` 在疯狂泄漏？",
+          "除了修复线程池泄漏，合理调小 `-Xss`（如从 1M 调到 256k/512k）有什么收益与风险（StackOverflowError）？"
+        ],
+        "pitfalls": [
+          "看到 `OutOfMemoryError: unable to create native thread` 就惯性去调大 `-Xmx`，结果反而挤占本地内存雪上加霜",
+          "在方法内部创建局部 `ExecutorService` 用完忘了 `shutdown()`，导致核心线程永驻泄漏"
+        ]
+      }
     },
     {
-      "order": 132,
+      "order": 36,
       "id": "JVM06",
       "slug": "java-memory-container-oom",
       "title": "容器 OOMKilled 与 JVM OOM",
@@ -3344,10 +1471,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 服务被标记为 OOMKilled，但没有 Java OutOfMemoryError 日志时，该如何关联容器内存上限、内核或容器事件与进程指标？</p><p>退出码 137 能否独立证明发生了 OOM，堆、元空间、线程栈和堆外分配应如何纳入容量预算？</p>"
+      "content": "<p>Java 服务被标记为 OOMKilled，但没有 Java OutOfMemoryError 日志时，该如何关联容器内存上限、内核或容器事件与进程指标？</p><p>退出码 137 能否独立证明发生了 OOM，堆、元空间、线程栈和堆外分配应如何纳入容量预算？</p>",
+      "interviewFocus": "容器 OOMKilled（Exit 137）无 Java OOM 日志是云原生 Java 排障最高频痛点，考察对 JVM 容器感知与总内存预算的掌握。",
+      "checklist": {
+        "focus": [
+          "建立内核与容器侧取证链：检查 `kubectl describe pod`（`Last State: Terminated, Reason: OOMKilled, Exit Code: 137`）、宿主机 `dmesg -T | grep -i oom`、cgroup `memory.events`（`oom_kill` 计数）以及监控中的 `container_memory_working_set_bytes` 与 `memory.limit` 对比",
+          "明确退出码 137（128 + 9 = SIGKILL）**不能独立证明 OOM**：人工 `kill -9`、K8s 存活探针失败超限、或优雅停机超时后的强杀同样产生 137，必须结合容器 `OOMKilled` 状态或内核 OOM 日志确认",
+          "制定容器总内存预算模型：`Container Limit >= Xmx + MaxMetaspaceSize + MaxDirectMemorySize + 线程数×Xss + CodeCache + JVM/GC 开销 + Native/PageCache 缓冲`；在 Java 17 中使用 `-XX:MaxRAMPercentage`（如 60%~75%，视容器大小留足堆外余量）而非把 `-Xmx` 顶死容器上限"
+        ],
+        "followUps": [
+          "为什么 JVM 堆占用才刚到 70%、完全没报 Java OOM，Pod 却突然被 OOMKilled 了？",
+          "在 8GiB 容器里设 `-XX:MaxRAMPercentage=75.0` 和在 512MiB 小容器里设 `75.0`，哪一个更容易 OOMKilled？为什么？"
+        ],
+        "pitfalls": [
+          "把 `-Xmx` 设成和 K8s `limits.memory` 一样大（如都是 4GiB），完全没给元空间、线程栈、直接内存和 JVM 自身留空间",
+          "看到容器 Exit Code 137 就直接断定是 OOM，未核对是 `livenessProbe` 失败还是停机超时被 SIGKILL"
+        ]
+      }
     },
     {
-      "order": 133,
+      "order": 37,
       "id": "JVM07",
       "slug": "java-memory-heap-dump-mat",
       "title": "Heap Dump、MAT 与 GC Roots",
@@ -3381,10 +1524,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>获取 heap dump 前应如何评估停顿、磁盘容量和敏感数据风险，故障已结束时还有哪些证据可用？</p><p>使用 Eclipse MAT 时，Shallow Heap、Retained Heap、Dominator Tree 和到 GC Roots 的引用路径分别帮助回答什么问题？</p>"
+      "content": "<p>获取 heap dump 前应如何评估停顿、磁盘容量和敏感数据风险，故障已结束时还有哪些证据可用？</p><p>使用 Eclipse MAT 时，Shallow Heap、Retained Heap、Dominator Tree 和到 GC Roots 的引用路径分别帮助回答什么问题？</p>",
+      "checklist": {
+        "focus": [
+          "执行 Heap Dump 前做好风险管控：全量 dump 会触发长时间 STW 停顿（应先从注册中心/K8s Service 摘流）、需保证磁盘剩余空间大于堆大小、导出文件包含全量敏感内存数据（令牌/密码/客户信息）须加密传输并及时清理；若故障已结束重启无 dump，仍可回溯 GC 日志、JFR 历史记录、监控存活基线与同类流量压测复现",
+          "精准掌握 Eclipse MAT 四大核心概念：`Shallow Heap`（对象自身占用的字节，不含引用目标）、`Retained Heap`（若该对象被 GC 回收，连带可释放的总内存，直接定位真正“大户”）、`Dominator Tree`（按 Retained Heap 降序展示支配者对象，一眼揪出占用最大的缓存/集合/线程）、`Path to GC Roots`（排除 Weak/Soft/Phantom 引用后找到真正阻止回收的强引用链源头）",
+          "结合 OQL / Histogram 按类分组对比多次快照（Dump Diff），定位随时间持续增长而非稳态常驻的真正泄漏对象"
+        ],
+        "followUps": [
+          "为什么在 MAT 中看 `Histogram` 发现 `byte[]` 或 `char[]` 的 Shallow Heap 排第一，却通常不能直接定位业务代码，而必须看 `Dominator Tree` 或 `Merge Shortest Paths to GC Roots`？",
+          "排查 GC Roots 引用链时，为什么要勾选“exclude all phantom/weak/soft etc. references”？"
+        ],
+        "pitfalls": [
+          "只看 Shallow Heap 排名去优化业务对象，忽略真正撑爆内存的是被某个全局静态 Map 支配的 Retained Heap",
+          "把 8GB 的线上 heap.hprof 直接用默认 1GB 内存的本机 MAT 打开直接卡死，未先调大 MAT `-Xmx` 或在服务端用命令行模式生成报告"
+        ]
+      }
     },
     {
-      "order": 134,
+      "order": 38,
       "id": "JVM08",
       "slug": "java-memory-leak-vs-pressure",
       "title": "内存泄漏与分配压力的区别",
@@ -3406,10 +1564,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>内存使用率持续升高是否一定代表泄漏，如何结合 GC 后存活量、分配速率和负载变化进行判断？</p><p>针对缓存、队列、ThreadLocal 或监听器引用，应如何验证对象持有链是否超出预期生命周期？</p>"
+      "content": "<p>内存使用率持续升高是否一定代表泄漏，如何结合 GC 后存活量、分配速率和负载变化进行判断？</p><p>针对缓存、队列、ThreadLocal 或监听器引用，应如何验证对象持有链是否超出预期生命周期？</p>",
+      "checklist": {
+        "focus": [
+          "明确“内存使用率升高 != 内存泄漏”：健康服务在流量上升或缓存预热期内存同样会升高；判定泄漏的金标准是观察**多次完整 GC（Full/Mixed GC）之后的存活内存基线**是否在稳态流量下持续单调爬升，同时结合对象分配速率（MB/s）与 QPS 曲线区分“高分配压力”与“对象无法回收”",
+          "针对四类高频泄漏源（本地缓存未设容量/过期、无界队列积压、线程池 `ThreadLocal` 未 `remove`、全局静态监听器/回调注册后未反注册）逐一验证对象持有链是否超出预期生命周期",
+          "利用对比证据确认：高分配压力表现为 Young GC 极频繁但 GC 后堆立刻回落到低位（锯齿状健康基线）；真实泄漏表现为每次 GC 后锯齿谷底不断抬升直至彻底回收不动"
+        ],
+        "followUps": [
+          "如果一个服务的 Young GC 频率从每分钟 2 次飙升到每分钟 40 次，但每次 GC 后堆使用率都能回到 20%，这是内存泄漏还是分配速率过高？应该用什么工具查分配热点？",
+          "为什么给本地 `HashMap` 缓存加了软引用 `SoftReference` 在高并发下有时依然会拖垮 GC 性能，不如用有界 LRU/W-TinyLFU（Caffeine）？"
+        ],
+        "pitfalls": [
+          "把正常锯齿状内存波动（Young 区分配-回收周期）误报成内存泄漏",
+          "只加了对象放入缓存的逻辑却没设 `maximumSize` 和 `expireAfterWrite`，把无界缓存当成正常业务增长"
+        ]
+      }
     },
     {
-      "order": 135,
+      "order": 39,
       "id": "JVM09",
       "slug": "java-memory-gc-logs",
       "title": "Java 17 GC 日志与指标分析",
@@ -3431,10 +1604,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Java 17 统一日志中的 -Xlog:gc 与更详细的 GC 日志应如何选择和管理轮转？</p><p>分析日志时，如何关联 GC 原因、回收前后占用、暂停时间、频率与应用延迟，并区分 GC 暂停和其他 safepoint 停顿？</p>"
+      "content": "<p>Java 17 统一日志中的 -Xlog:gc 与更详细的 GC 日志应如何选择和管理轮转？</p><p>分析日志时，如何关联 GC 原因、回收前后占用、暂停时间、频率与应用延迟，并区分 GC 暂停和其他 safepoint 停顿？</p>",
+      "checklist": {
+        "focus": [
+          "合理配置 Java 17 统一日志（Unified Logging）：日常生产推荐 `-Xlog:gc*,safepoint:file=/path/gc.log:time,uptime,level,tags:filecount=10,filesize=50M` 开启轮转防止打满磁盘，兼顾 GC 原因、各阶段耗时与 safepoint 停顿且开销极低",
+          "读懂核心日志字段并关联应用延迟：GC 触发原因（`G1 Evacuation Pause`、`Humongous Allocation`、`System.gc()`、`Metadata GC Threshold`）、回收前后各代占用变化、单次停顿时长与频率（吞吐量占比），并与应用 P99 延迟毛刺按时间戳对齐",
+          "区分 GC 暂停与非 GC safepoint 停顿：通过 `safepoint` 日志（`Total time for which application threads were stopped` vs `Time to safepoint`）识别是否由长循环缺少安全点轮询（TTSP 长）、JIT 去优化、线程转储或堆转储导致应用卡顿"
+        ],
+        "followUps": [
+          "在 `-Xlog:safepoint` 日志中看到 `Time to reach safepoint (TTSP)` 耗时高达 500ms 而实际 GC 暂停只有 10ms，可能是什么代码导致的（如 `int` 计数大循环无安全点或内存映射文件缺页阻塞）？",
+          "Java 17 统一日志参数 `-Xlog:gc*` 取代了 JDK 8 的哪些旧参数（如 `-XX:+PrintGCDetails`、`-XX:+PrintGCDateStamps`）？"
+        ],
+        "pitfalls": [
+          "生产开启了 GC 日志却没配 `filecount` 和 `filesize` 轮转，几个月后单个 `gc.log` 涨到几十 GB 把磁盘打满",
+          "只看应用接口突然卡顿 2 秒就默认甩锅给 GC，没查 `safepoint` 日志和 OS CPU 抢占（CPU throttling）"
+        ]
+      }
     },
     {
-      "order": 136,
+      "order": 40,
       "id": "JVM10",
       "slug": "java-memory-full-gc",
       "title": "Full GC 频繁与回收效果分析",
@@ -3456,10 +1644,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Full GC 频繁但每次回收很少时，应如何结合收集器类型、GC 原因、存活对象和元空间情况建立假设？</p><p>如何区分显式 GC、老年代压力与回收失败相关问题，为什么不能只通过增大堆或禁用显式 GC 判断根因已经解决？</p>"
+      "content": "<p>Full GC 频繁但每次回收很少时，应如何结合收集器类型、GC 原因、存活对象和元空间情况建立假设？</p><p>如何区分显式 GC、老年代压力与回收失败相关问题，为什么不能只通过增大堆或禁用显式 GC 判断根因已经解决？</p>",
+      "checklist": {
+        "focus": [
+          "建立“Full GC 频繁且回收率极低”的诊断假设树：先看收集器类型（G1/Parallel/ZGC）与 GC Cause，再核对老年代存活对象占比、Metaspace 占用与堆外/Humongous 分配",
+          "精准区分三类诱因：显式 GC（`System.gc()`，常见于 NIO DirectBuffer 回收或 RMI/三方库调用）、老年代真实存活集逼近 `-Xmx`（容量不足或内存泄漏导致反复触发却收不回空间）、以及 G1 回收失败（`To-space exhausted` / 并发标记赶不上分配速率退化为单线程/多线程 Full GC）",
+          "解释为何不能靠“盲目增大堆或加 `-XX:+DisableExplicitGC`”宣称根因已解决：有泄漏时增大堆只会拉长单次 Full GC 停顿并延后崩溃；禁用显式 GC 若业务重度依赖 `DirectByteBuffer` 可能直接引发 `OutOfMemoryError: Direct buffer memory`（应改用 `-XX:+ExplicitGCInvokesConcurrent`）"
+        ],
+        "followUps": [
+          "为什么在 Netty 等重度使用堆外直接内存的服务中，盲目加上 `-XX:+DisableExplicitGC` 可能导致堆外内存 OOM？",
+          "Full GC 之后老年代使用率依然高达 95%，下一步最应该先做哪两件事来定性是“正常业务常驻太大”还是“泄漏”？"
+        ],
+        "pitfalls": [
+          "看到日志里有 `System.gc()` 就直接加 `-XX:+DisableExplicitGC`，结果一周后触发直接内存 OOM",
+          "不看 Full GC 后的回收效果，以为 Full GC 频繁就一定调小新生代或加 `-Xmx`"
+        ]
+      }
     },
     {
-      "order": 137,
+      "order": 41,
       "id": "JVM11",
       "slug": "java-memory-g1-pauses",
       "title": "G1 长暂停与 Humongous 对象",
@@ -3481,10 +1684,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 Java 17 HotSpot 的 G1 下，Humongous 对象、并发标记进度和可用空间如何影响回收行为？</p><p>发生长暂停或 Full GC 时，应该先从哪些日志证据区分分配压力、存活集过大和 CPU 资源不足，怎样验证调参对吞吐及尾延迟的影响？</p>"
+      "content": "<p>在 Java 17 HotSpot 的 G1 下，Humongous 对象、并发标记进度和可用空间如何影响回收行为？</p><p>发生长暂停或 Full GC 时，应该先从哪些日志证据区分分配压力、存活集过大和 CPU 资源不足，怎样验证调参对吞吐及尾延迟的影响？</p>",
+      "interviewFocus": "G1 是 JDK 17 默认收集器，Humongous 大对象分配、Evacuation Failure 与并发标记滞后是高频生产 GC 调优难题。",
+      "checklist": {
+        "focus": [
+          "掌握 G1 Region 与 Humongous 机制：堆被划分为等大 Region（1MB~32MB），超过 Region 大小 50% 的对象直接分配在老年代连续的 Humongous Region，易引发区域碎片化、提前触发并发标记（IHOP）甚至因找不到连续空闲 Region 直接触发 Full GC",
+          "从 GC 日志证据区分三类长暂停根因：分配压力过大/疏散失败（日志出现 `To-space exhausted`、晋升失败、并发标记未完成即退化 Full GC）、存活集过大（Mixed GC 后老年代居高不下、`Pause Young (Mixed)` 停顿超 `-XX:MaxGCPauseMillis` 目标）、CPU 资源不足（容器 CPU quota 被限流导致并行 GC 线程 `Real > User` 时间倒挂）",
+          "科学调参与验证：先治理业务大对象分配（或适度调大 `-XX:G1HeapRegionSize` 避免常规对象落入 Humongous）、合理留足 `-XX:G1ReservePercent` 与观察自适应 IHOP；任何调参必须通过压测/灰度同时对比吞吐量、P99/P999 尾延迟与 CPU 开销，避免调小 `MaxGCPauseMillis` 反而导致 Mixed GC 清理不彻底引发 Full GC"
+        ],
+        "followUps": [
+          "在 G1 日志的 `Times: user=0.80s sys=0.05s, real=1.20s` 中，`real` 明显大于 `user` 通常暴露了什么底层环境问题？",
+          "业务里频繁创建 2.5MB 的字节数组，默认 Region 为 4MB 时为什么这批短命对象会绕过 Eden 直接污染老年代，如何优化？"
+        ],
+        "pitfalls": [
+          "把 `-XX:MaxGCPauseMillis` 设得极小（如 10ms），导致 G1 每次回收的 Region 太少、回收速度赶不上分配速度最终崩成数秒 Full GC",
+          "为了“优化 G1”强行同时写死 `-Xmn`（固定新生代大小），直接破坏 G1 动态调整新生代以达成停顿目标的核心能力"
+        ]
+      }
     },
     {
-      "order": 138,
+      "order": 42,
       "id": "JVM12",
       "slug": "java-memory-jfr-validation",
       "title": "JFR 内存分析与修复验证",
@@ -3506,7 +1725,771 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何利用 Java Flight Recorder 的分配、GC 和线程相关事件，把内存变化与业务调用或负载关联起来？</p><p>诊断事件的采样、阈值、记录时长和开销会怎样影响结论，修复后应通过哪些对照指标及观察周期确认问题没有复发？</p>"
+      "content": "<p>如何利用 Java Flight Recorder 的分配、GC 和线程相关事件，把内存变化与业务调用或负载关联起来？</p><p>诊断事件的采样、阈值、记录时长和开销会怎样影响结论，修复后应通过哪些对照指标及观察周期确认问题没有复发？</p>",
+      "checklist": {
+        "focus": [
+          "善用 JFR（Java Flight Recorder，生产级 <1%~2% 低开销）关联内存变化与业务调用：开启 `ObjectAllocationInNewTLAB` / `ObjectAllocationOutsideTLAB` / `ObjectAllocationSample`（JDK 16+ 按速率采样更低开销）、`GarbageCollection`、`OldObjectSample`（低开销追踪潜在泄漏老对象引用链）与线程/锁事件，将分配高峰精准映射到具体业务栈帧与请求负载",
+          "理解采样配置对结论的影响：阈值/采样率过高可能漏掉中小对象热点，过密或开启高频全量 TLAB 事件会抬高记录开销与磁盘 I/O；记录时长需覆盖完整业务周期（包含预热、高峰与低谷）才能区分周期性波动与持续泄漏",
+          "建立修复后的对照验证闭环：灰度/压测环境在同等 QPS 与数据规模下，对比修复前后的分配速率（MB/s）、GC 后老年代存活基线斜率、Young/Mixed/Full GC 频率与 P99 暂停、容器 RSS 曲线，并至少连续观察多个业务峰谷周期确认无缓慢回升"
+        ],
+        "followUps": [
+          "JDK 16+ 的 `jdk.ObjectAllocationSample` 事件相比旧版 `ObjectAllocationInNewTLAB` 为什么更适合在生产环境长期开启？",
+          "JFR 的 `OldObjectSample` 事件如何在不做全量 STW Heap Dump 的前提下帮助发现内存泄漏线索？"
+        ],
+        "pitfalls": [
+          "只录了 30 秒低峰期 JFR 就下结论说“没有内存泄漏”，忽略了慢速泄漏需要跨小时级窗口观察存活斜率",
+          "修复上线后只看 10 分钟内没再 OOM 就关闭故障单，未对照 GC 后存活基线与分配速率指标验证彻底根治"
+        ]
+      }
+    },
+    {
+      "id": "JADV01",
+      "slug": "java-adv-aqs-internals",
+      "title": "AQS 底层队列与 ReentrantLock / CountDownLatch / Semaphore 原理",
+      "englishTitle": "AQS CLH Queue & Synchronizers",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "hard",
+      "tags": [
+        "Java",
+        "AQS",
+        "并发源码"
+      ],
+      "source": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/AbstractQueuedSynchronizer.html",
+      "references": [
+        {
+          "title": "Oracle JDK 17 · AbstractQueuedSynchronizer API",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/AbstractQueuedSynchronizer.html"
+        },
+        {
+          "title": "Oracle JDK 17 · ReentrantLock API",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>AQS 是如何通过 volatile state、CAS 与双向同步队列（CLH 变体）统一支撑独占锁与共享锁的？</p><p>ReentrantLock 的公平锁与非公平锁在入队和抢锁时机上有哪些具体差异，为什么默认非公平吞吐更高？</p><p>CountDownLatch、Semaphore 与 Condition 等待队列各自如何复用 AQS 机制？</p>",
+      "interviewFocus": "大厂 Java 并发源码必考母题，能串起锁、信号量、条件队列与线程阻塞唤醒整条链路。",
+      "checklist": {
+        "focus": [
+          "说清 state 语义（重入次数 / 许可数 / 倒计数）与 tryAcquire / tryRelease 模板方法分工",
+          "讲透公平锁 hasQueuedPredecessors 检查与非公平锁直接 CAS 插队导致的吞吐与饥饿权衡",
+          "区分同步队列（双向链表、LockSupport.park/unpark）与 Condition 条件队列（单向链表、signal 转移节点）"
+        ],
+        "followUps": [
+          "为什么 AQS 释放锁唤醒后继节点时，遇到已取消节点要从 tail 向前遍历而不是从 head 向后遍历？",
+          "ReentrantReadWriteLock 如何用一个 32 位 int state 同时维护读锁与写锁计数，以及锁降级为什么安全？"
+        ],
+        "pitfalls": [
+          "把 AQS 队列说成自旋忙等队列，忽略了节点在自旋失败后会挂起（park）避免空耗 CPU",
+          "混淆 CountDownLatch（一次性）与 CyclicBarrier（可重置、基于 ReentrantLock + Condition）的实现差异"
+        ]
+      },
+      "order": 43
+    },
+    {
+      "id": "JADV02",
+      "slug": "java-adv-threadpool-tuning",
+      "title": "ThreadPoolExecutor 动态调参、核心线程回收与线上监控",
+      "englishTitle": "ThreadPoolExecutor Tuning & Observability",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "medium",
+      "tags": [
+        "Java",
+        "线程池",
+        "线上治理"
+      ],
+      "source": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+      "references": [
+        {
+          "title": "Oracle JDK 17 · ThreadPoolExecutor API",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>ThreadPoolExecutor 在不重启服务的前提下如何实现 corePoolSize、maximumPoolSize 与队列容量的动态调参，有哪些边界陷阱？</p><p>核心线程默认不会回收，开启 allowCoreThreadTimeOut 会带来什么影响，Worker 线程如何被安全复用与销毁？</p><p>线上高并发服务应该重点监控哪些线程池指标并如何设计隔离策略？</p>",
+      "interviewFocus": "区分只会背七大参数和真正管过线上高并发服务的候选人，大厂后端极高频。",
+      "checklist": {
+        "focus": [
+          "说清 setCorePoolSize / setMaximumPoolSize 生效顺序约束（避免新 core > 旧 max 抛异常或生效异常）以及自定义可变容量队列",
+          "讲透 ctl 高 3 位存状态、低 29 位存线程数，以及 getTask() 中 timed 标志控制 poll vs take 回收线程",
+          "给出关键监控指标（活跃线程占比、队列积压率、任务等待耗时、拒绝次数）与核心/非核心业务线程池隔离"
+        ],
+        "followUps": [
+          "为什么 Tomcat 和 Dubbo 的线程池要改写 JDK 默认「先入队再扩容」的策略？",
+          "CallerRunsPolicy 在 Web 请求线程或定时任务中触发会造成什么级联风险？"
+        ],
+        "pitfalls": [
+          "盲目套用「CPU 核数 + 1 / 2N」公式，忽略了下游 I/O 等待占比与容器 CPU quota 限制",
+          "把父子任务提交到同一个有界线程池，导致所有线程都在等子任务完成而发生线程池死锁"
+        ]
+      },
+      "order": 44
+    },
+    {
+      "id": "JADV03",
+      "slug": "java-adv-virtual-threads",
+      "title": "JDK 21 虚拟线程（Virtual Threads）调度原理与 Pinning 陷阱",
+      "englishTitle": "Virtual Threads & Carrier Pinning",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "medium",
+      "tags": [
+        "Java",
+        "Virtual Threads",
+        "并发"
+      ],
+      "source": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html",
+      "references": [
+        {
+          "title": "Oracle JDK 21 · Virtual Threads Guide",
+          "url": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>JDK 21 虚拟线程（M:N 调度）是如何基于 Continuation 与 ForkJoinPool 载体线程实现高并发阻塞 I/O 的？</p><p>为什么说虚拟线程不应该被池化，且在哪些场景下会发生 Carrier Thread Pinning（固定载体线程）导致吞吐退化？</p><p>虚拟线程与响应式编程（WebFlux/Netty）在适用场景和排查成本上如何权衡？</p>",
+      "checklist": {
+        "focus": [
+          "讲清虚拟线程在阻塞 I/O 时挂起（unmount）并将栈帧保存到堆中、就绪后重新挂载（mount）到 ForkJoinPool 载体线程",
+          "指出 synchronized 块内阻塞 I/O 或 JNI 调用会触发 Pinning，JDK 21 下需用 ReentrantLock 替代或配合 -Djdk.tracePinnedThreads 排查",
+          "明确虚拟线程只提升 I/O 密集型并发吞吐而不加速 CPU 密集型计算，需用 Semaphore 限流而非线程池限流"
+        ],
+        "followUps": [
+          "虚拟线程里大量使用 ThreadLocal 会造成什么内存问题，ScopedValue 如何解决？",
+          "百万级虚拟线程同时访问数据库时，为什么瓶颈往往立刻转移到数据库连接池？"
+        ],
+        "pitfalls": [
+          "把虚拟线程塞进固定大小的 ExecutorService 池化复用，违背「每个任务一个虚拟线程」的设计前提",
+          "误以为启用虚拟线程就能解决 CPU 瓶颈或绕开下游连接池上限"
+        ]
+      },
+      "order": 45
+    },
+    {
+      "id": "JADV04",
+      "slug": "java-adv-netty-reactor",
+      "title": "Netty Reactor 线程模型、ByteBuf 与零拷贝机制",
+      "englishTitle": "Netty Reactor Model & Zero-Copy",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "hard",
+      "tags": [
+        "Java",
+        "Netty",
+        "网络编程"
+      ],
+      "source": "https://github.com/netty/netty/wiki",
+      "references": [
+        {
+          "title": "Netty Official Wiki",
+          "url": "https://github.com/netty/netty/wiki"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Netty 主从 Reactor 多线程模型中，BossGroup、WorkerGroup、NioEventLoop 与 ChannelPipeline 是如何协作保证单个 Channel 线程安全的？</p><p>Netty 的 ByteBuf 内存池化与「零拷贝」分别包含哪几层含义，和操作系统层面的 sendfile 零拷贝有何异同？</p><p>在 ChannelHandler 中直接执行阻塞 I/O 会导致什么后果，拆包粘包又有哪些标准解法？</p>",
+      "interviewFocus": "大厂中间件、RPC、网关与高并发后端岗的必考高频题。",
+      "checklist": {
+        "focus": [
+          "讲清 Boss 负责 accept、Worker 负责读写与 Pipeline 串行执行，一个 Channel 绑定固定 EventLoop 避免并发锁竞争",
+          "区分 Netty 零拷贝三层含义（DirectBuffer 减少堆拷贝、CompositeByteBuf/slice 逻辑合并切分、FileRegion 封装 transferTo 系统调用）",
+          "说明拆包粘包解法（定长、分隔符、LengthFieldBasedFrameDecoder）与耗时业务需卸载到独立业务线程池"
+        ],
+        "followUps": [
+          "PooledByteBufAllocator 借鉴 jemalloc 的内存分层管理思路，如果忘记 release() 会导致什么现象，如何排查？",
+          "Netty 如何规避 JDK NIO 原生 epoll 空轮询 100% CPU Bug？"
+        ],
+        "pitfalls": [
+          "把 CompositeByteBuf 的逻辑组合等同于内核态 sendfile 零拷贝",
+          "在 Worker EventLoop 线程里同步查 DB 或调 RPC，拖垮同一线程上绑定的成百上千条连接"
+        ]
+      },
+      "order": 46
+    },
+    {
+      "id": "JADV05",
+      "slug": "java-adv-spring-circular-dependency",
+      "title": "Spring 循环依赖三级缓存与构造器注入限制",
+      "englishTitle": "Spring Circular Dependency & Three-Level Cache",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "medium",
+      "tags": [
+        "Java",
+        "Spring",
+        "IoC源码"
+      ],
+      "source": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html",
+      "references": [
+        {
+          "title": "Spring Framework · Dependencies & Circular Dependencies",
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Spring 解决单例 Bean 属性/Setter 循环依赖时，三级缓存（singletonObjects、earlySingletonObjects、singletonFactories）各自存放什么？</p><p>为什么仅有二级缓存无法优雅兼容 AOP 动态代理，而三级缓存又能保证代理对象在依赖注入与初始化阶段的一致性？</p><p>为什么构造器注入和 prototype 作用域默认无法通过三级缓存解决循环依赖，工程上该如何重构根治？</p>",
+      "interviewFocus": "Spring 源码面试第一高频题，重点考察对 Bean 生命周期与 AOP 时机的理解。",
+      "checklist": {
+        "focus": [
+          "准确说出三级缓存职责：一级存完整成品 Bean，二级存提前暴露的半成品/代理对象，三级存 ObjectFactory 延迟生成早期引用",
+          "讲清没有循环依赖时 AOP 在初始化后置处理器生成代理；发生循环依赖时由三级缓存工厂提前生成代理并移入二级缓存防重复创建",
+          "解释构造器注入在实例化阶段即卡住、prototype 不缓存单例对象，以及用重构拆层 / 事件解耦 / @Lazy 解决"
+        ],
+        "followUps": [
+          "Spring Boot 2.6+ 为什么默认禁止循环依赖（allow-circular-references=false）？",
+          "如果 Bean A 上有 @Async，发生循环依赖时为什么经常报 BeanCurrentlyInCreationException？"
+        ],
+        "pitfalls": [
+          "误认为二级缓存完全不能解决循环依赖，未点明三级缓存的核心价值是「延迟触发 AOP 代理、遵循正常生命周期」",
+          "把 @Lazy 当作万能银弹，忽略了循环依赖本质上暴露了模块职责边界不清"
+        ]
+      },
+      "order": 47
+    },
+    {
+      "id": "JADV06",
+      "slug": "java-adv-springboot-startup",
+      "title": "Spring Boot 启动流程与自动装配条件顺序",
+      "englishTitle": "Spring Boot Startup & Auto-Configuration Order",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "easy",
+      "tags": [
+        "Java",
+        "Spring Boot",
+        "自动装配"
+      ],
+      "source": "https://docs.spring.io/spring-boot/reference/using/auto-configuration.html",
+      "references": [
+        {
+          "title": "Spring Boot · Auto-configuration Reference",
+          "url": "https://docs.spring.io/spring-boot/reference/using/auto-configuration.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>执行 SpringApplication.run() 后，从加载监听器、准备 Environment、创建容器到 refresh() 刷新 Bean 与启动内嵌 Web 容器经历了哪些关键阶段？</p><p>Spring Boot 3.x 是如何通过 AutoConfiguration.imports 与 @ConditionalOn* 注解实现按需装配并保证用户自定义 Bean 优先覆盖默认配置的？</p><p>线上排查「自定义 Bean 没生效」或「启动过慢」时有哪些精准诊断手段？</p>",
+      "checklist": {
+        "focus": [
+          "梳理核心主线：推断应用类型 -> 准备 Environment 与配置源 -> 创建 ApplicationContext -> prepareContext -> refreshContext -> 回调 Runner",
+          "讲清 AutoConfigurationImportSelector 在用户 @Configuration 解析后再处理自动装配，从而让 @ConditionalOnMissingBean 生效",
+          "列出排查手段：--debug 查看 ConditionEvaluationReport、Actuator startup 端点或 BufferingApplicationStartup 定位慢 Bean"
+        ],
+        "followUps": [
+          "手写一个企业内部 Spring Boot Starter 时，文件结构、条件注解与配置属性绑定需要注意什么？",
+          "配置优先级中，命令行参数、环境变量、application-{profile}.yml 与外部配置中心如何覆盖？"
+        ],
+        "pitfalls": [
+          "在自定义自动装配类里忘记加 @AutoConfiguration(after = ...) 导致条件判断早于依赖的 Bean 注册",
+          "仍只背 Spring Boot 2.x 的 spring.factories，不了解 3.x 已迁移到 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+        ]
+      },
+      "order": 48
+    },
+    {
+      "id": "JADV07",
+      "slug": "java-adv-mybatis-internals",
+      "title": "MyBatis 一二级缓存、插件拦截器与 # / $ 原理",
+      "englishTitle": "MyBatis Cache, Plugins & SQL Binding",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "easy",
+      "tags": [
+        "Java",
+        "MyBatis",
+        "ORM"
+      ],
+      "source": "https://github.com/mybatis/mybatis-3",
+      "references": [
+        {
+          "title": "MyBatis 3 Official Repository & Docs",
+          "url": "https://github.com/mybatis/mybatis-3"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>MyBatis 中 #{} 与 ${} 在 SQL 解析与 JDBC 执行阶段有何本质区别，哪些场景不得不使用 ${} 且该如何防止 SQL 注入？</p><p>一级缓存（SqlSession 级别）与二级缓存（Namespace 级别）的生命周期和失效机制是什么，为什么生产环境通常不建议开启二级缓存？</p><p>MyBatis 插件（Interceptor）是如何通过动态代理与责任链拦截 Executor、StatementHandler 等四大对象的？</p>",
+      "checklist": {
+        "focus": [
+          "区分 #{} 生成预编译占位符 ?（PreparedStatement 防注入）与 ${} 直接字符串拼接（动态表名/列名/排序字段必须做严格白名单校验）",
+          "讲清一级缓存默认开启、同 SqlSession 内写操作清空（Spring 无事务下每次新建 SqlSession 导致看似失效）；二级缓存跨表关联更新易读脏数据",
+          "说明插件通过 Plugin.wrap 逐层包装代理四大组件（Executor、ParameterHandler、ResultSetHandler、StatementHandler），实现分页/数据权限/SQL 脱敏"
+        ],
+        "followUps": [
+          "Mapper 接口没有实现类，MyBatis 是如何通过 MapperProxyFactory 和 JDK 动态代理把方法调用映射到 XML SQL 的？",
+          "多个 MyBatis 插件同时拦截 StatementHandler 时，它们的执行顺序是怎样的？"
+        ],
+        "pitfalls": [
+          "在多表 JOIN 查询里开启二级缓存，另一张表在别的 Namespace 被更新后缓存未失效导致线上脏读",
+          "误以为 #{} 可以用来动态传 ORDER BY 字段名，或直接把前端传入的排序字段拼进 ${}"
+        ]
+      },
+      "order": 49
+    },
+    {
+      "id": "JADV08",
+      "slug": "java-adv-rpc-design",
+      "title": "RPC 框架核心设计：动态代理、序列化、负载均衡与熔断降级",
+      "englishTitle": "RPC Framework Core Architecture",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Java · 并发与框架源码",
+      "difficulty": "hard",
+      "tags": [
+        "Java",
+        "RPC",
+        "分布式"
+      ],
+      "source": "https://github.com/apache/dubbo",
+      "references": [
+        {
+          "title": "Apache Dubbo Official Repository",
+          "url": "https://github.com/apache/dubbo"
+        },
+        {
+          "title": "Netty Official Wiki",
+          "url": "https://github.com/netty/netty/wiki"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>一次完整的 RPC 调用从消费端动态代理、协议编解码、网络传输到提供端反射/字节码调用与响应回传，需要解决哪些核心问题？</p><p>在序列化选型（Protobuf、Hessian、JSON）、自定义协议头（魔数/版本/请求 ID/心跳）与长连接多路复用上如何做工程权衡？</p><p>面对注册中心抖动、部分实例慢响应（毛刺）和发布停机，RPC 框架应如何设计负载均衡、熔断重试与优雅上下线？</p>",
+      "interviewFocus": "大厂中高级 Java 后端高频架构题，串联动态代理、Netty、注册发现与微服务治理。",
+      "checklist": {
+        "focus": [
+          "完整拆解调用链路：动态代理 -> 路由/负载均衡 -> 序列化与私有协议封包（含 RequestId 实现异步多路复用）-> Netty 长连接 -> 业务线程池派发",
+          "对比序列化指标（体量、编解码耗时、跨语言与字段向后兼容性），解释客户端本地缓存服务列表应对注册中心短时不可用",
+          "讲清负载均衡演进（加权随机 -> 最少活跃数 / P2C 规避慢节点）、读接口超时重试边界与优雅停机（先注销摘流 -> 等待在途请求完成 -> 关闭连接）"
+        ],
+        "followUps": [
+          "消费端如何把 Netty 异步回包精准匹配到发起调用的阻塞线程或 CompletableFuture？",
+          "Provider 端使用 JDK 原生反射调用与 Javassist/ByteBuddy 生成字节码包装类在性能上有什么差异？"
+        ],
+        "pitfalls": [
+          "忽略超时传递（Deadline Propagation），上游已超时返回而下游仍在继续消耗资源执行",
+          "对非幂等写接口配置 Failover 自动重试，引发重复扣款或重复下单事故"
+        ]
+      },
+      "order": 50
+    },
+    {
+      "order": 51,
+      "id": "TOOLGIT04",
+      "slug": "tool-git-merge-rebase",
+      "title": "merge、rebase 与冲突处理",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "medium",
+      "tags": [
+        "Git",
+        "开发工具"
+      ],
+      "source": "https://git-scm.com/docs/git-rebase",
+      "references": [
+        {
+          "title": "Git · rebase",
+          "url": "https://git-scm.com/docs/git-rebase"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>git merge 与 git rebase 如何影响提交历史与提交标识？</p><p>遇到冲突时，如何检查、解决、继续或退出当前操作，为什么共享分支上的历史改写需要特别谨慎？</p>",
+      "interviewFocus": "merge 与 rebase 的历史模型差异、冲突处理与共享分支禁改写原则，是团队协作与代码审查中最高频的 Git 考点。",
+      "checklist": {
+        "focus": [
+          "对比 `git merge`（保留真实分叉历史，非快进时产生含双父节点的 merge commit，不改写已有提交 SHA）与 `git rebase`（将当前分支提交逐个重放到目标基线之上，生成线性历史但会改写所有重放提交的 SHA 哈希）",
+          "规范冲突处理流程：通过 `git status` 找 unmerged 文件 -> 核对 `<<<<<<<` / `=======` / `>>>>>>>` 冲突块语义解决并跑测试 -> `git add <file>` 标记解决 -> `git merge --continue` / `git rebase --continue` 继续，或随时用 `--abort` 安全回退到操作前状态",
+          "解释共享分支历史改写禁令：对已推送且被他人拉取/基于其开发的分支执行 rebase 会产生“相同内容不同 SHA”的分叉历史，迫使所有协作者陷入重复冲突与重复提交泥潭（黄金法则：只 rebase 尚未共享的本地提交）"
+        ],
+        "followUps": [
+          "在执行 `git rebase main` 解决冲突时，`ours` 和 `theirs` 分别指向哪一边？为什么跟 `git merge main` 正好相反？",
+          "如果本地特性分支需要同步主干最新代码，什么时候适合用 `rebase`，什么时候更适合用 `merge`？"
+        ],
+        "pitfalls": [
+          "在多人共用的 `develop`/`main` 分支上做 `rebase` 后强推，导致全组拉代码全面冲突",
+          "解冲突时只删了冲突标记符却没校验编译和测试，或误把别人的关键改动直接整段删掉"
+        ]
+      }
+    },
+    {
+      "order": 52,
+      "id": "TOOLGIT05",
+      "slug": "tool-git-stash-cherry-pick",
+      "title": "stash、cherry-pick 与临时切换",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "medium",
+      "tags": [
+        "Git",
+        "开发工具"
+      ],
+      "source": "https://git-scm.com/docs/git-stash",
+      "references": [
+        {
+          "title": "Git · stash",
+          "url": "https://git-scm.com/docs/git-stash"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>手头存在未提交改动但需要处理另一项任务时，stash 有哪些使用边界？</p><p>stash apply、stash pop 与 cherry-pick 分别适合什么场景，发生冲突后如何确认改动没有丢失？</p>",
+      "checklist": {
+        "focus": [
+          "明确 `git stash` 的使用边界：默认只保存已跟踪文件的修改与暂存区（未跟踪文件需加 `-u`/`--include-untracked`），且 stash 栈绑定本地仓库不随 push 同步、长期积压易忘且缺少上下文，重要半成品更推荐临时 WIP 分支",
+          "区分 `stash apply`（恢复改动但保留栈中记录，安全可重试）、`stash pop`（等价于 `apply + drop`，若发生冲突则**不会自动 drop** 以防数据丢失）与 `cherry-pick`（将其他分支的指定 commit 补丁复制到当前分支生成新 SHA，适合精准热修复回移）",
+          "处理恢复/拣选冲突：确认 `git status` 与 `git stash list`（冲突后原 stash 仍在栈中），解完冲突验证无误后再手动 `git stash drop`；`cherry-pick` 冲突后用 `--continue` 或 `--abort`"
+        ],
+        "followUps": [
+          "为什么紧急修线上 bug 时，用 `git worktree add` 开独立工作目录往往比频繁 `git stash` + 切分支更安全高效？",
+          "对一个包含多个提交的功能分支连续 `cherry-pick` 到发布分支，之后两个分支再做 `merge` 时可能会带来什么问题？"
+        ],
+        "pitfalls": [
+          "新建了几个核心源码文件还没 `git add`，直接 `git stash` 切分支，误以为新建文件已被收起（实际仍留在工作区污染新分支）",
+          "遇到 `git stash pop` 冲突后慌忙执行 `git stash drop`，或者忽略原 stash 还在导致之后误 pop 两次"
+        ]
+      }
+    },
+    {
+      "order": 53,
+      "id": "TOOLGIT06",
+      "slug": "tool-git-undo-recover",
+      "title": "reset、restore、revert 与 reflog",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "hard",
+      "tags": [
+        "Git",
+        "开发工具"
+      ],
+      "source": "https://git-scm.com/docs/git-reset",
+      "references": [
+        {
+          "title": "Git · reset",
+          "url": "https://git-scm.com/docs/git-reset"
+        },
+        {
+          "title": "Git · reflog",
+          "url": "https://git-scm.com/docs/git-reflog"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>reset 的 soft、mixed、hard 模式与 restore、revert 分别改变什么，哪些操作可能丢失未提交改动或改写历史？</p><p>误操作后如何利用 reflog 评估可恢复范围，什么情况下不能依赖它找回数据？</p>",
+      "checklist": {
+        "focus": [
+          "精准区分三类撤销：`git reset` 移动当前分支 HEAD（`--soft` 保留暂存区和工作区、`--mixed` 默认重置暂存区保留工作区、`--hard` 连同工作区一并抹除，改写本地历史）；`git restore`（替代旧 `checkout` 恢复文件）安全还原工作区/暂存区而不动分支指针；`git revert` 生成一个反向新提交抵消目标提交，不改写历史，适合已推送的共享分支",
+          "掌握 `git reflog` 救援流程：查看 HEAD 移动历史找到误 reset/rebase 前的 commit SHA -> 用 `git reset --hard <sha>` 或 `git branch rescue <sha>` 找回提交",
+          "明确 `reflog` 救不回来的三大边界：从未 `git add`/提交过的工作区改动（`reset --hard` 直接覆盖磁盘无法恢复）、只存在本机不跨设备共享、超过 `gc.reflogExpire`（默认 90 天 / 不可达 30 天）且已被 `git gc` 彻底清理的悬空对象"
+        ],
+        "followUps": [
+          "对一个已经被 `git revert` 过的合并提交（merge commit），为什么直接 `git revert <merge-sha>` 会报错（需 `-m 1`），且之后再次把原特性分支 merge 回来为什么会“改不进去”？",
+          "如果不小心在工作区 `git add` 了一个文件但还没 `commit` 就执行了 `git reset --hard`，这个文件内容还能从 Git 对象库（`git fsck --lost-found`）里找回吗？"
+        ],
+        "pitfalls": [
+          "对已经推到远端 `main` 分支的错误提交使用 `git reset --hard HEAD~1` + 强推，而不是用 `git revert`",
+          "以为只要有 `git reflog`，写了一天还没 commit 的代码被 `git reset --hard` 也能一键恢复"
+        ]
+      }
+    },
+    {
+      "order": 54,
+      "id": "TOOLDOCKER02",
+      "slug": "tool-docker-build-context",
+      "title": "Dockerfile、构建上下文与标签",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "easy",
+      "tags": [
+        "Docker",
+        "开发工具"
+      ],
+      "source": "https://docs.docker.com/build/concepts/context/",
+      "references": [
+        {
+          "title": "Docker · 构建上下文",
+          "url": "https://docs.docker.com/build/concepts/context/"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>docker build 的构建上下文和 Dockerfile 路径分别是什么，.dockerignore 会影响哪些文件？</p><p>镜像标签与 digest 有什么区别，为什么同一个标签不一定始终指向相同内容？</p>",
+      "checklist": {
+        "focus": [
+          "区分 `docker build -f <Dockerfile> <context>` 中的构建上下文（发送给 Docker daemon 的目录根目录，所有 `COPY`/`ADD` 只能引用上下文内的相对路径）与 Dockerfile 文件路径；用 `.dockerignore` 排除 `.git`、`node_modules`、`target`、`.env`，既加速上下文传输又防止密钥打进镜像",
+          "区分镜像 tag（可变指针，如 `latest`、`1.20` 随时可能被推送覆盖指向新构建）与 digest（`@sha256:...`，基于镜像 manifest 内容的不可变加密摘要）",
+          "指出生产部署依赖可变 tag（尤其是 `:latest`）会导致同一套编排在不同节点或回滚时拉到不同版本镜像，生产应锁定精确语义版本或直接固定 `@sha256` digest"
+        ],
+        "followUps": [
+          "为什么在 Dockerfile 里写 `COPY ../shared ./shared` 会直接报错，不把整个上级大目录当 context 时有什么合规做法？",
+          "如果镜像仓库里的 `myapp:v1.0` 被人覆盖重推了，已经在集群节点上拉过旧版 `myapp:v1.0` 的 Pod 扩容时会发生什么一致性事故？"
+        ],
+        "pitfalls": [
+          "没写 `.dockerignore` 直接在项目根目录 `docker build .`，把几百 MB 的 `.git` 历史和本地 `.env` 密钥全传给了 daemon 甚至 `COPY . .` 进了镜像",
+          "生产 K8s 清单里使用 `image: app:latest`，故障回滚时根本不知道上一个稳定版本对应哪份产物"
+        ]
+      }
+    },
+    {
+      "order": 55,
+      "id": "TOOLDOCKER03",
+      "slug": "tool-docker-layers-cache",
+      "title": "构建缓存与多阶段构建",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "medium",
+      "tags": [
+        "Docker",
+        "开发工具"
+      ],
+      "source": "https://docs.docker.com/build/cache/",
+      "references": [
+        {
+          "title": "Docker · 构建缓存",
+          "url": "https://docs.docker.com/build/cache/"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Dockerfile 指令顺序如何影响缓存命中，COPY 与 RUN 的变化会让哪些步骤重建？</p><p>多阶段构建如何区分构建工具和运行产物，怎样检查最终镜像是否误带源码、缓存或凭据？</p>",
+      "interviewFocus": "Dockerfile 缓存分层设计与多阶段构建是容器镜像瘦身、加速 CI 和保障供应链安全的核心实战技能。",
+      "checklist": {
+        "focus": [
+          "掌握构建缓存命中规则：Docker 按指令顺序逐层比对缓存，一旦某层失效（如 `COPY` 文件内容/校验和变化或 `RUN` 命令变动），其后所有层缓存全部失效；因此应将低频变动指令前置（先 `COPY` 依赖清单 `package.json`/`go.mod`/`pom.xml` -> `RUN` 安装依赖 -> 最后 `COPY` 业务源码）",
+          "运用多阶段构建（`FROM ... AS builder` -> `FROM distroless/alpine/slim` + `COPY --from=builder`）：将编译器、SDK、构建缓存与源码彻底留在 builder 阶段，最终运行镜像仅保留二进制/JAR 与最小运行时，体积常缩小 80%+ 且极大收敛 CVE 攻击面",
+          "校验最终镜像洁净度与防密钥泄漏：切忌用 `RUN rm secret` 试图删除前一层 `COPY` 进去的凭据（旧层仍保留在镜像历史中，应使用 BuildKit `--mount=type=secret`）；通过 `docker history`、`dive` 或 `docker create` + `docker export` 核查产物内容"
+        ],
+        "followUps": [
+          "在 Dockerfile 中先 `COPY key.pem /tmp/`，下一行再 `RUN use_key && rm -f /tmp/key.pem`，为什么这把私钥依然能被任何人从镜像里提取出来？",
+          "使用 BuildKit 的 `RUN --mount=type=cache,target=/root/.m2`（或 go build cache / uv cache）相比普通层缓存有什么优势？"
+        ],
+        "pitfalls": [
+          "一上来就写 `COPY . .` 再 `RUN npm install`/`go mod download`，导致每改一行业务代码都重新下载全部依赖，CI 慢十倍",
+          "为了省事直接用 `golang:1.23` 或 `maven:3.9` 等完整构建镜像跑生产容器，把 1GB+ 工具链和漏洞全带到线上"
+        ]
+      }
+    },
+    {
+      "order": 56,
+      "id": "TOOLDOCKER04",
+      "slug": "tool-docker-storage",
+      "title": "bind mount、volume 与数据保留",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "medium",
+      "tags": [
+        "Docker",
+        "开发工具"
+      ],
+      "source": "https://docs.docker.com/engine/storage/volumes/",
+      "references": [
+        {
+          "title": "Docker · 卷",
+          "url": "https://docs.docker.com/engine/storage/volumes/"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>bind mount、命名 volume 与容器可写层在生命周期和权限上有什么区别？</p><p>删除容器或执行清理操作之前，如何确认业务数据存放位置，以及哪些内容有备份或可以重建？</p>",
+      "checklist": {
+        "focus": [
+          "对比三种存储形态：容器可写层（随容器 `rm` 永久消失、写时复制性能差，仅存临时数据）、bind mount（直接挂载宿主机绝对路径，强耦合宿主机目录结构与 UID/GID 权限，适合本地开发热重载）、命名 volume（由 Docker 管理生命周期，独立于容器存在、跨平台性能好，适合数据库持久化数据）",
+          "强调删除与清理前的数据核查纪律：执行 `docker rm`、`docker compose down -v` 或 `docker system prune --volumes` 前，必须通过 `docker inspect` 的 `Mounts` 字段确认数据卷位置、是否有有效离线备份或可重建来源",
+          "处理容器内外权限差异：非 root 容器用户写 bind mount 目录时易遇 `Permission denied`，需对齐 UID/GID 或使用命名 volume 初始化权限，避免无脑切回 root 运行"
+        ],
+        "followUps": [
+          "`docker compose down` 与 `docker compose down -v` 在数据保留上有什么致命区别？",
+          "把宿主机一个空目录用 bind mount 挂到容器内已有文件的目录（如 `/app/config`），与挂一个全新的空命名 volume 相比，容器里原有的默认文件表现有何不同？"
+        ],
+        "pitfalls": [
+          "把数据库文件存在容器可写层里忘了挂 volume，一升级重建容器全部数据灰飞烟灭",
+          "在生产宿主机随手执行 `docker system prune -a --volumes` 释放磁盘，顺手把已停止备份容器关联的业务数据卷全清空"
+        ]
+      }
+    },
+    {
+      "order": 57,
+      "id": "TOOLDOCKER06",
+      "slug": "tool-docker-debug-safely",
+      "title": "logs、inspect、exec 与安全排查",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "hard",
+      "tags": [
+        "Docker",
+        "开发工具"
+      ],
+      "source": "https://docs.docker.com/reference/",
+      "references": [
+        {
+          "title": "Docker · 命令参考",
+          "url": "https://docs.docker.com/reference/"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>一个容器反复退出或无法访问依赖时，docker logs、inspect、exec 和 stats 分别能提供什么证据？</p><p>如何在确认容器状态、资源限制和挂载配置后选择排查动作，并避免泄露环境变量或直接修改不可追踪的运行环境？</p>",
+      "checklist": {
+        "focus": [
+          "按证据分工使用诊断命令：`docker logs --tail --timestamps` 看应用输出与启动报错；`docker inspect` 核查 `State.ExitCode`、`State.OOMKilled`、挂载 `Mounts`、网络/IP、资源限制与启动命令；`docker stats` 实时看 CPU/内存/网络/PID 使用率；`docker exec` 进入运行中容器验证网络连通、进程与文件状态",
+          "强调只读排查与安全边界：不要把 `docker inspect` 的完整输出（含 `Env` 明文密码/密钥）直接贴进工单或群聊；排障应先看状态、OOM 标志、配置和日志，避免在运行中容器里直接 `apt install` 或热改配置文件制造“不可追踪的漂移环境”",
+          "应对反复 CrashLoop 或极简 Distroless 容器（无 shell 无法 `exec`）：通过 `docker logs --previous`（或宿主机日志）、`docker cp` 导出诊断文件、或使用临时调试边车容器共享命名空间（`--pid=container:X --net=container:X`）排查"
+        ],
+        "followUps": [
+          "当容器一启动就秒退（状态为 `Restarting`/`Exited`）导致 `docker exec` 进不去时，有哪些排查手段？",
+          "如何用 `docker inspect` 一眼区分容器是因为应用自己报错退出，还是因为超过内存限制被内核 OOM Killer 干掉的？"
+        ],
+        "pitfalls": [
+          "直接 `docker exec` 进线上容器手动改配置或装调试工具，容器重启或扩容后改动全部消失且留下安全隐患",
+          "把 `docker inspect <cid>` 的整段 JSON 粘贴到公开 Issue/日志里，意外泄露数据库密码和 API Token"
+        ]
+      }
+    },
+    {
+      "order": 58,
+      "id": "TOOLJDK02",
+      "slug": "tool-jdk-java",
+      "title": "java 启动、版本与 JVM 参数",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "easy",
+      "tags": [
+        "JDK",
+        "Java",
+        "开发工具"
+      ],
+      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html",
+      "references": [
+        {
+          "title": "Java 17 · java",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>java、javac 与 JAVA_HOME 分别如何影响实际使用的 JDK，怎样确认编译和运行使用的版本？</p><p>java 的 JVM 选项、主类或 -jar 以及应用参数的顺序有什么意义？</p>",
+      "checklist": {
+        "focus": [
+          "厘清版本解析链：`PATH` 决定终端直接输入 `java`/`javac` 命中的可执行文件，而 `JAVA_HOME` 供 Maven/Gradle/Tomcat 等工具定位 JDK 根目录；必须用 `java -version`、`javac -version`、`which java` 与 `echo $JAVA_HOME` 交叉确认编译与运行指向同一套 JDK（避免 `PATH` 与 `JAVA_HOME` 指向不同版本）",
+          "牢记 `java` 命令行严格顺序：`java [JVM 选项如 -Xmx -Dkey=val -cp] <MainClass 或 -jar app.jar> [应用 args...]`；写在主类/JAR 之前的参数归 JVM 解析，写在之后的全部透传给 `main(String[] args)`",
+          "理解参数位置错放的后果：把 `-Xmx2g` 放到主类名后面会被当成业务参数导致堆上限未生效；把 `-D` 系统属性放错位置则 `System.getProperty()` 读不到值"
+        ],
+        "followUps": [
+          "使用 `java -cp libs/* -jar app.jar` 启动时，为什么 `-cp` 参数会被 JVM 直接忽略？",
+          "在容器里用 `java -XX:+PrintFlagsFinal -version | grep MaxHeapSize` 相比只看启动脚本有什么价值？"
+        ],
+        "pitfalls": [
+          "把 `-Xmx4g` 或 `-Dspring.profiles.active=prod` 写在了 `-jar app.jar` 后面，结果 `-Xmx` 根本没生效",
+          "修改了 `JAVA_HOME` 却没更新 `PATH`，终端运行的依然是系统默认旧版 `/usr/bin/java`"
+        ]
+      }
+    },
+    {
+      "order": 59,
+      "id": "TOOLJDK05",
+      "slug": "tool-jdk-javap-jdeps-jshell",
+      "title": "javap、jdeps 与 jshell",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "medium",
+      "tags": [
+        "JDK",
+        "Java",
+        "开发工具"
+      ],
+      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javap.html",
+      "references": [
+        {
+          "title": "Java 17 · javap",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javap.html"
+        },
+        {
+          "title": "Java 17 · jdeps",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jdeps.html"
+        },
+        {
+          "title": "Java 17 · jshell",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jshell.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>检查一个 class 文件的方法签名或字节码、分析 JAR 的类级或模块依赖、快速验证一段 Java 表达式时，javap、jdeps 和 jshell 应如何选择？</p><p>这些工具的输出各有哪些边界，为什么静态依赖分析不一定覆盖反射加载？</p>",
+      "checklist": {
+        "focus": [
+          "按任务精准选工具：`javap -c -p -v` 反汇编 class 文件查看实际方法签名、泛型擦除后的描述符、字节码指令（如验证字符串拼接或 `synchronized` 对应的 `monitorenter/monitorexit`）与编译主版本号；`jdeps` 静态分析 JAR/目录的类级与模块级依赖（含 `--jdk-internals` 排查 JDK 升级移除的内部 API）；`jshell` 做无样板代码的 REPL 快速表达式与 API 行为验证",
+          "明确静态分析工具 `jdeps` 的天然盲区：仅扫描字节码常量池中的静态符号引用，无法发现 `Class.forName(...)` 反射加载、SPI（`ServiceLoader`）、动态代理/字节码生成或配置文件驱动的运行期类加载",
+          "明确 `jshell` 边界：适合轻量验证语言/库行为，但不能替代包含完整类加载器、配置和并发环境的单元测试"
+        ],
+        "followUps": [
+          "升级到 JDK 17 前，如何用 `jdeps --multi-release 17 --jdk-internals` 提前扫出项目和第三方 JAR 里还在偷偷调用 `sun.misc.Unsafe` 或 `sun.misc.BASE64Encoder` 的地方？",
+          "为什么有时看源码觉得两个重载方法没问题，但用 `javap -p` 看编译后的 class 却发现了编译器自动生成的 synthetic 桥接方法？"
+        ],
+        "pitfalls": [
+          "用 `jdeps` 扫完没看到某依赖的引用就直接把它从 POM 删掉，结果上线后因反射或 Spring SPI 动态加载报 `ClassNotFoundException`",
+          "只看 `javap` 默认输出（仅 public 成员），忘了加 `-p` 看私有成员或 `-c` 看字节码"
+        ]
+      }
+    },
+    {
+      "order": 60,
+      "id": "TOOLJDK06",
+      "slug": "tool-jdk-runtime-diagnostics",
+      "title": "jcmd、jstack 与 jmap",
+      "englishTitle": "",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "工程工具 · Git / Docker / JDK",
+      "difficulty": "hard",
+      "tags": [
+        "JDK",
+        "Java",
+        "开发工具"
+      ],
+      "source": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jcmd.html",
+      "references": [
+        {
+          "title": "Java 17 · jcmd",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jcmd.html"
+        },
+        {
+          "title": "Java 17 · jstack",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jstack.html"
+        },
+        {
+          "title": "Java 17 · jmap",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jmap.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>排查 Java 进程高 CPU、线程阻塞或内存增长时，jcmd、jstack 和 jmap 各适合获取什么证据？</p><p>执行诊断前，如何检查进程权限、JDK 兼容、停顿风险、磁盘空间和转储中的敏感信息？</p>",
+      "interviewFocus": "jcmd/jstack/jmap 是 Java 线上故障急救箱，面试官既考工具选型，更考生产执行前的停顿、磁盘与安全风控意识。",
+      "checklist": {
+        "focus": [
+          "明确工具分工与优先顺序：优先使用现代统一入口 `jcmd <pid>`（支持 `Thread.print`、`GC.heap_info`、`GC.class_histogram`、`GC.heap_dump`、`VM.native_memory`、`JFR.start`）；`jstack` 专攻线程栈/锁阻塞/死锁；`jmap -histo` 看类直方图、`-dump` 导全量堆转储",
+          "强调生产执行前五大安全检查：同用户/权限匹配（容器中常需以应用同 UID 执行）、同主版本 JDK 兼容、**STW 停顿风险**（`jmap -dump:live` 和 `jmap -histo:live` 会强制触发一次 Full GC 并在导出期间长时间冻结应用，大堆应先摘流！）、目标磁盘剩余空间需大于当前堆大小、以及 Heap Dump 包含全量内存明文（密码/Token/PII）必须严格权限管控与阅后销毁",
+          "对标不同症状选最小侵入证据：高 CPU 先 `top -Hp` + 多次 `jstack`/JFR 采样；内存缓慢增长先 `jcmd GC.class_histogram` 或低开销 JFR 分配采样，确有必要且已摘流后再做全量 Heap Dump"
+        ],
+        "followUps": [
+          "为什么在线上流量高峰期直接对一个 16GB 堆的存活节点执行 `jmap -dump:live,format=b,file=heap.hprof <pid>` 是一场灾难？",
+          "相比传统分散的 `jstack`/`jmap`/`jstat`，为什么 JDK 17 官方推荐统一优先使用 `jcmd`？"
+        ],
+        "pitfalls": [
+          "未摘流直接在线上大堆服务跑 `jmap -dump:live`，导致 Full GC + 写盘停顿数十秒触发集群雪崩",
+          "用 `root` 用户直接对 `app` 用户运行的 JVM 执行 `jcmd`/`jstack` 报 Attach 失败，或忘了检查目标目录只剩 500MB 磁盘把宿主机根分区打满"
+        ]
+      }
     }
   ]
 }

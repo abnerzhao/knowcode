@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="算法、面试场景与系统设计习题册：顺序练习、按难度随机抽题，保存代码与解题思路。">
   <title>一题一会</title>
-  <script>try { if (localStorage.getItem('knowcode:theme:v1') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch { /* Default to light when storage is unavailable. */ }</script>
+  <script src="./src/theme-init.js"></script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=seal">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./bookshelf.css">
@@ -35,9 +35,9 @@
   <main id="mode-picker" class="mode-picker" hidden aria-label="练习模式">
     <div class="mode-picker-content">
       <div class="mode-navigation"><a id="back-to-banks" class="picker-back" href="#/">← 书架</a><span id="mode-theme-slot"></span></div>
-      <header class="mode-intro"><span class="eyebrow">一题一会</span><h1 id="mode-title"></h1><p id="mode-count"></p></header>
+      <header class="mode-intro"><span class="eyebrow">一题一会</span><h1 id="mode-title"></h1><p id="mode-count"></p><div id="mode-progress" class="mode-progress" hidden><span id="mode-progress-text"></span><div class="progress-track" aria-hidden="true"><span id="mode-progress-fill" class="progress-fill"></span></div></div></header>
       <div class="mode-options">
-        <button id="ordered-mode" class="mode-option"><strong>顺序练习 <span aria-hidden="true">→</span></strong><span>按题单顺序，逐题练习</span></button>
+        <button id="ordered-mode" class="mode-option"><strong>顺序练习 <span aria-hidden="true">→</span></strong><span id="ordered-mode-desc">按题单顺序，逐题练习</span></button>
         <button id="random-mode" class="mode-option"><strong>随机练习 <span aria-hidden="true">→</span></strong><span>随机抽一道题</span></button>
       </div>
     </div>
@@ -45,9 +45,11 @@
 
   <div id="workspace" class="workspace" hidden>
     <aside class="sidebar" aria-label="题目目录">
-      <div class="sidebar-heading"><h2>题目目录</h2><button id="toggle-catalog" class="catalog-toggle" aria-expanded="false">展开题目</button></div>
+      <div class="sidebar-heading"><h2>题目目录</h2><div class="sidebar-heading-actions"><button id="locate-current" class="locate-button" type="button" title="定位当前题目" aria-label="定位当前题目">定位</button><button id="toggle-catalog" class="catalog-toggle" aria-expanded="false">展开题目</button></div></div>
       <div class="catalog-body" id="catalog-body">
+        <div id="catalog-progress" class="catalog-progress"><span id="catalog-progress-text"></span><div class="progress-track" aria-hidden="true"><span id="catalog-progress-fill" class="progress-fill"></span></div></div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索题名、编号或分类" aria-label="搜索题目" autocomplete="off"></label>
+        <div id="catalog-filters" class="catalog-filters" role="group" aria-label="按状态筛选题目"><button type="button" class="filter-chip" data-filter="all" aria-pressed="true">全部</button><button type="button" class="filter-chip" data-filter="todo" aria-pressed="false">未掌握</button><button type="button" class="filter-chip" data-filter="review" aria-pressed="false">待复习</button><button type="button" class="filter-chip" data-filter="done" aria-pressed="false">已掌握</button><button type="button" class="filter-chip" data-filter="draft" aria-pressed="false">草稿</button></div>
         <p id="catalog-caption" class="catalog-caption">按官方分类顺序排列</p>
         <nav id="question-list" class="question-list" aria-label="HOT 100 题目"></nav>
       </div>
@@ -56,10 +58,14 @@
 
     <main class="main-workspace">
       <section class="session-bar" aria-label="练习设置">
-        <nav class="session-title" aria-label="练习导航"><a id="practice-bookshelf" href="#/" aria-label="返回书架">← 书架</a><span class="session-divider" aria-hidden="true">/</span><a id="back-to-modes" href="#/">选择模式</a><span class="session-divider" aria-hidden="true">/</span><span id="session-title" aria-current="page">顺序练习</span></nav>
+        <div class="session-left">
+          <button id="collapse-sidebar" class="sidebar-collapse-btn" type="button" aria-expanded="true" aria-label="收起题目目录" title="收起题目目录"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+          <nav class="session-title" aria-label="练习导航"><a id="practice-bookshelf" href="#/" aria-label="返回书架">← 书架</a><span class="session-divider" aria-hidden="true">/</span><a id="back-to-modes" href="#/">选择模式</a><span class="session-divider" aria-hidden="true">/</span><span id="session-title" aria-current="page">顺序练习</span></nav>
+        </div>
         <div id="random-controls" class="random-controls" hidden>
-          <div class="random-filter"><label for="difficulty">抽题难度</label><select id="difficulty"><option value="all">全部难度</option><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select></div>
-          <div id="category-filter" class="random-filter" hidden><label for="category">分类</label><select id="category"><option value="all">全部分类</option></select></div>
+          <div class="random-filter"><label for="difficulty">抽题难度</label><span class="select-wrap"><select id="difficulty"><option value="all">全部难度</option><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select></span></div>
+          <div id="category-filter" class="random-filter" hidden><label for="category">分类</label><span class="select-wrap"><select id="category"><option value="all">全部分类</option></select></span></div>
+          <div class="random-filter"><label for="status-filter">状态</label><span class="select-wrap"><select id="status-filter" aria-label="抽题状态"><option value="all">全部状态</option><option value="todo">未掌握</option><option value="review">待复习</option><option value="done">已掌握</option><option value="draft">有草稿</option></select></span></div>
           <span id="pool-count" role="status"></span>
         </div>
         <span id="order-label" class="order-label"></span>
@@ -78,16 +84,21 @@
           </div>
         </section>
 
+        <div id="panel-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="拖动调整题干与编辑区宽度" tabindex="0"></div>
+
         <section id="editor-panel" class="editor-panel" aria-label="代码草稿">
-          <div class="panel-heading editor-heading"><span id="editor-heading-label"><span class="small-icon" aria-hidden="true">&lt;/&gt;</span> 代码草稿</span><div class="editor-settings"><select id="code-language" class="editor-language" aria-label="代码语言"></select><select id="editor-theme" class="editor-language" aria-label="全站配色" title="切换整个网站的配色"><option value="light">浅色</option><option value="dark">深色</option></select><button id="toggle-editor-fullscreen" type="button" aria-label="全屏编辑" aria-pressed="false" aria-controls="editor-panel" title="全屏编辑"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path class="expand-icon" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><path class="collapse-icon" d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6"/></svg></button></div></div>
-          <div class="editor-toolbar"><span id="editor-file">Solution.java</span><div><button id="format-code" title="格式化当前代码">格式化</button><button id="reset-code" title="恢复这道题的初始 Java 模板">重置模板</button><button id="copy-code">复制代码</button></div></div>
+          <div class="panel-heading editor-heading"><span id="editor-heading-label"><span class="small-icon" aria-hidden="true">&lt;/&gt;</span> 代码草稿</span><div class="editor-settings"><span class="select-wrap"><select id="code-language" class="editor-language" aria-label="代码语言"></select></span><span id="fullscreen-theme-slot"></span><button id="toggle-editor-fullscreen" type="button" aria-label="全屏编辑" aria-pressed="false" aria-controls="editor-panel" title="全屏编辑"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path class="expand-icon" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><path class="collapse-icon" d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6"/></svg></button></div></div>
+          <div class="editor-toolbar"><span id="editor-file">Solution.java</span><div><button id="insert-outline" type="button" title="插入面试答题框架" hidden>答题框架</button><button id="format-code" title="格式化当前代码">格式化</button><button id="reset-code" title="恢复这道题的初始 Java 模板">重置模板</button><button id="copy-code">复制代码</button></div></div>
           <div class="code-area"><pre id="line-numbers" class="line-numbers" aria-hidden="true">1</pre><div class="code-input"><pre id="code-highlight" aria-hidden="true"><code id="highlight-content"></code></pre><textarea id="code-editor" aria-label="Java 代码编辑框" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div>
           <div class="editor-status"><span id="save-status" role="status">草稿自动保存在此浏览器</span><span id="cursor-position">Ln 1, Col 1</span></div>
           <div class="editor-note"><span class="note-mark" aria-hidden="true">i</span><p id="editor-note-text">先独立写一遍，再去力扣验证。<span>此处仅编辑与保存代码，不执行或判题。</span></p><a id="verify-link" target="_blank" rel="noopener noreferrer">去验证 ↗</a></div>
         </section>
       </div>
 
-      <footer class="navigation-bar"><div><button id="previous" class="secondary-button">← 上一题</button><button id="next" class="primary-button">下一题 →</button></div></footer>
+      <footer class="navigation-bar">
+        <div class="status-actions" role="group" aria-label="练习标记"><button id="mark-review" class="status-button" type="button" aria-pressed="false">待复习</button><button id="mark-done" class="status-button" type="button" aria-pressed="false">已掌握</button></div>
+        <div class="nav-actions"><button id="previous" class="secondary-button">← 上一题</button><button id="next" class="primary-button">下一题 →</button></div>
+      </footer>
     </main>
   </div>
 

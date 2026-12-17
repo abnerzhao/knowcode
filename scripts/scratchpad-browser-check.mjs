@@ -62,7 +62,7 @@ export async function checkScratchpad(browser, screenshots) {
     await editor.fill('print("temporary")');
     await page.locator('#copy-code').click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'print("temporary")');
-    await page.locator('#editor-theme').selectOption('dark');
+    await page.locator('#site-theme-toggle').click();
     await fullscreen.click();
     assert.equal(await fullscreen.getAttribute('aria-pressed'), 'true');
     await page.locator('#reset-code').click();
@@ -87,7 +87,7 @@ export async function checkScratchpad(browser, screenshots) {
     await ready();
     assert.equal(await language.inputValue(), 'python');
     assert.equal(await editor.inputValue(), 'print("saved before leaving")');
-    assert.equal(await page.locator('#editor-theme').inputValue(), 'dark');
+    assert.equal(await page.locator(':root').evaluate(el => el.dataset.theme), 'dark');
     assert.deepEqual(bankRequests, []);
     assert.equal(await page.evaluate(() => localStorage.getItem('hot100-review:v1')), null);
     // Same-bank and discussion-book round trips must not replace either draft store.
@@ -119,7 +119,7 @@ export async function checkScratchpad(browser, screenshots) {
       assert.ok(await page.locator('#editor-panel').evaluate(el => Math.abs(el.getBoundingClientRect().width - innerWidth) < 1));
       await page.keyboard.press('Escape');
     }
-    await page.locator('#editor-theme').selectOption('light');
+    await page.locator('#site-theme-toggle').click();
     await language.selectOption('java');
     if (screenshots) {
       await page.screenshot({ path: `${screenshots}/scratchpad-desktop.png` });

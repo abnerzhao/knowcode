@@ -269,11 +269,11 @@ try {
   await highlightPage.locator('#copy-code').click();
   assert.equal(await highlightPage.evaluate(() => navigator.clipboard.readText()), sample);
   const lightColor = await highlighted.locator('.syntax-keyword').first().evaluate(el => getComputedStyle(el).color);
-  await highlightPage.locator('#editor-theme').selectOption('dark');
+  await highlightPage.locator('#site-theme-toggle').click();
   assert.notEqual(await highlighted.locator('.syntax-keyword').first().evaluate(el => getComputedStyle(el).color), lightColor);
   assert.equal(await highlightEditor.inputValue(), sample);
   await highlightPage.screenshot({ path: `${screenshots}/syntax-dark.png`, fullPage: true });
-  await highlightPage.locator('#editor-theme').selectOption('light');
+  await highlightPage.locator('#site-theme-toggle').click();
   await highlightPage.screenshot({ path: `${screenshots}/syntax-light.png`, fullPage: true });
   await highlightPage.locator('#next').click();
   await highlightPage.locator('#previous').click();
@@ -575,7 +575,7 @@ try {
     }
     assert.equal(await page.locator('.question-button').count(), bank.count);
     assert.equal(await page.locator('.question-button .interview-star').count(),
-      bank.id === 'algorithm-fasttrack' ? dataset.questions.filter(q => q.interviewFocus).length : 0);
+      dataset.questions.filter(q => q.interviewFocus).length);
     assert.equal(await page.locator('.question-button .hot100-mark').count(),
       bank.id === 'algorithm-fasttrack' ? dataset.questions.filter(q => q.hot100).length : 0);
     if (bank.id === 'algorithm-fasttrack') {
@@ -606,25 +606,14 @@ try {
       await page.locator('#search').fill('');
     }
     if (bank.id === 'languages-frameworks') {
-      for (const [framework, count] of [['Spring', 10], ['Django', 5], ['FastAPI', 5], ['Gin', 10]]) {
-        await page.locator('#search').fill(framework);
-        assert.equal(await page.locator('.question-button').count(), count);
-      }
-      for (const tool of ['Git', 'Docker', 'Maven', 'JDK 命令', 'Go / go mod', 'Python / uv']) {
-        await page.locator('#search').fill(`工具 · ${tool}`);
-        assert.equal(await page.locator('.question-button').count(), 6);
-      }
+      await page.locator('#search').fill('Java Web · Spring');
+      assert.equal(await page.locator('.question-button').count(), 10);
       await page.locator('#search').fill('Java · 内存与 GC 排查');
       assert.equal(await page.locator('.question-button').count(), 12);
-      await page.locator('#search').fill('');
-    }
-    if (bank.id === 'devops-sre') {
-      await page.locator('#search').fill('SRE 日常');
-      assert.equal(await page.locator('.question-button').count(), 25);
-      for (const topic of ['SLO 治理', '可观测性', '应急响应', '容量规划', '容灾演练']) {
-        await page.locator('#search').fill(`SRE 日常 · ${topic}`);
-        assert.equal(await page.locator('.question-button').count(), 5);
-      }
+      await page.locator('#search').fill('Java · 并发与框架源码');
+      assert.equal(await page.locator('.question-button').count(), 8);
+      await page.locator('#search').fill('工程工具 · Git / Docker / JDK');
+      assert.equal(await page.locator('.question-button').count(), 10);
       await page.locator('#search').fill('');
     }
     if (bank.id === 'algorithm-fasttrack') {
@@ -643,7 +632,7 @@ try {
     for (const q of dataset.questions) {
       await openCatalogQuestion(page, q.slug);
       assert.equal(await page.locator('#problem-title').innerText(), `${q.id}. ${q.title}`.trim());
-      const starred = bank.id === 'algorithm-fasttrack' && Boolean(q.interviewFocus);
+      const starred = Boolean(q.interviewFocus);
       const hot = bank.id === 'algorithm-fasttrack' && q.hot100 === true;
       assert.equal(await page.locator('#problem-hot100').isVisible(), hot);
       assert.equal(await page.locator(`[data-slug="${q.slug}"] .hot100-mark`).count(), hot ? 1 : 0);

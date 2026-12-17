@@ -1,6 +1,6 @@
 # 书架封面素材
 
-12 册封面由内置 `image_gen` 生成，未调用 CLI；部署使用本地 JPEG，不依赖图片服务。书名与英文副标题由网页排版，图片本身不含文字。页面按主题图形放大展示，保留上部标题与底部信息空间。
+14 册封面由内置 `image_gen` 生成，未调用 CLI；部署使用本地 JPEG，不依赖图片服务。书名与英文副标题由网页排版，图片本身不含文字。页面按主题图形放大展示，保留上部标题与底部信息空间。
 
 最终文件均位于 `public/covers/`，按题库 ID 命名。生成的原图保留在生成工具目录；部署图片压缩为 600 × 900 JPEG。
 
@@ -26,6 +26,8 @@ Use case: stylized-concept. Asset: minimalist flat front book cover artwork, por
 | `data-structures-algorithms.jpg` | `#c9dbe0` | One small navy binary tree of just seven round nodes joined by fine straight lines, root node vermilion. |
 | `design-patterns.jpg` | `#303236` | One small modular arrangement of three interlocking ivory squares, one tiny muted orange inset square. |
 | `algorithm-fasttrack.jpg` | `#d9a16d` | One small dark ink ascending staircase arrow composed of three crisp steps. |
+| `frontend-engineering.jpg` | `#2e2640` | Two small overlapping ivory rectangular browser cards joined cleanly, with one tiny vermilion circle at the top-left corner of the front card. |
+| `ai-llm-engineering.jpg` | `#dde3e0` | One small deep ink four-node diamond network joined by crisp thin lines, with one muted amber node at the center. |
 
 完整追加格式：`<背景>. Emblem: <主题提示词>`。
 

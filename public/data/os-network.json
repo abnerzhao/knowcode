@@ -15,10 +15,6 @@
       "count": 12
     },
     {
-      "name": "Linux 常用命令 · 基础知识",
-      "count": 8
-    },
-    {
       "name": "Linux 常用命令 · 面试考点",
       "count": 12
     },
@@ -54,7 +50,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>进程、线程与协程分别是什么，共享和隔离哪些资源？</p><p>在并发服务中，如何比较它们的创建、切换与通信成本？</p>"
+      "content": "<p>进程、线程与协程分别是什么，共享和隔离哪些资源？</p><p>在并发服务中，如何比较它们的创建、切换与通信成本？</p>",
+      "interviewFocus": "操作系统面试开篇第一高频题，用于检验对资源隔离、调度开销与用户态协作并发本质的理解。",
+      "checklist": {
+        "focus": [
+          "明确三者的资源归属与调度主体：进程是资源分配基本单位（独立虚拟地址空间、FD 表），线程是内核调度基本单位（共享堆/代码段/FD，独享栈与寄存器），协程是用户态轻量执行流（由运行时调度器复用内核线程）",
+          "对比切换开销差异：进程切换涉及页表/CR3 切换导致 TLB 刷新和缓存局部性损失；线程切换仍需陷入内核保存/恢复上下文；协程切换仅在用户态交换少量寄存器与栈指针",
+          "说明适用场景与代价权衡：多进程隔离性强但 IPC 成本高；多线程共享内存高效但需处理同步与锁竞争；协程适合高并发 I/O 密集型，但 CPU 密集型或阻塞系统调用会拖慢调度器"
+        ],
+        "followUps": [
+          "在 Linux 内核实现中，线程和进程底层都用 `task_struct` 表示，创建时通过 `clone()` 的哪些标志位来区分？",
+          "Go 语言的 GMP 调度模型中，如果某个 Goroutine 执行了阻塞式系统调用（如文件读取），为什么不会卡死同一个 OS 线程上的其他 Goroutine？"
+        ],
+        "pitfalls": [
+          "只背“进程是资源单位、线程是调度单位”，说不清页表切换与 TLB 失效带来的真实性能差距",
+          "以为协程天生比线程快，忽略了纯 CPU 计算密集场景下协程无法突破核数限制且协作抢占不当会引发饥饿"
+        ]
+      }
     },
     {
       "order": 2,
@@ -78,7 +90,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>为什么需要区分用户态与内核态？</p><p>系统调用、异常和硬件中断有什么区别，调用库函数是否一定会进入内核？</p>"
+      "content": "<p>为什么需要区分用户态与内核态？</p><p>系统调用、异常和硬件中断有什么区别，调用库函数是否一定会进入内核？</p>",
+      "interviewFocus": "理解操作系统安全边界与性能开销的基础，常作为 I/O、零拷贝、锁竞争等深度追问的前置题。",
+      "checklist": {
+        "focus": [
+          "讲清权限分层目的：CPU 通过特权级（如 x86 Ring 0 / Ring 3）保护硬件与内核内存，防止用户程序直接操作外设、页表或破坏其他进程",
+          "拆解系统调用的完整路径：用户态通过 `syscall`/`svc` 陷入内核 -> 保存用户寄存器与栈指针 -> 切换内核栈并查系统调用表执行 -> 恢复现场返回用户态",
+          "识别系统调用的性能代价与优化手段：除寄存器保存开销外，还会引发 CPU 流水线冲刷与缓存污染（以及 Meltdown 缓解带来的 KPTI 开销）；常用批处理、用户态缓冲与 vDSO（如 `clock_gettime`）降低陷入频次"
+        ],
+        "followUps": [
+          "为什么调用 `gettimeofday()` 或 `clock_gettime()` 不会触发真正的内核态切换？vDSO 是怎么实现的？",
+          "系统调用和普通函数调用在栈切换、寄存器保存以及返回指令上有哪些核心区别？"
+        ],
+        "pitfalls": [
+          "把“模式切换（用户态 <-> 内核态）”等同于“进程上下文切换”，其实系统调用本身不一定会引发调度换出当前进程",
+          "忽视高频小系统调用（如逐字节 `read`/`write`）带来的 CPU `sy` 飙升问题"
+        ]
+      }
     },
     {
       "order": 3,
@@ -102,7 +130,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>进程或线程在什么情况下会被切换？</p><p>调度器需要权衡哪些目标，时间片用完、主动阻塞与抢占分别意味着什么？</p>"
+      "content": "<p>进程或线程在什么情况下会被切换？</p><p>调度器需要权衡哪些目标，时间片用完、主动阻塞与抢占分别意味着什么？</p>",
+      "checklist": {
+        "focus": [
+          "区分主动调度与抢占式调度：时间片耗尽、高优先级进程唤醒（抢占）或等待 I/O、锁阻塞（主动让出 CPU）都会触发调度器介入",
+          "讲清上下文切换（Context Switch）的直接与间接成本：直接成本是保存/恢复寄存器、PC、栈指针与内核调度计算；间接成本更大——L1/L2 CPU 缓存冷化、分支预测失效与跨进程时的 TLB 刷新",
+          "了解 Linux CFS（或 EEVDF）调度核心思想：按虚拟运行时间（vruntime）和权重（nice 值）通过红黑树实现公平调度，并兼顾唤醒延迟与多核 NUMA/缓存亲和性"
+        ],
+        "followUps": [
+          "在 `vmstat` 或 `pidstat -w` 中，自愿上下文切换（`cswch/s`）和非自愿上下文切换（`nvcswch/s`）分别飙高说明什么问题？",
+          "为什么在多核机器上，线程数开到远超 CPU 核数时，吞吐量反而会不升反降？"
+        ],
+        "pitfalls": [
+          "以为上下文切换慢是因为保存几十个寄存器耗时，忽略了真正致命的 CPU Cache 和 TLB 失效成本",
+          "混淆自愿切换（缺资源/等 IO/等锁）与非自愿切换（CPU 抢占/时间片耗尽），导致调优方向相反"
+        ]
+      }
     },
     {
       "order": 4,
@@ -126,7 +169,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>运行、睡眠、停止和僵尸状态分别意味着什么？</p><p>僵尸进程与孤儿进程有什么区别，父进程为什么需要回收子进程？</p>"
+      "content": "<p>运行、睡眠、停止和僵尸状态分别意味着什么？</p><p>僵尸进程与孤儿进程有什么区别，父进程为什么需要回收子进程？</p>",
+      "checklist": {
+        "focus": [
+          "掌握 Linux 进程核心状态机：R（运行/就绪）、S（可中断睡眠，等事件/网络）、D（不可中断睡眠，多为磁盘 I/O，不响应信号）、T（停止/追踪）、Z（僵尸态）",
+          "讲透僵尸进程（Zombie）与孤儿进程（Orphan）的本质区别：僵尸进程是子进程已退出但父进程未调用 `wait()`/`waitpid()` 回收退出状态，仍占 PID 与 `task_struct`；孤儿进程是父进程先死，被 PID 1（init/systemd）或 subreaper 收养",
+          "给出排查与处置手段：僵尸进程本身已死，对它执行 `kill -9` 无效，必须修复父进程正确处理 `SIGCHLD` 并 `waitpid`，或重启/终止父进程让 PID 1 回收"
+        ],
+        "followUps": [
+          "为什么在容器（Docker/K8s）里如果把业务脚本直接作为 PID 1 运行，很容易产生大量僵尸进程且无法响应 `SIGTERM`？怎么解决？",
+          "遇到处于 `D`（不可中断睡眠）状态的进程，为什么连 `kill -9` 都杀不掉？通常应该排查什么？"
+        ],
+        "pitfalls": [
+          "遇到僵尸进程第一反应去 `kill -9 <zombie_pid>`，忽略了进程已经终止、只是退出码未被父进程收割",
+          "把孤儿进程和僵尸进程混为一谈，误以为孤儿进程会造成 PID 泄漏"
+        ]
+      }
     },
     {
       "order": 5,
@@ -154,7 +212,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>管道、消息队列、共享内存和 Unix domain socket 分别适合什么场景？</p><p>选择通信方式时，如何权衡数据复制、同步和进程关系？</p>"
+      "content": "<p>管道、消息队列、共享内存和 Unix domain socket 分别适合什么场景？</p><p>选择通信方式时，如何权衡数据复制、同步和进程关系？</p>",
+      "checklist": {
+        "focus": [
+          "系统梳理主流 IPC 机制：管道（匿名/命名 FIFO）、消息队列、共享内存（POSIX/SysV `shm` + `mmap`）、信号（Signal）、信号量、Unix Domain Socket（UDS）",
+          "对比性能与编程复杂度：共享内存速度最快（零拷贝，直接读写同一物理页）但必须自行配合互斥锁/信号量处理同步；管道和 UDS 自带同步与流式/报式语义但涉及内核缓冲拷贝",
+          "结合场景选型：父子简单流用管道，同机高性能 RPC/代理通信首选 Unix Domain Socket（跳过完整网络协议栈），海量低延迟数据交换选共享内存 + 无锁环形队列"
+        ],
+        "followUps": [
+          "为什么同一台宿主机上，Nginx 和 PHP-FPM/后端服务通信用 Unix Domain Socket 通常比 `127.0.0.1` TCP Loopback 性能更好？",
+          "共享内存机制下，如果一个正在持有进程间互斥锁的进程突然崩溃（SIGKILL），如何防止其他进程永久死锁？"
+        ],
+        "pitfalls": [
+          "只说“共享内存最快”，却漏掉它本身不提供任何同步互斥保护，容易出现脏读脏写",
+          "把信号（Signal）当作常规数据传输通道，忽略其异步重入限制与非实时信号可能合并丢失的特性"
+        ]
+      }
     },
     {
       "order": 6,
@@ -178,7 +251,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>互斥锁、信号量和条件变量分别解决什么问题？</p><p>线程等待条件变量时为什么需要配合互斥锁，并重新检查条件？</p>"
+      "content": "<p>互斥锁、信号量和条件变量分别解决什么问题？</p><p>线程等待条件变量时为什么需要配合互斥锁，并重新检查条件？</p>",
+      "interviewFocus": "并发编程同步原语的必考核心题，重点考察条件变量虚假唤醒、信号量与锁的所有权语义差异。",
+      "checklist": {
+        "focus": [
+          "精准区分三者语义：互斥锁（Mutex）强调排他访问与“加锁者解锁”的所有权；信号量（Semaphore）是计数型资源配额（可跨线程 P/V，用于限流或事件通知）；条件变量（CondVar）用于等待某个业务条件成立",
+          "掌握条件变量的正确范式：必须配合互斥锁使用，且 `wait()` 必须写在 `while (!condition)` 循环而非 `if` 中，以防虚假唤醒（Spurious Wakeup）与多线程竞争被抢占",
+          "理解底层阻塞实现与开销：Linux 下多基于 `futex`（用户态原子 CAS 快速路径 + 竞争时才陷入内核休眠），区分自旋锁（忙等，适合极短临界区）与互斥锁（休眠让出 CPU）的选型"
+        ],
+        "followUps": [
+          "为什么条件变量的 `wait()` 必须传入一把已持有的互斥锁，并在内部原子性地“释放锁 + 进入休眠”？如果不原子会怎样？",
+          "既然二元信号量（初值为 1）也能实现互斥，为什么还不能完全替代互斥锁（如优先级继承、所有者校验）？"
+        ],
+        "pitfalls": [
+          "用 `if (!ready) cond.wait(lock)` 而不是 `while (!ready)`，在多消费者或虚假唤醒场景下引发越界或空指针崩溃",
+          "在持有互斥锁期间执行慢 I/O 或 RPC 调用，导致锁粒度过大拖垮整个并发吞吐"
+        ]
+      }
     },
     {
       "order": 7,
@@ -202,7 +291,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>为什么进程使用虚拟地址而不是直接使用物理地址？</p><p>分页、页表和 TLB 分别承担什么职责，虚拟内存是否必须依赖 swap？</p>"
+      "content": "<p>为什么进程使用虚拟地址而不是直接使用物理地址？</p><p>分页、页表和 TLB 分别承担什么职责，虚拟内存是否必须依赖 swap？</p>",
+      "interviewFocus": "操作系统内存管理核心机制，考察虚拟地址到物理地址翻译、多级页表设计动机与 TLB 加速原理。",
+      "checklist": {
+        "focus": [
+          "阐明虚拟内存三大价值：进程地址空间隔离与权限保护、简化程序连续内存视图（解决外部碎片）、支持按需分页（Demand Paging）与内存超配",
+          "讲清地址转换全流程：虚拟地址拆分为多级页表索引 + 页内偏移 -> MMU 先查 TLB 快表 -> TLB 未命中则触发 Hardware Page Table Walk 遍历多级页表 -> 权限检查并合成物理地址（若页不在内存则触发缺页异常）",
+          "解释多级页表与大页（HugePages）的权衡：多级页表按需分配子页表避免为稀疏 64 位地址空间浪费巨量内存；HugePages（2MB/1GB）减少页表层级与 TLB Miss，显著提升数据库/JVM 内存密集型性能"
+        ],
+        "followUps": [
+          "为什么 64 位系统不能用单级扁平页表？多级页表虽然省了内存，但带来了什么额外代价，硬件又是如何弥补的？",
+          "进程切换导致 TLB 刷新时，现代 CPU 是如何通过 PCID/ASID 技术减少 TLB 全量清空开销的？"
+        ],
+        "pitfalls": [
+          "误以为进程一 `malloc` 1GB 内存就会立刻占用 1GB 物理内存（实际只建了 VMA 映射，首次触碰才缺页分配物理页）",
+          "忽略 TLB 命中率对大内存应用（如 Redis/PostgreSQL）的性能影响，盲目忽视透明大页（THP）带来的分配延迟毛刺"
+        ]
+      }
     },
     {
       "order": 8,
@@ -226,7 +331,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>文件描述符、打开文件描述和 inode 分别是什么？</p><p>一个进程两次 open 同一文件，与使用 dup 复制描述符，在文件偏移量上有什么区别？</p>"
+      "content": "<p>文件描述符、打开文件描述和 inode 分别是什么？</p><p>一个进程两次 open 同一文件，与使用 dup 复制描述符，在文件偏移量上有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "画清内核三级数据结构关系：进程级文件描述符表（FD Table，保存 FD 标志如 `FD_CLOEXEC`）-> 系统级打开文件表（`struct file`，保存文件偏移量 offset 与读写模式）-> 文件系统级 `inode`（元数据与数据块指针）",
+          "理解 `dup`/`dup2` 与 `fork` 对偏移量的影响：`dup` 或 `fork` 出来的两个 FD 指向同一个 `struct file`，共享读写偏移量；而独立调用两次 `open` 同一文件会产生两个 `struct file`，偏移量互不干扰",
+          "掌握 FD 泄漏与上限排查：理解 `ulimit -n`（进程软硬限制）与内核 `fs.file-max` 区别，能用 `lsof`/`ls /proc/<pid>/fd` 定位未关闭的 socket 或文件句柄"
+        ],
+        "followUps": [
+          "进程 `fork` 后子进程执行 `exec` 时，如果不给 socket FD 设置 `FD_CLOEXEC`（`O_CLOEXEC`），会导致什么经典线上问题？",
+          "为什么两个进程分别 `open` 同一个日志文件并写入时，如果不加 `O_APPEND` 标志就会互相覆盖内容？"
+        ],
+        "pitfalls": [
+          "以为每个文件描述符都有自己独立的读写偏移量，混淆了 FD 表和内核打开文件描述（`struct file`）的层级",
+          "高并发服务端只调大了系统级 `fs.file-max`，却忘了调大 systemd 服务或进程的 `LimitNOFILE` 依然报 `Too many open files`"
+        ]
+      }
     },
     {
       "order": 9,
@@ -250,7 +370,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>死锁产生需要哪些条件，死锁、活锁和饥饿如何区分？</p><p>预防、避免、检测与恢复分别有什么取舍？</p>"
+      "content": "<p>死锁产生需要哪些条件，死锁、活锁和饥饿如何区分？</p><p>预防、避免、检测与恢复分别有什么取舍？</p>",
+      "interviewFocus": "并发排障与系统健壮性高频题，考察死锁四条件、工程防死锁手段以及与活锁/饥饿的本质区分。",
+      "checklist": {
+        "focus": [
+          "准确区分三者状态：死锁是多个线程循环等待彼此持有的资源而永久阻塞（CPU 通常不飙升）；活锁是线程不断主动重试/退让导致状态持续变化但零进展（CPU 消耗高）；饥饿是低优先级线程长期抢不到资源或调度机会",
+          "掌握死锁四大必要条件及工程破除手段：互斥、占有且等待、不可剥夺、循环等待；工程上最实用的是“全局固定加锁顺序”破除循环等待，辅以 `tryLock` 超时回退与缩小锁粒度",
+          "具备线上死锁定位能力：Java 用 `jstack` / Go 用 `pprof goroutine` / C++ 用 `gdb thread apply all bt` 快速识别锁持有者与等待环"
+        ],
+        "followUps": [
+          "分布式事务或微服务相互重试场景下，为什么很容易出现“活锁”，如何通过随机退避（Jittered Exponential Backoff）打破？",
+          "读写锁（ReadWriteLock）在读多写少场景下，为什么容易引发“写线程饥饿”？怎么避免？"
+        ],
+        "pitfalls": [
+          "背完银行家算法却说不出实际工程代码里最常用的“按资源 ID 排序加锁 + 超时机制”",
+          "把活锁当成死锁去查阻塞栈，或者在重试逻辑里用固定间隔重试导致多线程持续同步碰撞"
+        ]
+      }
     },
     {
       "order": 10,
@@ -274,7 +410,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>原子性、可见性和有序性分别约束什么？</p><p>为什么单个原子操作不一定能保证一组业务操作线程安全，多核下应怎样分析竞态？</p>"
+      "content": "<p>原子性、可见性和有序性分别约束什么？</p><p>为什么单个原子操作不一定能保证一组业务操作线程安全，多核下应怎样分析竞态？</p>",
+      "checklist": {
+        "focus": [
+          "拆解并发三大核心问题：原子性（读-改-写非不可分割，如 `i++`）、可见性（CPU 多级缓存 Store Buffer/Invalidate Queue 导致一核修改对另一核不可见）、有序性（编译器优化与 CPU 乱序执行引发重排）",
+          "理解竞态条件（Race Condition）与数据竞争（Data Race）的关系：即使单个变量用了原子操作，跨多个状态的复合检查再行动（Check-Then-Act）依然可能产生业务竞态",
+          "掌握硬件与语言层解决原语：CPU 缓存一致性协议（MESI）、内存屏障（Memory Barrier）、原子 CAS 指令以及 Happens-Before 内存模型约束"
+        ],
+        "followUps": [
+          "既然现代多核 CPU 硬件已经实现了 MESI 缓存一致性协议，为什么程序里还是会出现内存可见性和乱序问题？",
+          "为什么 `volatile`（Java）或 `atomic.Load/Store`（relaxed）能解决可见性却无法保证 `count++` 的并发安全？"
+        ],
+        "pitfalls": [
+          "以为把共享变量加上 `volatile` 就线程安全了，忽略了复合操作的原子性缺失",
+          "以为没有数据竞争（每个字段都加了细粒度锁）就不会有竞态条件，忽略了跨步骤不变式被破坏"
+        ]
+      }
     },
     {
       "order": 11,
@@ -298,7 +449,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>fork 与 exec 分别改变进程的哪些内容？</p><p>写时复制在什么时候复制内存，多线程进程 fork 后子进程有哪些使用限制？</p>"
+      "content": "<p>fork 与 exec 分别改变进程的哪些内容？</p><p>写时复制在什么时候复制内存，多线程进程 fork 后子进程有哪些使用限制？</p>",
+      "interviewFocus": "Redis RDB/AOF 持久化与容器/进程模型的底层核心题，重点考察写时复制（COW）的延迟毛刺与内存放大。",
+      "checklist": {
+        "focus": [
+          "讲清 `fork` 与 `exec` 的经典配合：`fork` 复制父进程控制块与页表建立子进程（返回两次：父得子 PID、子得 0），`exec` 在当前进程地址空间装载新程序镜像并替换代码/数据段",
+          "理解写时复制（Copy-on-Write）原理：`fork` 瞬间不拷贝物理内存页，而是把父子页表项都标记为只读并共享物理页；任一方写入时触发写保护缺页异常，内核才真正复制该物理页",
+          "分析生产环境 COW 的真实隐患：Redis 执行 `bgsave`/`bgrewriteaof` 时，即便有 COW，主进程 `fork` 复制巨型页表仍会短暂阻塞，且写高峰期大量脏页会造成内存翻倍甚至触发 OOM"
+        ],
+        "followUps": [
+          "为什么 Redis 官方强烈建议关闭宿主机 Linux 透明大页（Transparent Huge Pages, THP）？它和 `fork` 写时复制有什么冲突？",
+          "既然 `fork` 后马上 `exec` 会丢弃整个父进程地址空间，为什么历史上有 `vfork()` 以及现代推荐使用 `posix_spawn()`？"
+        ],
+        "pitfalls": [
+          "以为 `fork` 会把父进程的全部物理内存完整拷贝一份，或者反过来以为用了 COW 就完全不会多占内存和耗时",
+          "忽略 `fork` 期间复制大页表本身带来的几十毫秒主线程卡顿（与物理内存大小成正比）"
+        ]
+      }
     },
     {
       "order": 12,
@@ -322,7 +489,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>缺页异常为什么不一定是程序错误，也不一定需要磁盘 I/O？</p><p>工作集超过可用内存时会发生什么，如何区分正常按需分页与内存抖动？</p>"
+      "content": "<p>缺页异常为什么不一定是程序错误，也不一定需要磁盘 I/O？</p><p>工作集超过可用内存时会发生什么，如何区分正常按需分页与内存抖动？</p>",
+      "checklist": {
+        "focus": [
+          "精准区分三类缺页异常：次缺页（Minor/Soft，物理页已在 Page Cache 或共享内存，仅需补建页表映射，极快）、主缺页（Major/Hard，需从磁盘或 Swap 读入物理页，触发毫秒级 I/O 阻塞）、非法缺页（Invalid，越界或违权直接发 `SIGSEGV`）",
+          "解释内存抖动（Thrashing）成因：活跃进程工作集（Working Set）总和超过可用物理内存，导致刚换出到 Swap 的页立刻又被访问换入，系统陷入持续换页 I/O 而 CPU 有效吞吐暴跌",
+          "掌握诊断与治理指标：通过 `ps`/`pidstat -r` 看 `majflt/s`，通过 `vmstat` 看 `si`/`so` 换入换出速率，通过限流、控制进程数、扩容内存或调整 `vm.swappiness` 消除抖动"
+        ],
+        "followUps": [
+          "刚启动的服务或 `mmap` 一个大文件后首次顺序访问，会产生大量哪种缺页异常？为什么生产核心服务有时会用 `mlockall` 预锁内存？",
+          "如果进程频繁触发 Minor Page Fault 但没有磁盘 I/O，为什么依然可能导致服务延迟抖动？"
+        ],
+        "pitfalls": [
+          "把所有缺页异常都当成错误或磁盘读取，忽略了按需分页（Demand Paging）和 COW 下大量正常的次缺页",
+          "把内存抖动时 Load 飙高误判为 CPU 不足，盲目加核却不解决物理内存不足与 Swap 颠簸"
+        ]
+      }
     },
     {
       "order": 13,
@@ -346,7 +528,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>线程栈、进程堆和 mmap 分配的内存有什么区别？</p><p>释放堆对象后进程 RSS 为什么可能不下降，如何区分泄漏、碎片和分配器缓存？</p>"
+      "content": "<p>线程栈、进程堆和 mmap 分配的内存有什么区别？</p><p>释放堆对象后进程 RSS 为什么可能不下降，如何区分泄漏、碎片和分配器缓存？</p>",
+      "checklist": {
+        "focus": [
+          "对比栈（Stack）与堆（Heap）的本质差异：栈由编译器自动管理、按 LIFO 移动栈指针极快但容量受限（Linux 默认约 8MB，易栈溢出）；堆由运行时/分配器动态管理、空间大但存在锁竞争与内存碎片",
+          "讲清 `malloc` 底层分配机制：glibc `ptmalloc` 并非每次都系统调用，而是维护多线程 Arena 和空闲链表（bins），小块走 `brk`/`sbrk` 移动堆顶，大块（默认 >=128KB）直接走 `mmap` 映射独立匿名页",
+          "理解内存碎片与释放归还现象：内部碎片（对齐/分桶浪费）与外部碎片（空洞无法满足连续大块）；`free()` 后内存常留在分配器缓存中而非立刻归还 OS，导致 `top` 看到的 RSS 不降"
+        ],
+        "followUps": [
+          "为什么 C/C++ 程序 `free()` 了大量小对象后，`top` 里进程的 RSS 内存依然没有下降？什么情况下才会真正还给操作系统？",
+          "多线程高并发场景下，为什么 jemalloc/tcmalloc 通常比 glibc 原生 ptmalloc 表现更好且碎片更少？"
+        ],
+        "pitfalls": [
+          "以为每次 `malloc`/`free` 都会直接触发一次 `brk` 或 `mmap` 系统调用",
+          "看到 RSS 在业务释放对象后没有立刻回落就直接判定发生了内存泄漏，忽略了分配器缓存与堆顶高水位阻挡"
+        ]
+      }
     },
     {
       "order": 14,
@@ -370,7 +567,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>硬链接与符号链接在 inode、跨文件系统和删除行为上有什么区别？</p><p>删除一个仍被进程打开的文件后，目录项、内容和磁盘空间分别会怎样？</p>"
+      "content": "<p>硬链接与符号链接在 inode、跨文件系统和删除行为上有什么区别？</p><p>删除一个仍被进程打开的文件后，目录项、内容和磁盘空间分别会怎样？</p>",
+      "checklist": {
+        "focus": [
+          "从 inode 与目录项（dentry）拆解软硬链接区别：硬链接是多个目录项直接指向同一 inode（共享数据块与权限，不可跨文件系统、不可指目录）；软链接（符号链接）是独立 inode，内容仅存目标路径字符串（可跨分区、可指目录、原文件删后变悬空链接）",
+          "讲透 Linux 文件删除机制：文件真正释放磁盘空间需同时满足两个条件——目录项硬链接计数 `i_nlink == 0` 且内存打开引用计数 `i_count == 0`（无任何进程持有该文件 FD）",
+          "联系线上经典排障：删了仍在被日志进程打开的大文件后，`df` 显示磁盘仍满而 `du` 统计变小，需用 `lsof +L1`（或查 `/proc/<pid>/fd`）定位进程并重载/截断（`truncate -s 0`）释放空间"
+        ],
+        "followUps": [
+          "为什么线上清理正在持续写入的超大日志文件时，推荐用 `: > app.log` 或 `truncate -s 0 app.log`，而不是直接 `rm app.log`？",
+          "如果一个文件被 `rm` 删掉了但进程还没关闭它的 FD，还能把文件内容抢救回来吗？具体怎么做？"
+        ],
+        "pitfalls": [
+          "以为 `rm` 删除文件名就立刻释放了磁盘扇区，遇到 `df` 不降时不知所措",
+          "混淆硬链接和软链接的跨文件系统能力，或者误以为修改硬链接文件权限不会影响原文件名"
+        ]
+      }
     },
     {
       "order": 15,
@@ -394,7 +606,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>write 返回成功、数据进入页缓存与数据落盘有什么区别？</p><p>fsync、fdatasync 与目录同步分别解决哪些崩溃恢复问题？</p>"
+      "content": "<p>write 返回成功、数据进入页缓存与数据落盘有什么区别？</p><p>fsync、fdatasync 与目录同步分别解决哪些崩溃恢复问题？</p>",
+      "interviewFocus": "数据库（MySQL/RocksDB/Kafka）持久化与性能权衡的底层基石，高频考察 Page Cache 与 fsync 语义。",
+      "checklist": {
+        "focus": [
+          "理清数据落盘的多层缓冲链路：应用用户态缓冲（如 stdio/业务 Buffer）-> 内核 Page Cache（`write()` 返回即完成，变脏页）-> 磁盘控制器写缓存 -> 物理介质持久化",
+          "掌握持久化强制原语的差异：`fflush()` 只刷用户态到内核 Page Cache；`fsync()` 将脏页与文件元数据刷到磁盘；`fdatasync()` 仅刷数据与必要大小元数据（略快）；`O_DIRECT` 绕过 Page Cache 直接 DMA 读写磁盘（适合自带缓存池的数据库）",
+          "权衡吞吐与断电可靠性：依赖内核 `pdflush`/dirty ratio 异步回写吞吐最高但掉电会丢最后几秒数据；每次写都 `fsync` 最安全但受限于磁盘 IOPS，工程上常用 Group Commit（组提交）+ 顺序 WAL 兼顾"
+        ],
+        "followUps": [
+          "为什么 Kafka 依赖操作系统 Page Cache 反而性能极高，而 MySQL InnoDB 却倾向于开启 `O_DIRECT` 绕过 Page Cache？",
+          "新创建一个文件并写入数据后调用 `fsync(file_fd)`，为什么断电重启后依然可能找不到这个文件？还需要对什么调用 `fsync`？"
+        ],
+        "pitfalls": [
+          "以为 `write()` 系统调用返回成功就代表数据已经安全写入物理磁盘不会因断电丢失",
+          "把 C 库 `fflush()` 和系统调用 `fsync()` 混为一谈，忽略了内核 Page Cache 断电易失性"
+        ]
+      }
     },
     {
       "order": 16,
@@ -418,7 +646,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>阻塞与非阻塞、同步与异步分别在描述什么？</p><p>select、poll 和 epoll 有哪些差异，为什么“使用非阻塞 socket”不等于“业务不会阻塞”？</p>"
+      "content": "<p>阻塞与非阻塞、同步与异步分别在描述什么？</p><p>select、poll 和 epoll 有哪些差异，为什么“使用非阻塞 socket”不等于“业务不会阻塞”？</p>",
+      "interviewFocus": "高性能网络编程核心基础题，考察同步/异步 I/O 语义边界与 `select`/`poll`/`epoll` 的演进动因。",
+      "checklist": {
+        "focus": [
+          "拆解网络读写的两阶段模型（等待内核数据就绪 + 从内核拷贝到用户空间），区分阻塞 I/O、非阻塞轮询、I/O 多路复用（同步通知就绪，拷贝仍阻塞）与真正异步 I/O（如 `io_uring`，内核完成后通知）",
+          "对比 `select`、`poll` 与 `epoll` 的扩展性瓶颈：`select` 受限 1024 FD 位图且每次全量拷贝 + O(n) 扫描；`poll` 去除了 1024 限制但仍 O(n) 遍历；`epoll` 通过内核红黑树管理监控集合 + 就绪事件回调链表（`rdllist`），只返回活跃 FD，复杂度降至 O(k)",
+          "理解多路复用在百万连接场景（C10K/C10M）的工程价值：用少量 Reactor 线程管理海量连接，避免一连接一线程的内存与调度灾难"
+        ],
+        "followUps": [
+          "为什么说 `epoll` 严格意义上仍然属于同步 I/O（Synchronous I/O），而 Linux 新一代 `io_uring` 才是真正的异步 I/O？",
+          "在连接数很少（例如只有几十个）且全部高度活跃的场景下，`epoll` 一定比 `poll`/`select` 性能更好吗？"
+        ],
+        "pitfalls": [
+          "把“非阻塞 I/O”和“异步 I/O”画等号，忽略了数据从内核态拷贝到用户态阶段是否由调用线程阻塞完成",
+          "背出 `epoll` 是 O(1) 却说不清它是靠红黑树存 FD、事件回调机制挂入就绪链表实现的"
+        ]
+      }
     },
     {
       "order": 17,
@@ -442,7 +686,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>epoll 的水平触发与边缘触发有什么区别？</p><p>在边缘触发模式下，如何处理读写未完成、EAGAIN、连接关闭与事件重新注册？</p>"
+      "content": "<p>epoll 的水平触发与边缘触发有什么区别？</p><p>在边缘触发模式下，如何处理读写未完成、EAGAIN、连接关闭与事件重新注册？</p>",
+      "interviewFocus": "网络编程面试必问细节，检验对 LT/ET 触发时机、非阻塞循环读写以及惊群/饥饿问题的实战掌握。",
+      "checklist": {
+        "focus": [
+          "准确描述 LT（水平触发）与 ET（边缘触发）的行为差异：LT 只要缓冲区还有未读数据（或可写空间）就会持续通知；ET 仅在状态发生变化（无->有、新数据到达）时通知一次",
+          "掌握 ET 模式的强制编程规范：必须配合非阻塞 FD（`O_NONBLOCK`）并在收到事件后循环 `read`/`write` 直到返回 `EAGAIN`/`EWOULDBLOCK`，否则剩余数据会永远滞留导致连接假死",
+          "权衡两者工程取舍：ET 减少重复 `epoll_wait` 返回次数，适合高并发大吞吐场景（Nginx/Netty 默认），但编码复杂且需防单个大流量连接循环读写饿死其他连接；LT 容错高、不易漏事件"
+        ],
+        "followUps": [
+          "在 ET 模式下，如果把一个阻塞（Blocking）socket 放进循环 `read` 直到 `EAGAIN`，会发生什么严重后果？",
+          "多进程/多线程同时监听同一个 `listen_fd` 时会产生什么问题（惊群效应）？Linux 提供了哪些机制来缓解（如 `EPOLLEXCLUSIVE`、`SO_REUSEPORT`）？"
+        ],
+        "pitfalls": [
+          "使用 ET 模式时只调用一次 `read()` 读固定长度 buffer 就返回，导致同一次到达的后续字节再也收不到通知",
+          "在 LT 模式下一直注册 `EPOLLOUT` 可写事件，导致内核在发送缓冲区空闲时疯狂唤醒 CPU 飙到 100%"
+        ]
+      }
     },
     {
       "order": 18,
@@ -466,7 +726,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>传统文件发送、mmap 和 sendfile 的数据路径有什么区别？</p><p>“零拷贝”减少了哪些复制或切换，是否意味着任何场景都没有数据复制？</p>"
+      "content": "<p>传统文件发送、mmap 和 sendfile 的数据路径有什么区别？</p><p>“零拷贝”减少了哪些复制或切换，是否意味着任何场景都没有数据复制？</p>",
+      "interviewFocus": "高吞吐中间件（Kafka/Nginx/RocketMQ）核心优化考题，考察对 DMA、内核拷贝次数与上下文切换的精准拆解。",
+      "checklist": {
+        "focus": [
+          "能对比传统 `read` + `write` 的开销：4 次上下文切换 + 4 次数据拷贝（磁盘->内核 DMA、内核->用户 CPU、用户->内核 CPU、内核->网卡 DMA）",
+          "掌握两种主流零拷贝路径：`mmap` + `write` 将内核 Page Cache 映射到用户虚拟空间，省去 1 次内核到用户的 CPU 拷贝（剩 3 次拷贝、4 次切换）；`sendfile`（配网卡 Scatter-Gather DMA）全程内核态完成，降至 2 次上下文切换 + 2 次 DMA 拷贝（0 次 CPU 拷贝）",
+          "认清零拷贝的适用边界：适合静态文件/消息日志原样转发（无需用户态解密、压缩或改写内容）；对超大文件需警惕 Page Cache 污染（此时考虑 `O_DIRECT` + 异步 I/O）以及 `mmap` 的 `SIGBUS` 风险"
+        ],
+        "followUps": [
+          "如果服务端需要在发送静态文件前对内容做 TLS 加密或 Gzip 实时压缩，普通 `sendfile` 还能直接发挥零拷贝优势吗？Linux 内核 kTLS 是怎么解决的？",
+          "使用 `mmap` 映射文件后，如果文件被其他进程截断（truncate），继续访问映射区域会触发什么信号？"
+        ],
+        "pitfalls": [
+          "以为“零拷贝”是指一次数据拷贝都不发生（实际是指消除 CPU 参与的冗余内存拷贝，硬件 DMA 搬运依然存在）",
+          "不分文件大小一律推荐 `sendfile`/`mmap`，忽略了几十 GB 大文件把 Page Cache 刷爆导致热点小文件缓存全失效的问题"
+        ]
+      }
     },
     {
       "order": 19,
@@ -490,7 +766,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在使用 cgroup v2 的 Linux 上，系统还有 available 内存时，某个进程为什么仍可能被 OOM 杀死？</p><p>如何区分进程地址空间限制、cgroup 限额、内存回收和整机内存压力？</p>"
+      "content": "<p>在使用 cgroup v2 的 Linux 上，系统还有 available 内存时，某个进程为什么仍可能被 OOM 杀死？</p><p>如何区分进程地址空间限制、cgroup 限额、内存回收和整机内存压力？</p>",
+      "checklist": {
+        "focus": [
+          "理解 Linux 内存超配（Overcommit）与回收阶梯：内存吃紧时内核按水位（high/low/min）先由 `kswapd` 异步回收 Page Cache 与匿名页（换出到 Swap），严重时触发 Direct Reclaim（直接回收，引发业务卡顿），最后触发 OOM Killer",
+          "掌握 OOM Killer 选杀逻辑：按 `oom_score`（结合进程内存占比）与可调参数 `oom_score_adj`（-1000 免疫到 +1000 优先杀）打分，优先杀掉高分大内存进程，并在 `dmesg` 留下明确记录",
+          "权衡生产环境 Swap 策略：高延迟敏感型服务（K8s 节点、Redis、数据库）通常禁用 Swap 或设极低 `vm.swappiness` 以免换页拖垮 P99；而在非实时批处理或内存偶发毛刺场景，少量 Swap 可充当 OOM 缓冲垫"
+        ],
+        "followUps": [
+          "为什么宿主机还有不少可用内存时，业务进程依然可能因为 Direct Reclaim 或内存碎片（高阶连续页不足）出现明显卡顿？",
+          "在容器环境中触发 cgroup OOM 时，内核是否会去杀宿主机上内存占用更大的其他容器进程？"
+        ],
+        "pitfalls": [
+          "以为把 `vm.swappiness` 设为 0 在新版 Linux 内核中就完全等同于关闭 Swap（在内存极度紧张即将 OOM 时仍可能触发换页）",
+          "进程莫名消失只查应用日志不查 `dmesg -T | grep -i oom`，因为 `SIGKILL` 无法被进程捕获落盘"
+        ]
+      }
     },
     {
       "order": 20,
@@ -518,202 +809,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Linux namespace 与 cgroup 分别提供什么能力？</p><p>容器与虚拟机的隔离边界有什么区别，CPU 限额、内存限额和 PID 隔离如何影响应用观察到的资源？</p>"
+      "content": "<p>Linux namespace 与 cgroup 分别提供什么能力？</p><p>容器与虚拟机的隔离边界有什么区别，CPU 限额、内存限额和 PID 隔离如何影响应用观察到的资源？</p>",
+      "interviewFocus": "云原生与容器技术底层必考题，直接检验对容器“本质上是受限普通进程”的透彻理解。",
+      "checklist": {
+        "focus": [
+          "讲清容器三大底层支柱分工：Namespace 实现视图隔离（PID、NET、MNT、UTS、IPC、USER、CGROUP）；cgroup 实现资源计量与硬限额（CPU quota/shares、memory max、pids、blkio）；OverlayFS 等联合文件系统提供分层镜像与写时复制根文件系统",
+          "对比容器与虚拟机（VM）的本质差异：容器共享宿主机 Linux 内核（毫秒级启动、极低开销，但内核漏洞或全局参数如 `conntrack` 会跨容器影响）；VM 有独立 Guest OS 与 Hypervisor 硬件虚拟化强隔离",
+          "了解 cgroup v1 与 v2 的关键演进：v2 采用统一单层级树解决多控制器冲突，原生支持内存压力（PSI）与更精准的 Page Cache/回写 I/O 归属计费"
+        ],
+        "followUps": [
+          "在容器内执行 `free -m` 或 `top`，为什么有时看到的却是宿主机的总内存和 CPU 核数？怎么让容器内程序感知真实配额？",
+          "既然容器共享宿主机内核，如果在多租户场景下需要运行不可信代码，业界通常用什么技术加强隔离（如 gVisor、Kata Containers）？"
+        ],
+        "pitfalls": [
+          "把容器误解为“轻量级虚拟机”，忽略了共享内核带来的系统调用攻击面与宿主机内核参数相互干扰",
+          "只记得 Namespace 隔离了什么，却忘了容器里修改 `sysctl`（非命名空间化的内核参数）会影响整台宿主机或直接被拒绝"
+        ]
+      }
     },
     {
       "order": 21,
-      "id": "LINUX01",
-      "slug": "linux-paths",
-      "title": "pwd、cd、ls 与路径",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/software/coreutils/manual/coreutils.html",
-      "references": [
-        {
-          "title": "GNU Coreutils 手册",
-          "url": "https://www.gnu.org/software/coreutils/manual/coreutils.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>pwd、cd、ls 分别用于什么，绝对路径与相对路径有什么区别？</p><p>如何列出隐藏文件、识别软链接，并处理名称包含空格或以短横线开头的文件？</p>"
-    },
-    {
-      "order": 22,
-      "id": "LINUX02",
-      "slug": "linux-read-files",
-      "title": "cat、less、head 与 tail",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/software/coreutils/manual/coreutils.html",
-      "references": [
-        {
-          "title": "GNU Coreutils 手册",
-          "url": "https://www.gnu.org/software/coreutils/manual/coreutils.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>查看小文件、大文件和持续增长的日志时，cat、less、head 与 tail 应如何选择？</p><p>tail -f 与 tail -F 在日志轮转时有什么区别？</p>"
-    },
-    {
-      "order": 23,
-      "id": "LINUX03",
-      "slug": "linux-grep",
-      "title": "grep 与文本匹配",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/s/grep/manual/html_node/index.html",
-      "references": [
-        {
-          "title": "GNU Grep 手册",
-          "url": "https://www.gnu.org/s/grep/manual/html_node/index.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>如何使用 grep 按关键字或正则表达式检索日志，并保留行号和上下文？</p><p>固定字符串、整词、整行、忽略大小写与反向匹配有什么区别？</p>"
-    },
-    {
-      "order": 24,
-      "id": "LINUX04",
-      "slug": "linux-find",
-      "title": "find 与文件查找",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/software/findutils/manual/html_mono/find.html",
-      "references": [
-        {
-          "title": "GNU Findutils 手册",
-          "url": "https://www.gnu.org/software/findutils/manual/html_mono/find.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>如何使用 find 按文件类型、名称、大小和修改时间查找文件？</p><p>多个条件的优先级如何影响结果，文件名包含换行时该怎样安全地传递结果？</p>"
-    },
-    {
-      "order": 25,
-      "id": "LINUX05",
-      "slug": "linux-awk-sed",
-      "title": "awk、sed 与结构化文本",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/software/gawk/manual/gawk.html",
-      "references": [
-        {
-          "title": "GNU Awk 手册",
-          "url": "https://www.gnu.org/software/gawk/manual/gawk.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>awk 与 sed 各适合哪些文本处理任务？</p><p>如何按分隔符筛选字段、统计某列或替换匹配文本，为什么处理 CSV 时不能总依赖简单分隔？</p>"
-    },
-    {
-      "order": 26,
-      "id": "LINUX06",
-      "slug": "linux-pipes",
-      "title": "管道、重定向与 tee",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/software/bash/manual/bash.html",
-      "references": [
-        {
-          "title": "GNU Bash 手册",
-          "url": "https://www.gnu.org/software/bash/manual/bash.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>标准输入、标准输出和标准错误是什么？</p><p>管道、追加与覆盖重定向、tee 分别如何工作，重定向顺序为什么会改变结果？</p>"
-    },
-    {
-      "order": 27,
-      "id": "LINUX07",
-      "slug": "linux-permissions",
-      "title": "chmod、chown 与 umask",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://www.gnu.org/software/coreutils/manual/coreutils.html",
-      "references": [
-        {
-          "title": "GNU Coreutils 手册",
-          "url": "https://www.gnu.org/software/coreutils/manual/coreutils.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>chmod、chown 与 umask 分别改变什么？</p><p>文件和目录的读、写、执行权限有什么不同，为什么拥有文件写权限却不一定能删除它？</p>"
-    },
-    {
-      "order": 28,
-      "id": "LINUX08",
-      "slug": "linux-processes",
-      "title": "ps、top 与线程查看",
-      "englishTitle": "Linux Commands",
-      "kind": "discussion",
-      "format": "questions-only",
-      "category": "Linux 常用命令 · 基础知识",
-      "difficulty": "easy",
-      "tags": [
-        "Linux 常用命令",
-        "基础知识"
-      ],
-      "source": "https://man7.org/linux/man-pages/man1/top.1.html",
-      "references": [
-        {
-          "title": "top(1) · 上游手册",
-          "url": "https://man7.org/linux/man-pages/man1/top.1.html"
-        }
-      ],
-      "answerTemplate": "",
-      "content": "<p>ps 与 top 分别适合观察什么，如何找到某个服务的进程和高 CPU 线程？</p><p>进程 CPU 百分比、线程数与系统 load average 是否表达同一件事？</p>"
-    },
-    {
-      "order": 29,
       "id": "LINUX09",
       "slug": "linux-signals",
       "title": "kill 与进程终止",
@@ -734,10 +849,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>kill、pkill 和 killall 的目标选择有什么区别？</p><p>SIGTERM、SIGKILL 和 SIGSTOP 分别用于什么，终止服务前如何确认进程身份并避免误杀？</p>"
+      "content": "<p>kill、pkill 和 killall 的目标选择有什么区别？</p><p>SIGTERM、SIGKILL 和 SIGSTOP 分别用于什么，终止服务前如何确认进程身份并避免误杀？</p>",
+      "checklist": {
+        "focus": [
+          "清晰区分常用终止信号：`SIGTERM`（15，默认信号，允许进程捕获并执行优雅停机：摘流、刷盘、关连接）、`SIGINT`（2，终端 Ctrl+C）、`SIGKILL`（9，内核强制立即终止，不可捕获/忽略，易留脏状态）、`SIGHUP`（1，常用于平滑重载配置如 Nginx）",
+          "理解 `kill` 的本质与进程组终止：`kill` 是向进程发信号而非字面“杀死”；`kill -0 <pid>` 可无损探测进程是否存在且有发信号权限；向负 PID（`kill -TERM -<pgid>`）可终止整个进程组",
+          "践行生产优雅停机顺序：始终先发 `SIGTERM` 并等待超时窗口，确认僵死后再兜底 `SIGKILL`，配合 K8s `terminationGracePeriodSeconds` 保障零损发布"
+        ],
+        "followUps": [
+          "如果在 Shell 启动脚本里用 `sh -c \"java -jar app.jar\"` 而不是 `exec java -jar app.jar`，容器收到 `SIGTERM` 时为什么 Java 进程收不到信号导致每次重启都卡满 30 秒被强杀？",
+          "什么情况下即使发了 `kill -9`，进程依然杀不掉且一直留在 `ps` 列表里？"
+        ],
+        "pitfalls": [
+          "一上来就习惯性敲 `kill -9`，导致正在写入的文件损坏、锁未释放、在途请求全部 502",
+          "误以为 `killall` 或 `pkill -f` 很安全，模式写得过宽意外把同前缀甚至当前排查脚本自己给杀掉了"
+        ]
+      }
     },
     {
-      "order": 30,
+      "order": 22,
       "id": "LINUX10",
       "slug": "linux-jobs",
       "title": "前后台任务与 nohup",
@@ -758,10 +888,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>命令末尾的 &amp;、jobs、fg、bg、nohup 分别有什么作用？</p><p>终端断开后任务能否继续运行取决于什么，它们与 systemd 托管服务有什么区别？</p>"
+      "content": "<p>命令末尾的 &amp;、jobs、fg、bg、nohup 分别有什么作用？</p><p>终端断开后任务能否继续运行取决于什么，它们与 systemd 托管服务有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "理解 Shell 作业控制流：`cmd &` 后台启动、`Ctrl+Z` 挂起（发 `SIGTSTP`）、`jobs` 查看作业、`fg`/`bg` 前后台切换；但普通后台任务仍隶属当前终端会话，SSH 断开时收到 `SIGHUP` 会被一并终止",
+          "掌握脱离终端持久运行手段：`nohup cmd > out.log 2>&1 &` 忽略 `SIGHUP` 并重定向输出（避免终端关闭后继续写 stdout 报错）；`disown` 将已有作业移出作业表；长交互任务首选 `tmux`/`screen`，生产常驻服务必须交由 `systemd`/容器管理",
+          "识别子进程标准输入阻塞问题：后台任务若尝试读取 `stdin` 会触发 `SIGTTIN` 挂起，需加 `< /dev/null` 彻底与终端解耦"
+        ],
+        "followUps": [
+          "为什么有时候用了 `nohup cmd &` 启动服务，但直接关掉 SSH 终端窗口时命令还是莫名退出了？如何彻底避免？",
+          "同样是后台常驻运行，什么时候用 `tmux`，什么时候必须写成 `systemd` service？"
+        ],
+        "pitfalls": [
+          "只在命令末尾加了个 `&` 就断开 SSH，导致耗时数小时的数据迁移脚本中途被 `SIGHUP` 中断",
+          "把生产核心服务长期用 `nohup` 挂在某个人名下跑，机器重启不自启、日志无轮转且进程挂掉无人拉起"
+        ]
+      }
     },
     {
-      "order": 31,
+      "order": 23,
       "id": "LINUX11",
       "slug": "linux-quoting",
       "title": "引号、变量展开与命令替换",
@@ -782,10 +927,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>单引号、双引号和未加引号的变量展开有什么区别？</p><p>命令替换、通配符和单词分割在哪些场景会改变参数，如何可靠传递包含空格的路径？</p>"
+      "content": "<p>单引号、双引号和未加引号的变量展开有什么区别？</p><p>命令替换、通配符和单词分割在哪些场景会改变参数，如何可靠传递包含空格的路径？</p>",
+      "checklist": {
+        "focus": [
+          "精准区分三种引号行为：单引号 `'...'` 完全字面量不展开任何变量或转义；双引号 `\"...\"` 允许 `$var` 变量展开与 `$(...)` 命令替换但保留空格防止分词（Word Splitting）；反引号 `` `...` `` 是旧式命令替换，优先用可清晰嵌套的 `$(...)`",
+          "防范未加引号的变量展开灾难：未加双引号的 `$var` 会触发空格分词与通配符（Globbing）展开，在 `rm -rf $DIR/` 或 `[ $x = \"a\" ]` 中极易引发语法错误或误删",
+          "熟悉安全参数展开默认值语法：`${VAR:-default}`（未设或为空用默认）、`${VAR:?err}`（必选参数缺失直接中断脚本，防止空路径事故）"
+        ],
+        "followUps": [
+          "如果一个 Bash 脚本里写了 `rm -rf $BUILD_DIR/*`，当 `BUILD_DIR` 环境变量意外为空时会发生什么？怎么用参数展开写法彻底防呆？",
+          "在 `ssh user@host \"echo $HOSTNAME\"` 和 `ssh user@host 'echo $HOSTNAME'` 中，输出的主机名分别是本地的还是远端的？为什么？"
+        ],
+        "pitfalls": [
+          "遍历含空格的文件名时写成 `for f in $(ls)` 而不是 `for f in *`，导致文件名被空格拆碎",
+          "在 `awk` 或 `ssh` 远程命令里误用双引号，导致 `$1`、`$NF` 在本地 Shell 就被提前展开成空字符串"
+        ]
+      }
     },
     {
-      "order": 32,
+      "order": 24,
       "id": "LINUX12",
       "slug": "linux-log-statistics",
       "title": "sort、uniq、wc 与日志统计",
@@ -806,10 +966,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何从访问日志中统计请求最多的客户端 IP 和状态码分布？</p><p>sort、uniq、wc 各承担什么职责，排序规则和 uniq 的输入顺序如何影响结果？</p>"
+      "content": "<p>如何从访问日志中统计请求最多的客户端 IP 和状态码分布？</p><p>sort、uniq、wc 各承担什么职责，排序规则和 uniq 的输入顺序如何影响结果？</p>",
+      "checklist": {
+        "focus": [
+          "牢记经典日志聚合流水线：`sort | uniq -c | sort -nr | head -n 20`——必须先 `sort` 再 `uniq`，因为 `uniq` 仅对相邻重复行去重计数",
+          "掌握 `sort` 关键排序选项：`-n`（按数值而非字典序，防止 `10` 排在 `2` 前面）、`-h`（人类可读单位如 `du -sh * | sort -hr`）、`-k`（指定排序列，如 `-t\",\" -k3,3nr`）、`-u`（排序并去重）",
+          "善用 `wc` 快速定量：`wc -l` 统计行数（如错误条数、连接数、文件数），并注意在超大日志统计时可用 `awk` 哈希表一遍扫描替代 `sort` 节省大量内存和磁盘临时排序开销"
+        ],
+        "followUps": [
+          "为什么统计 10GB 访问日志的 Top 10 IP 时，用 `awk '{c[$1]++} END{for(k in c) print c[k],k}' | sort -nr | head` 比先 `sort | uniq -c` 快一个数量级？",
+          "使用 `sort` 处理几 GB 文件时提示 `/tmp` 空间不足，如何指定临时目录并开启多线程加速？"
+        ],
+        "pitfalls": [
+          "直接对未排序的日志执行 `uniq -c`，统计出的全是碎片化局部计数",
+          "对延迟毫秒数或 IP 访问次数排序时漏加 `-n`，导致 `99` 排在 `1000` 前面得出错误 Top N"
+        ]
+      }
     },
     {
-      "order": 33,
+      "order": 25,
       "id": "LINUX13",
       "slug": "linux-archives",
       "title": "tar、gzip 与归档解压",
@@ -830,10 +1005,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>归档与压缩有什么区别，如何查看归档内容、压缩目录并只解出指定文件？</p><p>解压来源不可信的归档前，需要检查哪些路径、权限和覆盖风险？</p>"
+      "content": "<p>归档与压缩有什么区别，如何查看归档内容、压缩目录并只解出指定文件？</p><p>解压来源不可信的归档前，需要检查哪些路径、权限和覆盖风险？</p>",
+      "checklist": {
+        "focus": [
+          "区分归档（`tar` 打包保留权限/属主/软链接）与压缩（`gzip`/`bzip2`/`xz`/`zstd` 仅压缩单流），熟练掌握常用参数组合：`tar -czvf`（打包压缩）、`-xzvf`（解压）、`-tzvf`（不解压先预览目录结构）、`-C <dir>`（指定解压目录）",
+          "防范解压安全风险：解压外部包前先用 `tar -tzf` 检查是否包含绝对路径或“炸弹式”散落当前目录，大包压缩优先考虑多线程工具（`pigz`/`zstd -T0`）避免单核瓶颈",
+          "善用流式管道免落地传输：如 `tar -czf - dir/ | ssh host \"tar -xzf - -C /dst\"`，在磁盘空间紧张时直接跨机同步归档"
+        ],
+        "followUps": [
+          "生产环境打包一个 50GB 的数据目录时，如何避免单核 `gzip` 跑满且不把磁盘 I/O 打爆影响线上业务（`pigz`/`zstd` + `ionice`/`nice`）？",
+          "为什么有时打包时带上绝对路径（如 `tar -czf a.tar.gz /etc/nginx`），`tar` 会默认去掉开头的 `/`？强制保留有什么风险？"
+        ],
+        "pitfalls": [
+          "解压陌生压缩包前不先 `tar -tzf` 预览，结果里面没有顶层目录直接把几百个文件散满当前工作区",
+          "把 `-f` 参数放错位置（如 `tar -cfvz out.tar.gz dir`），导致生成了一个名为 `vz` 的归档文件"
+        ]
+      }
     },
     {
-      "order": 34,
+      "order": 26,
       "id": "LINUX14",
       "slug": "linux-disk-space",
       "title": "df、du 与磁盘空间排查",
@@ -854,10 +1044,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>df 与 du 的统计口径有什么区别？</p><p>磁盘显示已满但目录占用不大时，你会如何排查已删除未关闭文件、挂载点和 inode 耗尽？</p>"
+      "content": "<p>df 与 du 的统计口径有什么区别？</p><p>磁盘显示已满但目录占用不大时，你会如何排查已删除未关闭文件、挂载点和 inode 耗尽？</p>",
+      "interviewFocus": "线上磁盘告警必考排障题，重点考察 `df` 与 `du` 统计不一致的经典原因（已删未释放 FD、挂载遮挡、inode 耗尽）。",
+      "checklist": {
+        "focus": [
+          "掌握空间与 inode 双维度排查：`df -h` 看挂载点块空间、`df -i` 查 inode 使用率（海量小文件会把 inode 打满导致块空间还剩 50% 却报 `No space left on device`）、`du -xh --max-depth=1` 逐层定位大目录（`-x` 防止跨挂载点统计）",
+          "精准解释 `df` 显示 100% 但 `du` 统计远小于总容量的三大经典原因：（1）文件已被 `rm` 但进程仍持有 FD 未关闭（用 `lsof +L1` 查）；（2）挂载点覆盖了原目录下已有大文件；（3）ext4 默认保留 5% root 空间",
+          "掌握安全止损手段：对持续写入的日志用 `truncate -s 0` 清空而非直接 `rm`，对已删除未释放的进程通过优雅 reload 或重启释放空间"
+        ],
+        "followUps": [
+          "如果 `df -h` 显示根目录只用了 40%，但创建新文件依然报 `No space left on device`，怎么快速确认根因并定位是哪个目录产生的问题？",
+          "为什么在排查磁盘满时，`du -sh /*` 经常会把耗时拖得很长且数值虚高？怎么加参数避免统计 `/proc` 和其他挂载盘？"
+        ],
+        "pitfalls": [
+          "只看 `df -h` 不看 `df -i`，面对海量 session/缓存小文件引发的 inode 耗尽束手无策",
+          "发现某目录占满磁盘后直接 `rm -rf` 正在被服务打开的日志，结果 `df` 依然 100% 且丢失了文件名引用"
+        ]
+      }
     },
     {
-      "order": 35,
+      "order": 27,
       "id": "LINUX15",
       "slug": "linux-memory-cpu",
       "title": "free、vmstat 与系统负载",
@@ -878,10 +1084,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>free 中的 free、available 与 buff/cache 应如何理解？</p><p>如何结合 vmstat、top 和进程状态区分 CPU 饱和、内存压力与等待 I/O？</p>"
+      "content": "<p>free 中的 free、available 与 buff/cache 应如何理解？</p><p>如何结合 vmstat、top 和进程状态区分 CPU 饱和、内存压力与等待 I/O？</p>",
+      "interviewFocus": "Linux 系统体检核心入口题，考察正确解读 `available` 内存、Load Average 构成与 `vmstat` 瓶颈定位。",
+      "checklist": {
+        "focus": [
+          "正确解读 `free -h`：重点盯 `available`（包含 `free` 及可快速回收的 `buff/cache`），而非看到 `free` 很小就误判内存不足",
+          "正确解读 Load Average（1/5/15 分钟均值）：它统计的是处于 R（可运行/运行中）和 D（不可中断 I/O 等待）状态的平均进程数，需结合 CPU 核数对比并观察趋势（升高还是回落）",
+          "会读 `vmstat 1` 关键列：`r`（运行队列长度 > 核数代表 CPU 排队）、`b`（不可中断阻塞数）、`si`/`so`（Swap 换入换出）、`cs`（上下文切换）、`us`/`sy`/`id`/`wa`（区分计算、内核、IO 等待）"
+        ],
+        "followUps": [
+          "一台 8 核机器 `uptime` 显示 Load Average 高达 30，但 `top` 显示 CPU `id` 仍有 85%，`vmstat` 中哪一列会明显偏高？最可能是什么瓶颈？",
+          "为什么 `vmstat 1` 输出的第一行数据通常不能用来判断当前实时状态？"
+        ],
+        "pitfalls": [
+          "把 `free` 列当作系统全部可用内存，误以为 Page Cache 占满内存就是内存泄漏并盲目定时 `drop_caches` 反而打垮磁盘 I/O",
+          "只看 Load Average 绝对值不看 CPU 核数（4 核机器 Load 6 很危险，64 核机器 Load 6 很空闲）"
+        ]
+      }
     },
     {
-      "order": 36,
+      "order": 28,
       "id": "LINUX16",
       "slug": "linux-disk-io",
       "title": "iostat、pidstat 与 I/O 瓶颈",
@@ -906,10 +1128,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何使用 iostat 和 pidstat 判断磁盘负载来自哪些设备和进程？</p><p>吞吐、延迟、队列长度和利用率各能说明什么，为什么不能只看一个百分比？</p>"
+      "content": "<p>如何使用 iostat 和 pidstat 判断磁盘负载来自哪些设备和进程？</p><p>吞吐、延迟、队列长度和利用率各能说明什么，为什么不能只看一个百分比？</p>",
+      "checklist": {
+        "focus": [
+          "熟练解读 `iostat -xz 1` 核心指标：`r/s` & `w/s`（IOPS）、`rkB/s` & `wkB/s`（吞吐带宽）、`r_await`/`w_await`（含排队的单次 IO 平均延迟）、`aqu-sz`（平均队列深度）与 `%util`（设备忙碌时间比）",
+          "结合 `pidstat -d 1` 或 `iotop` 下钻到具体进程：按 `kB_rd/s`、`kB_wr/s` 和 `iodelay` 找出真正制造读写风暴或刷盘阻塞的进程与线程",
+          "区分不同磁盘介质的瓶颈判断：机械盘关注随机寻道与 IOPS 饱和；多队列 NVMe SSD 即使 `%util` 接近 100% 仍可能有并发余量，需重点盯 `await` 飙升与 `aqu-sz` 积压"
+        ],
+        "followUps": [
+          "监控看到 `iostat` 的 `w_await` 突然从 1ms 飙升到 200ms，但业务写入量并没有明显增长，可能是什么系统级行为导致的（如脏页回写风暴、云盘突发积分耗尽、RAID 重建）？",
+          "为什么有些进程 `pidstat -d` 显示 `kB_wr/s` 很大，但物理磁盘 `iostat` 写流量却很小？"
+        ],
+        "pitfalls": [
+          "在 NVMe SSD 上把 `%util = 100%` 直接等同于磁盘完全打满，忽略了队列深度和 `await` 延迟是否真的恶化",
+          "忘记 `iostat` 第一次输出是开机以来的历史平均值，排障时必须带间隔参数（如 `iostat -xz 1`）看第二行及以后的实时值"
+        ]
+      }
     },
     {
-      "order": 37,
+      "order": 29,
       "id": "LINUX17",
       "slug": "linux-service-logs",
       "title": "systemctl 与 journalctl",
@@ -934,10 +1171,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在使用 systemd 的 Linux 上，如何查看服务状态、失败原因和本次启动的日志？</p><p>start、enable、reload 与 daemon-reload 有什么区别，如何按时间与服务筛选日志？</p>"
+      "content": "<p>在使用 systemd 的 Linux 上，如何查看服务状态、失败原因和本次启动的日志？</p><p>start、enable、reload 与 daemon-reload 有什么区别，如何按时间与服务筛选日志？</p>",
+      "checklist": {
+        "focus": [
+          "熟练运用 `systemctl` 管理服务生命周期：`status`/`start`/`stop`/`restart`/`reload`/`enable`/`cat`（查看 Unit 完整配置与 drop-in 覆盖），以及修改 Unit 后必做 `daemon-reload`",
+          "掌握 `journalctl` 精准查日志：`journalctl -u <service> -xe`（带上下文看报错详情）、`--since \"10 minutes ago\"`、`--until`、`-p err`（按优先级过滤）、`-f`（实时追踪）与 `-b -1`（查上次重启前的崩溃日志）",
+          "熟悉 Unit 关键可靠性配置：`Restart=on-failure`、`LimitNOFILE`、`TimeoutStopSec` 与 `MemoryMax` 等 cgroup 集成能力"
+        ],
+        "followUps": [
+          "服务器意外宕机重启后，如何用 `journalctl` 查看上一次开机崩溃前最后 5 分钟的系统与内核日志？需要什么前置持久化配置？",
+          "修改第三方包自带的 `/usr/lib/systemd/system/nginx.service` 时，为什么不建议直接改原文件而推荐 `systemctl edit nginx`？"
+        ],
+        "pitfalls": [
+          "改完 `.service` 文件直接 `systemctl restart` 却忘了 `systemctl daemon-reload`，新配置根本没生效",
+          "服务启动失败只看 `systemctl status` 被截断的两行报错，不结合 `journalctl -u <svc> -n 100 --no-pager` 看完整原因"
+        ]
+      }
     },
     {
-      "order": 38,
+      "order": 30,
       "id": "LINUX18",
       "slug": "linux-sockets",
       "title": "ip、ss 与监听端口",
@@ -962,10 +1214,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何使用 ip 查看地址、路由与邻居表，用 ss 查看监听端口和连接状态？</p><p>本机能访问服务但远端访问失败时，如何检查绑定地址、路由与连接状态？</p>"
+      "content": "<p>如何使用 ip 查看地址、路由与邻居表，用 ss 查看监听端口和连接状态？</p><p>本机能访问服务但远端访问失败时，如何检查绑定地址、路由与连接状态？</p>",
+      "interviewFocus": "Linux 网络排查必备命令行技能，重点考察 `ss` 替代 `netstat` 的性能优势以及连接队列/状态诊断。",
+      "checklist": {
+        "focus": [
+          "熟练使用 `iproute2` 套件替代过时的 `ifconfig`/`route`：`ip addr` 查网卡与 IP、`ip link` 查链路状态与丢包计数、`ip route get <dst>` 精准验证目标 IP 实际走的出口网卡与网关",
+          "熟练使用 `ss` 替代 `netstat`（基于 Netlink 直接读内核，十万连接也不卡顿）：`ss -lntup` 查监听端口与进程、`ss -s` 看全局各状态连接汇总、`ss -tan state time-wait` 按状态过滤",
+          "读懂 `ss -lnt` 的 `Recv-Q` 与 `Send-Q` 含义：对 LISTEN 状态的 socket，`Recv-Q` 是当前全连接队列积压数，`Send-Q` 是全连接队列上限（`min(backlog, somaxconn)`），可瞬间诊断建连队列溢出"
+        ],
+        "followUps": [
+          "为什么在高并发（如 5 万并发连接）的生产服务器上，执行 `netstat -ant` 会明显卡顿甚至拖慢业务，而 `ss -ant` 几乎瞬间返回？",
+          "在 `ss -lnt` 中看到某个监听端口的 `Recv-Q` 持续接近甚至超过 `Send-Q`，说明发生了什么故障？怎么定位和调优？"
+        ],
+        "pitfalls": [
+          "把 LISTEN 状态下 `ss` 的 `Recv-Q`/`Send-Q` 和 ESTABLISHED 状态下的接收/发送缓冲区字节数混为一谈",
+          "看到服务监听在 `127.0.0.1:8080` 就以为外网能连上，忽略了绑定地址与 `0.0.0.0` 的区别"
+        ]
+      }
     },
     {
-      "order": 39,
+      "order": 31,
       "id": "LINUX19",
       "slug": "linux-dns-http",
       "title": "dig 与 curl 的连通性排查",
@@ -986,10 +1254,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>域名访问失败时，如何用 dig 和 curl 区分 DNS、TCP 建连、TLS 握手与 HTTP 错误？</p><p>如何指定解析目标或请求头进行对比，而不把跳过证书校验当作修复？</p>"
+      "content": "<p>域名访问失败时，如何用 dig 和 curl 区分 DNS、TCP 建连、TLS 握手与 HTTP 错误？</p><p>如何指定解析目标或请求头进行对比，而不把跳过证书校验当作修复？</p>",
+      "checklist": {
+        "focus": [
+          "用 `dig` 分层诊断 DNS：`dig example.com` 看权威/递归应答与 TTL、`dig @8.8.8.8` 指定解析器对比本地 DNS 差异、`dig +trace` 追踪从根域到权威服务器的完整委派链路、注意区分 `NXDOMAIN`/`SERVFAIL`/`TIMEOUT`",
+          "用 `curl` 拆解端到端 HTTP 链路：`curl -v` 看建连、TLS 证书与请求/响应头、`curl --resolve host:port:ip` 绕过 DNS 直连特定后端节点验证、`curl -w` 输出 `time_namelookup`/`time_connect`/`time_appconnect`/`time_starttransfer`/`time_total` 精准分段定界耗时",
+          "结合两者快速定界：DNS 慢看 `dig` 与 `time_namelookup`，网络/LB 慢看 `time_connect`，证书/TLS 慢看 `time_appconnect`，后端处理慢看 `time_starttransfer - time_appconnect`"
+        ],
+        "followUps": [
+          "想在域名还没切 DNS 解析前，通过 HTTPS 验证新部署的源站 IP（带 SNI 校验）是否正常，为什么不能直接 `curl -H \"Host: example.com\" https://<ip>`，而必须用 `curl --resolve`？",
+          "`dig` 返回 `SERVFAIL` 和 `NXDOMAIN` 分别代表什么故障类型？排查方向有何不同？"
+        ],
+        "pitfalls": [
+          "在 HTTPS 场景下用 `-H \"Host: ...\"` 直连 IP 测试，结果 TLS 握手阶段的 SNI 依然是 IP 导致拿到错误默认证书",
+          "测 HTTPS 连通性时随手加 `-k`（忽略证书校验），掩盖了真实生产客户端会遭遇的证书链或过期问题"
+        ]
+      }
     },
     {
-      "order": 40,
+      "order": 32,
       "id": "LINUX20",
       "slug": "linux-capture",
       "title": "tcpdump 与报文分析",
@@ -1010,10 +1293,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何使用 tcpdump 按主机、端口和协议限定抓包范围，并保存用于离线分析？</p><p>如何识别重传或连接重置，同时控制抓包大小、权限和敏感数据暴露？</p>"
+      "content": "<p>如何使用 tcpdump 按主机、端口和协议限定抓包范围，并保存用于离线分析？</p><p>如何识别重传或连接重置，同时控制抓包大小、权限和敏感数据暴露？</p>",
+      "interviewFocus": "网络疑难杂症终极排障武器，考察精准 BPF 过滤、生产抓包安全规范以及从报文特征定位根因的能力。",
+      "checklist": {
+        "focus": [
+          "掌握生产安全抓包命令组合：`tcpdump -i any -nn -s 0 -c 5000 -w /tmp/cap.pcap \"host <ip> and port <port>\"`，务必加 `-nn` 禁止反解 DNS/端口名、加 `-c` 或 `-C`/`-W` 轮转防打爆磁盘、避免直接刷屏拖慢高吞吐网卡",
+          "能用 BPF 过滤器精准抓异常特征：按协议、IP/网段、端口以及 TCP 标志位过滤（如 `tcp[tcpflags] & (tcp-rst|tcp-syn) != 0` 专抓建连与重置包）",
+          "结合报文序列定位经典故障：只见 SYN 不见 SYN-ACK（防火墙丢包/路由黑洞/半连接队列满）、收到 RST（端口未监听/进程崩溃/中间设备超时踢连）、大量重复 ACK 与重传（链路丢包/拥塞）、Zero Window（接收端应用消费慢）"
+        ],
+        "followUps": [
+          "在排查“偶发连接重置（Connection reset by peer）”时，怎么通过 `tcpdump` 抓到的 RST 包的 TTL、Window 大小或时间戳判断这个 RST 是对端应用发的，还是中间防火墙/LB 伪造的？",
+          "为什么在高并发生产机器上直接运行不带 `-nn` 和过滤条件的 `tcpdump` 极其危险？"
+        ],
+        "pitfalls": [
+          "忘记加 `-nn`，导致 `tcpdump` 对每个包做反向 DNS 解析引发严重丢包和延迟",
+          "抓包不加 `-w` 和数量限制，海量文本刷屏占满 SSH 带宽甚至把 `/tmp` 磁盘写爆引发二次故障"
+        ]
+      }
     },
     {
-      "order": 41,
+      "order": 33,
       "id": "NET01",
       "slug": "net-layers",
       "title": "网络分层与封装",
@@ -1034,10 +1333,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>OSI 与 TCP/IP 分层模型分别是什么？</p><p>以太网、IP、TCP、UDP、HTTP 各处于什么位置，一次请求的数据在各层如何封装与解封装？</p>"
+      "content": "<p>OSI 与 TCP/IP 分层模型分别是什么？</p><p>以太网、IP、TCP、UDP、HTTP 各处于什么位置，一次请求的数据在各层如何封装与解封装？</p>",
+      "checklist": {
+        "focus": [
+          "清晰对应 TCP/IP 四层/五层模型与 OSI 七层模型：物理层/链路层（帧、MAC、ARP）、网络层（数据包、IP、路由）、传输层（段/报、TCP/UDP、端口）、应用层（HTTP/DNS/gRPC）",
+          "讲清发送端自顶向下逐层封装（加 Header/Trailer）与接收端自底向上逐层解封装的过程，以及跨网段转发时每一跳的变化规律（源/目的 IP 通常不变，源/目的 MAC 逐跳替换为下一跳路由器 MAC）",
+          "理解分层解耦的工程意义：上层协议无需关心底层是 Wi-Fi、光纤还是隧道（VXLAN），且为网络排障提供自底向上的清晰定界框架"
+        ],
+        "followUps": [
+          "数据包从客户端经过 3 台路由器到达服务器的过程中，二层 MAC 地址和三层 IP 地址分别在什么时候会改变（考虑普通路由与 NAT 两种情况）？",
+          "ARP 协议工作在哪一层？同一局域网和跨网段通信时，ARP 请求的目标 IP 分别是什么？"
+        ],
+        "pitfalls": [
+          "以为数据包跨网段传输时目标 MAC 地址填的是最终服务器的 MAC（实际填的是本地默认网关路由器的 MAC）",
+          "背完 OSI 七层名字却说不清每层对应的真实设备（交换机 vs 路由器 vs 负载均衡）与典型排障工具"
+        ]
+      }
     },
     {
-      "order": 42,
+      "order": 34,
       "id": "NET02",
       "slug": "net-address-routing",
       "title": "IP、子网与路由",
@@ -1058,10 +1372,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>IP 地址、子网掩码、默认网关和路由表分别起什么作用？</p><p>主机如何判断目标是否在同一链路，ARP 与 IPv6 邻居发现有什么区别？</p>"
+      "content": "<p>IP 地址、子网掩码、默认网关和路由表分别起什么作用？</p><p>主机如何判断目标是否在同一链路，ARP 与 IPv6 邻居发现有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "掌握 IPv4 CIDR 表示法与子网计算：通过 IP 与子网掩码按位与得到网络号，快速计算可用主机数（减网络地址与广播地址），理解私网段（10/8、172.16/12、192.168/16）与回环段（127/8）",
+          "讲清路由表匹配核心规则——最长前缀匹配（Longest Prefix Match）：主机/路由器查找路由表时优先命中掩码最长的路由条目，未命中特定网段时走默认路由 `0.0.0.0/0`",
+          "理解跨网段转发与策略路由：能看懂 `ip route` 输出的 `via`（下一跳网关）、`dev`（出口网卡）、`src`（首选源 IP）和 `metric`（优先级）"
+        ],
+        "followUps": [
+          "如果主机路由表里同时存在 `10.0.0.0/8` 和 `10.0.1.0/24` 两条路由，发往 `10.0.1.5` 的包会走哪一条？如果两条前缀长度相同又看什么？",
+          "在 VPC 或 Kubernetes 集群规划网段时，为什么经常遇到 Pod 网段或 Node 网段和公司办公网/对端 VPC 冲突？如何提前规避？"
+        ],
+        "pitfalls": [
+          "算子网可用 IP 时忘了减去网络地址和广播地址（以及公有云 VPC 子网通常还会额外保留 2-3 个系统 IP）",
+          "误以为路由表是按从上到下的顺序做“第一条匹配”，忽略了最长前缀匹配原则"
+        ]
+      }
     },
     {
-      "order": 43,
+      "order": 35,
       "id": "NET03",
       "slug": "net-tcp-udp",
       "title": "TCP 与 UDP",
@@ -1082,10 +1411,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TCP 与 UDP 在连接状态、可靠性、顺序和消息边界上有什么区别？</p><p>直播、DNS 查询和业务 RPC 应如何结合应用需求选择传输方式？</p>"
+      "content": "<p>TCP 与 UDP 在连接状态、可靠性、顺序和消息边界上有什么区别？</p><p>直播、DNS 查询和业务 RPC 应如何结合应用需求选择传输方式？</p>",
+      "checklist": {
+        "focus": [
+          "从协议特性全面对比：TCP 面向连接、字节流、可靠有序（确认重传、校验、流控与拥塞控制）、首部 20B+；UDP 无连接、保留报文边界、尽力而为交付、首部仅 8B、低延迟无队头阻塞",
+          "结合业务场景说明选型依据：HTTP/1.1-2、数据库、文件传输、金融交易选 TCP；DNS、音视频实时通话（WebRTC）、在线游戏状态同步、QUIC/HTTP3（在用户态基于 UDP 自建可靠与拥塞控制）选 UDP",
+          "厘清常见误解：UDP 并非“不可靠就不能用于核心传输”，而是把可靠性、重传与多路复用控制权上移到应用层以突破内核 TCP 队头阻塞和升级僵化"
+        ],
+        "followUps": [
+          "为什么 HTTP/3 选择放弃内核 TCP 而基于 UDP 在用户态实现 QUIC 协议？它解决了 TCP 层的哪两个核心痛点？",
+          "UDP 单个数据包最大能发多少字节？为什么线上实践通常建议把单个 UDP 载荷控制在 1200-1400 字节以内？"
+        ],
+        "pitfalls": [
+          "只会笼统说“TCP 可靠但慢、UDP 不可靠但快”，说不清字节流 vs 报文边界和队头阻塞的本质差异",
+          "误以为发大块 UDP 数据包丢了一个 IP 分片只重传那个分片（实际任一 IP 分片丢失整个 UDP 报文都会被丢弃）"
+        ]
+      }
     },
     {
-      "order": 44,
+      "order": 36,
       "id": "NET04",
       "slug": "net-dns",
       "title": "DNS 解析过程",
@@ -1106,10 +1450,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>浏览器访问一个域名时，可能经过哪些 DNS 缓存与查询步骤？</p><p>递归查询、迭代查询、A、AAAA、CNAME 与 TTL 分别是什么？</p>"
+      "content": "<p>浏览器访问一个域名时，可能经过哪些 DNS 缓存与查询步骤？</p><p>递归查询、迭代查询、A、AAAA、CNAME 与 TTL 分别是什么？</p>",
+      "interviewFocus": "网络请求的第一步，常与递归/迭代解析、多级缓存、GSLB 调度及故障排查串联考察。",
+      "checklist": {
+        "focus": [
+          "完整走通解析路径：浏览器缓存 -> OS 缓存（`/etc/hosts` & systemd-resolved/nscd）-> 本地递归解析器（Local DNS / ISP DNS）-> 迭代查询根域名服务器（`.`）-> 顶级域服务器（`.com`）-> 权威域名服务器（Authoritative NS）",
+          "准确区分递归查询（客户端委托 Local DNS 拿最终结果）与迭代查询（Local DNS 逐级跟随 NS 指引自己去查），以及 A/AAAA、CNAME、NS、MX、TXT 等常见记录类型",
+          "理解传输协议与扩展机制：常规查询走 UDP 53 端口，应答超限（TC 截断标志）或区域传送（AXFR）回退 TCP 53；现代隐私防护支持 DoH/DoT，公网流量调度依赖 EDNS Client Subnet（ECS）实现就近接入"
+        ],
+        "followUps": [
+          "为什么 CNAME 记录不能配置在根域名（Zone Apex，如 `example.com`）上？CDN 厂商通常用什么方案（如 ALIAS/ANAME/CNAME Flattening）解决？",
+          "用户配置了海外公共 DNS（如 8.8.8.8）访问国内网站时，为什么有时会被调度到延迟很高的跨洲节点？EDNS Client Subnet 如何改善？"
+        ],
+        "pitfalls": [
+          "混淆递归查询和迭代查询的方向，误以为客户端浏览器会直接去连根域名服务器",
+          "以为修改了权威 DNS 的解析记录并把 TTL 设为 60 秒后，60 秒内全网所有用户就一定会切到新 IP（忽略旧 TTL 尚未过期及运营商 Local DNS 强制拉长缓存）"
+        ]
+      }
     },
     {
-      "order": 45,
+      "order": 37,
       "id": "NET05",
       "slug": "net-http-methods",
       "title": "HTTP 方法与幂等性",
@@ -1130,10 +1490,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>GET、POST、PUT、PATCH 和 DELETE 的语义有什么区别？</p><p>安全方法与幂等方法分别指什么，接口方法本身能否保证业务操作幂等？</p>"
+      "content": "<p>GET、POST、PUT、PATCH 和 DELETE 的语义有什么区别？</p><p>安全方法与幂等方法分别指什么，接口方法本身能否保证业务操作幂等？</p>",
+      "checklist": {
+        "focus": [
+          "精准区分安全性（Safe，不改变服务器资源状态：GET/HEAD/OPTIONS）与幂等性（Idempotent，执行 1 次和执行 N 次对资源最终状态的影响相同：GET/PUT/DELETE，而非 POST/PATCH）",
+          "结合分布式重试讲清幂等性的工程价值：网络超时后客户端不知道请求是否已被服务端执行，只有幂等接口才可安全自动重试；非幂等接口（如创建订单、扣款）必须在业务层引入幂等键（Idempotency-Key）+ 唯一索引/状态机防重",
+          "掌握常见语义边界：PUT 用于完整替换指定 URI 资源（幂等），POST 用于提交创建新资源或触发非幂等动作，PATCH 用于局部更新（视操作语义而定，如增量 `+1` 不幂等）"
+        ],
+        "followUps": [
+          "如果一个 `DELETE /orders/123` 请求第一次返回 200，第二次重试返回 404，它还算符合 HTTP 幂等性定义吗？为什么？",
+          "生产环境下如何设计一个支持高并发的支付/下单接口幂等机制（考虑并发重复提交与部分失败重试）？"
+        ],
+        "pitfalls": [
+          "把“幂等性”误解为“多次调用每次返回的 HTTP 状态码和响应体都必须一模一样”（幂等关注的是服务端资源状态一致）",
+          "在 GET 请求里暗藏修改状态或扣减配额的副作用，被浏览器预加载、爬虫或网关重试触发严重线上事故"
+        ]
+      }
     },
     {
-      "order": 46,
+      "order": 38,
       "id": "NET06",
       "slug": "net-http-status",
       "title": "HTTP 状态码与重定向",
@@ -1154,10 +1529,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>常见的 2xx、3xx、4xx 和 5xx 状态码分别表示什么？</p><p>301、302、307、308 在重定向语义上有什么区别，502、503、504 又该如何区分？</p>"
+      "content": "<p>常见的 2xx、3xx、4xx 和 5xx 状态码分别表示什么？</p><p>301、302、307、308 在重定向语义上有什么区别，502、503、504 又该如何区分？</p>",
+      "checklist": {
+        "focus": [
+          "熟练区分五大类状态码及高频生产排障含义：2xx（200/201/204/206）、3xx（重定向与 304 协商缓存）、4xx（客户端错误：400/401 未认证 vs 403 无权限/404/409/429 限流）、5xx（服务端错误：500/502 网关收到上游无效响应/503 服务不可用/504 网关等待上游超时）",
+          "精准区分四类重定向语义：301（永久，浏览器可能把 POST 改 GET 且强缓存）vs 308（永久，严格保留原方法与请求体）；302（临时，历史兼容可能把 POST 改 GET）vs 307（临时，严格保留原方法与请求体）",
+          "结合网关排障区分 502 与 504：502 多为后端进程崩溃/拒绝连接/提前关闭连接/返回非法报文；504 多为后端处理慢超过代理 `proxy_read_timeout`"
+        ],
+        "followUps": [
+          "线上接口返回 401 和 403 在安全语义和客户端处理动作上有什么根本区别？",
+          "如果不小心给临时活动页配了 `301 Moved Permanently` 重定向，活动结束后改回原配置为什么老用户浏览器依然跳走？"
+        ],
+        "pitfalls": [
+          "把 502 Bad Gateway 和 504 Gateway Timeout 混为一谈，导致排查方向在“上游挂了/断连”和“上游处理太慢”之间跑偏",
+          "在 API 接口重定向 POST 请求时误用 301/302，导致客户端把 POST 改成 GET 且丢弃请求体"
+        ]
+      }
     },
     {
-      "order": 47,
+      "order": 39,
       "id": "NET07",
       "slug": "net-http-cache",
       "title": "HTTP 缓存与条件请求",
@@ -1178,10 +1568,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>强缓存与条件请求分别如何工作？</p><p>Cache-Control、Expires、ETag、Last-Modified 和 304 如何配合，no-cache 与 no-store 有什么区别？</p>"
+      "content": "<p>强缓存与条件请求分别如何工作？</p><p>Cache-Control、Expires、ETag、Last-Modified 和 304 如何配合，no-cache 与 no-store 有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "区分强缓存与协商缓存的完整流程：强缓存（`Cache-Control: max-age=...` 优先于 `Expires`）未过期时直接本地命中不发请求；过期后进入协商缓存，携带 `If-None-Match`（对应 `ETag`）或 `If-Modified-Since`（对应 `Last-Modified`），未变更返回 `304 Not Modified` 省带宽，变更返回 200 新资源",
+          "理解关键 `Cache-Control` 指令的准确语义：`no-cache` 不是不缓存，而是每次使用前必须向源站协商校验；`no-store` 才是彻底禁止任何缓存；`public`/`private` 控制 CDN 等共享代理是否可缓存；`immutable` 告知带内容哈希的资源永不变化",
+          "掌握前后端发布缓存最佳实践：HTML 入口用 `no-cache` 保证及时获取最新版本，JS/CSS/图片采用文件名带内容哈希（Content Hash）+ `max-age=31536000, immutable` 实现极致命中与无痛更新"
+        ],
+        "followUps": [
+          "既然已经有了 `Last-Modified`，为什么 HTTP 还要引入 `ETag`？两者同时存在时服务端优先校验哪一个？",
+          "多台源站服务器部署同一份静态文件时，如果默认用文件系统 inode 生成 ETag，会导致 CDN/浏览器协商缓存出现什么问题？"
+        ],
+        "pitfalls": [
+          "把 `Cache-Control: no-cache` 误解为“禁止浏览器缓存文件”（真正禁止落盘缓存的是 `no-store`）",
+          "给静态资源文件名不加内容哈希就设置超长 `max-age`，导致发版后用户长期卡在旧版前端代码无法生效"
+        ]
+      }
     },
     {
-      "order": 48,
+      "order": 40,
       "id": "NET08",
       "slug": "net-https",
       "title": "HTTPS、证书与 TLS",
@@ -1202,10 +1607,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>HTTPS 在 HTTP 之外提供哪些安全能力？</p><p>浏览器如何验证证书与主机名，公钥密码、对称加密和密钥协商分别承担什么角色？</p>"
+      "content": "<p>HTTPS 在 HTTP 之外提供哪些安全能力？</p><p>浏览器如何验证证书与主机名，公钥密码、对称加密和密钥协商分别承担什么角色？</p>",
+      "interviewFocus": "网络安全与全栈必考题，重点考察非对称+对称混合加密协作、CA 信任链防中间人攻击以及 SNI 机制。",
+      "checklist": {
+        "focus": [
+          "讲清 HTTPS 安全三要素的密码学分工：非对称加密/ECDHE 负责身份认证与密钥协商（解决对称密钥分发问题并实现前向保密 PFS）；对称加密（如 AES-GCM/ChaCha20）负责高效加密业务数据；MAC/AEAD 保证数据完整性防篡改",
+          "阐明证书与 CA 信任链防中间人（MITM）原理：客户端校验证书域名匹配（SAN）、有效期、吊销状态（CRL/OCSP），并逐级用上级 CA 公钥验证证书签名，直到操作系统/浏览器预置的受信任根 CA",
+          "掌握工程运维关键点：SNI（Server Name Indication）允许同一 IP 托管多个 HTTPS 域名证书；证书部署必须下发完整中间证书链，并建立到期监控与自动续期（ACME）机制"
+        ],
+        "followUps": [
+          "什么是前向保密（Perfect Forward Secrecy, PFS）？为什么现代 TLS 淘汰了静态 RSA 密钥交换而强制推荐 ECDHE？",
+          "为什么说 HTTPS 加密了 HTTP 报文体和 URL 路径，但在传统 TLS 握手阶段中间网络设备依然能看到你访问了哪个域名？ECH（Encrypted Client Hello）如何解决？"
+        ],
+        "pitfalls": [
+          "误以为 HTTPS 全程都在用 RSA 非对称加密传输业务数据（非对称仅用于认证/密钥交换，性能远不足以加密正文）",
+          "只说“客户端验证证书合法性”，说不清是用 CA 公钥验签证书摘要、以及根证书预置在操作系统信任库形成信任锚"
+        ]
+      }
     },
     {
-      "order": 49,
+      "order": 41,
       "id": "NET09",
       "slug": "net-handshake",
       "title": "TCP 三次握手",
@@ -1226,10 +1647,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TCP 建立连接为什么需要三次握手，而不是只交换两次报文？</p><p>初始序列号、确认号与旧连接报文有什么关系，服务端半连接状态可能带来哪些风险？</p>"
+      "content": "<p>TCP 建立连接为什么需要三次握手，而不是只交换两次报文？</p><p>初始序列号、确认号与旧连接报文有什么关系，服务端半连接状态可能带来哪些风险？</p>",
+      "interviewFocus": "计算机网络面试最高频考题，重点考察两次握手为什么不行、半连接/全连接队列溢出及 SYN Flood 防护。",
+      "checklist": {
+        "focus": [
+          "讲清三次握手的核心目的：同步双方初始序列号（ISN）并双向确认双方的发送与接收能力正常；解释为何不能两次握手（防止历史失效的延迟 SYN 报文到达服务端，白白建立半开连接浪费资源）",
+          "掌握内核两个关键队列：收到 SYN 后放入半连接队列（SYN Queue，受 `tcp_max_syn_backlog` 限制）回复 SYN-ACK；收到第三次 ACK 后移入全连接队列（Accept Queue，受 `min(backlog, somaxconn)` 限制）等待应用 `accept()`",
+          "熟悉异常诊断与攻击防护：SYN Flood 攻击耗尽半连接队列可通过开启 `tcp_syncookies` 无状态兜底；应用 `accept()` 慢导致全连接队列满会丢弃 ACK 或发 RST，可通过 `netstat -s`/`nstat` 查 `ListenOverflows`/`ListenDrops`"
+        ],
+        "followUps": [
+          "如果第三次握手的 ACK 报文在网络中丢失了，客户端和服务端各自处于什么状态？后续会怎么恢复？",
+          "开启 `tcp_syncookies` 防御 SYN Flood 时，会牺牲哪些 TCP 扩展选项（如 Window Scale/SACK，在未启用时间戳时）？"
+        ],
+        "pitfalls": [
+          "只背“客户端发 SYN、服务端发 SYN-ACK、客户端发 ACK”，却答不出为什么必须是三次而不是两次或四次",
+          "混淆半连接队列和全连接队列，看到 `ListenOverflows` 告警却去调大 `tcp_max_syn_backlog` 毫无效果"
+        ]
+      }
     },
     {
-      "order": 50,
+      "order": 42,
       "id": "NET10",
       "slug": "net-connection-close",
       "title": "TCP 关闭与 TIME_WAIT",
@@ -1250,10 +1687,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TCP 的双向关闭过程如何进行，关闭报文是否一定表现为四个独立报文段？</p><p>TIME_WAIT 与 CLOSE_WAIT 分别出现在什么阶段，大量出现时应怎样区分原因？</p>"
+      "content": "<p>TCP 的双向关闭过程如何进行，关闭报文是否一定表现为四个独立报文段？</p><p>TIME_WAIT 与 CLOSE_WAIT 分别出现在什么阶段，大量出现时应怎样区分原因？</p>",
+      "interviewFocus": "高并发服务端排障高频题，重点考察四次挥手状态机、`TIME_WAIT` 存在的两大原因以及大量 `CLOSE_WAIT` 的根因。",
+      "checklist": {
+        "focus": [
+          "解释为何需要四次挥手：TCP 是全双工协议，主动方发 FIN 仅关闭发送方向，被动方先回 ACK（进入 `CLOSE_WAIT`），等自身剩余数据发完再发 FIN 关闭另一方向",
+          "讲透 `TIME_WAIT`（持续 `2MSL`，Linux 通常 60s）落在主动关闭方且存在的两大原因：（1）确保最后一个 ACK 丢失时能响应对端重传的 FIN；（2）让本次连接的迟到旧报文在网络中彻底消亡，防止新复用的同四元组连接收到脏数据",
+          "精准区分线上两种经典堆积故障：大量 `TIME_WAIT` 多发于高频短连接主动关闭方（易耗尽临时端口），优先改长连接池，谨慎开启 `tcp_tw_reuse`（严禁在 NAT 环境开启已被移除的 `tcp_tw_recycle`）；大量 `CLOSE_WAIT` 几乎必是被动关闭方应用代码漏调 `close()` 导致句柄泄漏"
+        ],
+        "followUps": [
+          "为什么 Linux 4.12 之后彻底移除了 `tcp_tw_recycle` 参数？它在客户端经过 NAT 网关访问时会导致什么严重故障？",
+          "服务端监控发现 `CLOSE_WAIT` 持续上涨到数万，重启应用能临时缓解但很快复发，你应该查内核参数还是查业务代码？具体查什么？"
+        ],
+        "pitfalls": [
+          "把 `TIME_WAIT` 当成服务端 Bug 盲目想方设法彻底消除，忽略了 2MSL 保护机制和优先使用连接池的正解",
+          "遇到大量 `CLOSE_WAIT` 去调内核 `tcp_fin_timeout` 或 `tcp_tw_reuse`（完全无效，根因是业务代码未关闭 socket）"
+        ]
+      }
     },
     {
-      "order": 51,
+      "order": 43,
       "id": "NET11",
       "slug": "net-tcp-reliability",
       "title": "TCP 可靠传输与消息边界",
@@ -1274,10 +1727,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TCP 如何处理丢包、重复和乱序？</p><p>为什么应用一次 write 不对应对端一次 read，设计应用层协议时如何界定消息边界？</p>"
+      "content": "<p>TCP 如何处理丢包、重复和乱序？</p><p>为什么应用一次 write 不对应对端一次 read，设计应用层协议时如何界定消息边界？</p>",
+      "checklist": {
+        "focus": [
+          "讲清 TCP 可靠传输的核心机制：基于字节序号（Seq）与累计确认（ACK）、超时重传（RTO 动态估算 SRTT/RTTVAR）、快速重传（3 次重复 ACK）与选择性确认（SACK，精准重传丢失段而非整窗回退）",
+          "解释所谓“粘包/拆包”的本质：TCP 是无边界的字节流协议，底层会受 MSS 分段、Nagle 算法、发送/接收缓冲区大小影响任意合并或拆分应用写入的数据，根本不存在“TCP 包”概念",
+          "掌握应用层消息定界三大标准方案：固定长度、特殊分隔符（如 HTTP 头 `\r\n\r\n`、Redis RESP）、长度前缀协议（Length-Prefixed，如 gRPC/Protobuf/Dubbo，最通用高效）"
+        ],
+        "followUps": [
+          "当 TCP 开启 Nagle 算法且对端开启了延迟确认（Delayed ACK）时，在“连续两次小 write 后等 read”的交互模式下为什么会触发固定的 40ms 延迟？怎么解决？",
+          "为什么 SACK（Selective Acknowledgment）在高丢包、大带宽延迟积（BDP）网络下能显著提升传输吞吐？"
+        ],
+        "pitfalls": [
+          "把 TCP 的“粘包/拆包”当成协议缺陷，试图靠调大接收缓冲区或加 `sleep` 来解决而不是在应用层定义清晰帧边界",
+          "盲目禁用 `TCP_NODELAY` 或在所有场景无脑开启，忽略了小包交互延迟与网络有效载荷比率的权衡"
+        ]
+      }
     },
     {
-      "order": 52,
+      "order": 44,
       "id": "NET12",
       "slug": "net-flow-congestion",
       "title": "流量控制与拥塞控制",
@@ -1298,10 +1766,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TCP 的接收窗口与拥塞窗口分别限制什么？</p><p>慢启动、拥塞避免与重传如何影响吞吐，高带宽高延迟链路上还需要考虑哪些因素？</p>"
+      "content": "<p>TCP 的接收窗口与拥塞窗口分别限制什么？</p><p>慢启动、拥塞避免与重传如何影响吞吐，高带宽高延迟链路上还需要考虑哪些因素？</p>",
+      "interviewFocus": "TCP 性能调优与弱网优化的核心原理题，考察接收窗口与拥塞窗口的协同机制及 CUBIC/BBR 演进。",
+      "checklist": {
+        "focus": [
+          "精准区分流量控制与拥塞控制：流量控制是端到端防止发送方压垮接收方应用，由接收方通过 TCP 首部通告接收窗口 `rwnd` 实现；拥塞控制是防止发送方压垮中间网络链路，由发送方维护拥塞窗口 `cwnd`；实际发送窗口取 `min(cwnd, rwnd)`",
+          "走通经典拥塞控制四阶段：慢启动（指数增长至 `ssthresh`）-> 拥塞避免（每 RTT 线性 +1 MSS）-> 快速重传（3 次重复 ACK 触发）-> 快速恢复（窗口减半而非直接跌回 1，超时才重置 `cwnd=1`）",
+          "理解现代算法演进（CUBIC vs BBR）：传统基于丢包的算法（Reno/CUBIC）在浅丢包高 BDP 跨国链路下误降速且易引发缓冲区膨胀（Bufferbloat）；BBR 通过实时估算瓶颈带宽（BtlBw）和最小往返延迟（RTprop）控制发送节奏，在弱网/长肥管道下吞吐大幅提升"
+        ],
+        "followUps": [
+          "如果接收方应用消费不过来通告了 `rwnd = 0`（零窗口），后续接收方缓冲区腾出空间但窗口更新包丢了，双方会永久死锁吗？TCP 怎么破局（坚持定时器/Zero Window Probe）？",
+          "为什么跨洲际专线（RTT 180ms、1% 随机丢包）上，把 Linux 拥塞控制算法从默认的 CUBIC 换成 BBR 后，下载速度能提升数倍？"
+        ],
+        "pitfalls": [
+          "混淆流量控制（保护接收端缓冲区）和拥塞控制（保护中间网络路由链路）的目标与控制主体",
+          "误以为发生任何丢包都会让 `cwnd` 直接退回 1（仅 RTO 超时重传才退回 1，快速重传触发快速恢复通常只减半）"
+        ]
+      }
     },
     {
-      "order": 53,
+      "order": 45,
       "id": "NET13",
       "slug": "net-http-versions",
       "title": "HTTP/1.1、HTTP/2 与 HTTP/3",
@@ -1330,10 +1814,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>HTTP/1.1 长连接、HTTP/2 多路复用与 HTTP/3 分别解决什么问题？</p><p>应用层与传输层的队头阻塞有什么区别，为什么多路复用不意味着所有阻塞都消失？</p>"
+      "content": "<p>HTTP/1.1 长连接、HTTP/2 多路复用与 HTTP/3 分别解决什么问题？</p><p>应用层与传输层的队头阻塞有什么区别，为什么多路复用不意味着所有阻塞都消失？</p>",
+      "interviewFocus": "现代 Web 与网关架构高频演进题，重点考察各代协议解决的队头阻塞层级及连接迁移能力。",
+      "checklist": {
+        "focus": [
+          "梳理三代核心痛点与突破：HTTP/1.1 引入持久连接（Keep-Alive）与管线化，但存在应用层队头阻塞（HOL）和冗长明文头，被迫依赖多连接/域名分片；HTTP/2 引入二进制分帧、单连接多路复用、HPACK 头部压缩与流优先级，消除了应用层队头阻塞",
+          "讲透 HTTP/2 的遗留瓶颈与 HTTP/3（QUIC）的破局：HTTP/2 跑在单条 TCP 上，任意一个 TCP 包丢失都会阻塞同连接所有 Stream（传输层队头阻塞）；HTTP/3 基于 UDP 实现 QUIC，各 Stream 独立重传彻底消除传输层队头阻塞，且集成 TLS 1.3 实现 1-RTT/0-RTT 建连",
+          "说明 QUIC 的移动端杀手锏——连接迁移：通过 Connection ID 而非四元组标识连接，手机从 Wi-Fi 切换到 5G 导致 IP 变化时无需重新握手断连"
+        ],
+        "followUps": [
+          "为什么在丢包率达到 2%-5% 的弱网环境下，HTTP/2 单连接的表现有时甚至不如开启 6 条并发连接的 HTTP/1.1？",
+          "HTTP/3 虽然优势明显，但在企业内网或部分运营商网络部署时，经常遇到哪些现实阻碍（UDP 限速/阻断、CPU 加密开销、负载均衡四层转发适配）？"
+        ],
+        "pitfalls": [
+          "以为 HTTP/2 已经彻底解决了所有队头阻塞问题，忽略了底层单条 TCP 丢包引发的传输层队头阻塞",
+          "在 HTTP/2 时代依然沿用 HTTP/1.1 的“域名分片（Domain Sharding）”优化，反而破坏了单连接多路复用与 HPACK 压缩效率"
+        ]
+      }
     },
     {
-      "order": 54,
+      "order": 46,
       "id": "NET14",
       "slug": "net-tls-handshake",
       "title": "TLS 1.3 握手与会话恢复",
@@ -1354,10 +1854,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TLS 1.3 如何协商密钥并验证服务端身份，会话恢复能减少什么开销？</p><p>0-RTT 数据有哪些重放风险，哪些业务请求不适合直接使用？</p>"
+      "content": "<p>TLS 1.3 如何协商密钥并验证服务端身份，会话恢复能减少什么开销？</p><p>0-RTT 数据有哪些重放风险，哪些业务请求不适合直接使用？</p>",
+      "checklist": {
+        "focus": [
+          "对比 TLS 1.2（2-RTT）与 TLS 1.3（1-RTT）握手加速原理：TLS 1.3 砍掉不安全静态 RSA 套件、只保留 ECDHE 密钥交换，客户端在首条 ClientHello 里直接猜测并携带 KeyShare 公钥参数，服务端一次往返即可返回 ServerHello + 证书 + Finished 并开始发加密应用数据",
+          "掌握会话恢复（Session Resumption）机制：TLS 1.3 用基于 PSK（Pre-Shared Key）的 Session Ticket 替代旧 Session ID，支持 0-RTT Early Data 在首包直接携带业务请求",
+          "认清 0-RTT 的安全权衡：0-RTT 数据不具备前向保密且容易遭受重放攻击（Replay Attack），因此工程上严格限制仅允许幂等安全请求（如 GET）使用 0-RTT，并配合服务端防重放窗口"
+        ],
+        "followUps": [
+          "如果客户端在 TLS 1.3 0-RTT Early Data 中直接发了一笔“转账/下单”的 POST 请求，攻击者截获后重放会发生什么？网关层怎么防护？",
+          "服务端多实例集群部署 HTTPS 时，为什么每个节点各自随机生成 Session Ticket 加密密钥（STEKS）会导致会话恢复频繁失效？"
+        ],
+        "pitfalls": [
+          "无脑开启 TLS 1.3 0-RTT 而不限制非幂等写请求，给业务引入重放攻击漏洞",
+          "只记得 TLS 1.3 是 1-RTT，却忘了前面还有 TCP 三次握手的 1-RTT（完整新建 HTTPS 连接共 2-RTT，除非用 QUIC）"
+        ]
+      }
     },
     {
-      "order": 55,
+      "order": 47,
       "id": "NET15",
       "slug": "net-browser-request",
       "title": "从输入 URL 到页面返回",
@@ -1378,10 +1893,26 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在浏览器输入 HTTPS URL 后，从解析域名到收到响应通常经历哪些阶段？</p><p>缓存、代理和连接复用会让哪些阶段被跳过，如何定位各阶段耗时？</p>"
+      "content": "<p>在浏览器输入 HTTPS URL 后，从解析域名到收到响应通常经历哪些阶段？</p><p>缓存、代理和连接复用会让哪些阶段被跳过，如何定位各阶段耗时？</p>",
+      "interviewFocus": "全栈与后端面试最经典的综合全景题，用来快速评估候选人知识面的广度与任一环节的下钻深度。",
+      "checklist": {
+        "focus": [
+          "按时间轴完整串联网络链路：URL 解析与 HSTS/强缓存检查 -> 多级 DNS 解析（含 CDN/GSLB 就近调度）-> TCP 三次握手（+ TLS 1.3 握手）-> 反向代理/LB 转发与后端业务处理（网关鉴权、服务调用、DB/缓存）-> HTTP 响应流式返回与连接复用",
+          "衔接浏览器关键渲染路径（CRP）：解析 HTML 构建 DOM 树、解析 CSS 构建 CSSOM 树 -> 合并生成 Render Tree -> Layout 布局 -> Paint 绘制 -> Composite 合成（注意 `<script>` 阻塞解析及 `defer`/`async` 优化）",
+          "能结合关键性能指标提出优化抓手：减少 DNS/建连（Preconnect/HTTP3/CDN）、加速首字节 TTFB（边缘缓存/服务端并行查询）、加速首屏渲染（关键 CSS 内联、资源压缩与懒加载）"
+        ],
+        "followUps": [
+          "如果用户反馈某个页面打开白屏长达 5 秒，你怎么用 Chrome DevTools Network 面板或 `curl -w` 快速把这 5 秒拆解到 DNS、建连、TTFB 还是前端渲染？",
+          "在请求到达业务数据中心入口后，经过 L4（LVS/DPVS）和 L7（Nginx/Envoy）负载均衡时，源 IP 透传和长连接复用分别是怎么处理的？"
+        ],
+        "pitfalls": [
+          "把整条链路背成流水账，却答不出 HTTPS 下 TCP 握手和 TLS 握手的先后顺序或 CDN 介入的准确时机",
+          "忽略浏览器强缓存和 HSTS 预加载列表，误以为每次输入 URL 都一定会发 DNS 和网络请求"
+        ]
+      }
     },
     {
-      "order": 56,
+      "order": 48,
       "id": "NET16",
       "slug": "net-timeouts",
       "title": "超时、重置与重试",
@@ -1402,10 +1933,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>连接超时、读取超时、connection refused 和 connection reset 各可能发生在哪个阶段？</p><p>请求超时后为什么不能直接断定服务端未执行，重试时如何避免重复副作用？</p>"
+      "content": "<p>连接超时、读取超时、connection refused 和 connection reset 各可能发生在哪个阶段？</p><p>请求超时后为什么不能直接断定服务端未执行，重试时如何避免重复副作用？</p>",
+      "checklist": {
+        "focus": [
+          "分层拆解并合理设置多级超时：连接超时（Connect Timeout，通常短，如 500ms-2s）、读写超时（Read/Write Timeout，按上游 P99 设定）、全链路截止时间（Deadline 透传，避免上游已超时下游还在空跑）",
+          "精准区分超时与重置（RST）的根因差异：超时多为丢包、路由黑洞、队列满或对端处理卡死；RST 多为端口未监听、对端进程崩溃、连接池里的半开死连接被服务端 idle timeout 静默关闭后复用",
+          "设计安全重试策略防止雪崩：仅对幂等操作或明确未达服务端的连接错误重试，必须配置最大重试次数、指数退避 + 随机抖动（Exponential Backoff + Jitter）与重试预算（Retry Budget/熔断）"
+        ],
+        "followUps": [
+          "长连接池里的空闲连接如果被中间 NAT 或服务端悄悄关闭了，客户端下次复用这个连接发请求时通常会报什么错？怎么在连接池层规避？",
+          "为什么下游服务开始变慢时，上游无限制的自动重试不仅救不了业务，反而会把下游彻底打死（重试风暴）？"
+        ],
+        "pitfalls": [
+          "不设超时（或用无限超时）导致慢下游拖垮所有工作线程，引发全链路线程池耗尽雪崩",
+          "对已经发出去但读超时的非幂等写接口（如扣款）直接自动重试，造成重复扣费或重复下单"
+        ]
+      }
     },
     {
-      "order": 57,
+      "order": 49,
       "id": "NET17",
       "slug": "net-nat-proxy",
       "title": "NAT、代理与负载均衡",
@@ -1426,10 +1972,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>NAT、正向代理、反向代理及四层与七层负载均衡有什么区别？</p><p>经过多层代理后，如何传递并可信地识别客户端地址，连接复用会改变什么？</p>"
+      "content": "<p>NAT、正向代理、反向代理及四层与七层负载均衡有什么区别？</p><p>经过多层代理后，如何传递并可信地识别客户端地址，连接复用会改变什么？</p>",
+      "checklist": {
+        "focus": [
+          "清晰区分四类网络中间层：SNAT/DNAT（改写三/四层 IP 与端口，解决公网 IP 短缺与内网隐藏，维护 conntrack 状态表）、正向代理（代表客户端，做翻墙/出口审计/缓存）、反向代理（代表服务端，做 TLS 卸载/路由/限流）、负载均衡（L4 vs L7）",
+          "精准对比四层（L4，如 LVS/NLB）与七层（L7，如 Nginx/Envoy/ALB）负载均衡：L4 基于 IP+端口转发（DR/NAT/FullNAT 模式），吞吐极高、不解析应用内容；L7 终止 TCP/TLS 连接，支持按 URL/Header/Cookie 路由、健康探测与灰度切流，但消耗更多 CPU/内存",
+          "掌握生产必备细节：客户端真实 IP 透传（L4 用 Proxy Protocol 或 TOA，L7 用 `X-Forwarded-For` 且需在边缘覆盖防伪造）、以及健康检查与长连接摘流"
+        ],
+        "followUps": [
+          "在大流量网关场景下，为什么 LVS 的 DR（Direct Routing）模式吞吐量远高于 NAT 模式？它对后端 RS 节点有什么特殊网络要求？",
+          "如果攻击者在请求头里自己伪造了一个 `X-Forwarded-For: 1.2.3.4`，后端服务直接取第一个 IP 做限流或白名单会出什么安全事故？"
+        ],
+        "pitfalls": [
+          "把 L4 和 L7 混为一谈，以为 LVS 也能按 HTTP URL 路径或 Cookie 做灰度分流",
+          "高并发 SNAT 出口未关注单 IP 65535 端口上限和 `conntrack` 表容量，高峰期出现大量建连失败"
+        ]
+      }
     },
     {
-      "order": 58,
+      "order": 50,
       "id": "NET18",
       "slug": "net-mtu",
       "title": "MTU、MSS 与路径发现",
@@ -1450,10 +2011,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>MTU 与 TCP MSS 有什么区别，IPv4 路径 MTU 发现如何工作？</p><p>为什么可能出现小请求成功、大响应卡住的现象，ICMP 被过滤会有什么影响？</p>"
+      "content": "<p>MTU 与 TCP MSS 有什么区别，IPv4 路径 MTU 发现如何工作？</p><p>为什么可能出现小请求成功、大响应卡住的现象，ICMP 被过滤会有什么影响？</p>",
+      "checklist": {
+        "focus": [
+          "厘清 MTU 与 MSS 的精确定义与关系：MTU 是链路层单帧最大传输单元（标准以太网 1500B）；MSS 是 TCP 单段最大应用载荷，在三次握手 SYN 中通告，通常 `MSS = MTU - 20(IP头) - 20(TCP头) = 1460B`（启用 TCP 时间戳选项再减 12B）",
+          "理解路径 MTU 发现（PMTUD）与黑洞故障：IPv4 设 DF（Don't Fragment）位发包，沿途遇到更小 MTU 链路（如 PPPoE、VPN、VXLAN/GRE 隧道封装额外消耗 50B 头部）时路由器回 `ICMP Fragmentation Needed`；若中间防火墙一刀切禁掉了 ICMP，就会触发 PMTUD 黑洞",
+          "识别典型线上症状与解法：小包（`ping`/SSH 建连/小接口）全通，但大包（TLS 证书交换、大 JSON 响应、文件上传）卡死超时；解法为放行关键 ICMP 类型、在边界路由器/隧道口开启 TCP MSS Clamping 或调小隧道接口 MTU"
+        ],
+        "followUps": [
+          "在 Kubernetes 使用 VXLAN 或 IP-in-IP（Calico）overlay 网络时，为什么容器网卡的 MTU 通常被设为 1450 或 1480 而不是 1500？设成 1500 会引发什么现象？",
+          "线上怀疑遭遇了 MTU 黑洞，怎么用 `ping` 命令（带禁止分片标志和指定包长）快速测出路径上的真实有效 MTU？"
+        ],
+        "pitfalls": [
+          "出于“安全考虑”在防火墙上屏蔽所有 ICMP 报文，亲手制造 PMTUD 黑洞导致 TLS 握手和大响应莫名超时",
+          "看到 `ping` 和 `telnet` 端口都通，就武断排除底层网络传输问题，忽略了小包通而大包被静默丢弃的 MTU 问题"
+        ]
+      }
     },
     {
-      "order": 59,
+      "order": 51,
       "id": "NET19",
       "slug": "net-dns-debug",
       "title": "DNS 缓存与解析故障",
@@ -1474,10 +2050,25 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>同一域名在不同机器或网络中解析结果不同，可能有哪些原因？</p><p>如何区分权威记录、递归缓存、负缓存与客户端缓存，并分析 NXDOMAIN 或 SERVFAIL？</p>"
+      "content": "<p>同一域名在不同机器或网络中解析结果不同，可能有哪些原因？</p><p>如何区分权威记录、递归缓存、负缓存与客户端缓存，并分析 NXDOMAIN 或 SERVFAIL？</p>",
+      "checklist": {
+        "focus": [
+          "梳理全链路多级 DNS 缓存：浏览器/应用运行时（JVM `networkaddress.cache.ttl`、Nginx 静态 `proxy_pass` 仅启动解析一次）-> OS 本地缓存 -> 递归 Local DNS -> 权威 DNS；还需注意负缓存（Negative Caching，由 SOA 记录最小 TTL 决定，缓存 `NXDOMAIN` 结果）",
+          "分析常见生产 DNS 解析故障：上游变更 IP 后因 Nginx/JVM 永久缓存仍打向已下线节点、Local DNS 违规拉长 TTL 导致切流缓慢、K8s `ndots:5` 搜索域放大与 conntrack UDP 竞态丢包、DNS 劫持与污染",
+          "给出工程化治理方案：Nginx 动态上游使用变量 + `resolver` 指令或主动服务发现；合理设置 JVM/Go DNS 缓存策略；切流前提前调低 TTL（如 60s）预热；部署本地缓存（NodeLocal DNSCache）降低解析抖动"
+        ],
+        "followUps": [
+          "为什么在 Nginx 里写死 `proxy_pass http://api.internal.com;` 时，即使后端域名对应的云 LB IP 变了，Nginx 在不 reload 的情况下依然会一直报错连旧 IP？怎么改？",
+          "什么是 DNS 负缓存（Negative Caching）？如果一个新域名在权威记录还没生效前就被客户端提前解析过一次，为什么生效后还要等很久才能解析出来？"
+        ],
+        "pitfalls": [
+          "以为只要把域名 TTL 改成 10 秒就能瞬间完成全球流量切换，忘了旧 TTL 期间的缓存以及客户端/JVM 自身的硬缓存",
+          "为了减少解析延迟把核心业务域名 TTL 设为 0 或极小值，导致权威 DNS 承受巨量穿透 QPS 反而被自己打挂"
+        ]
+      }
     },
     {
-      "order": 60,
+      "order": 52,
       "id": "NET20",
       "slug": "net-end-to-end-debug",
       "title": "网络故障的分层定位",
@@ -1498,7 +2089,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>服务出现间歇性高延迟或请求失败时，如何逐层区分本地资源、DNS、路由、TCP、TLS、代理与应用问题？</p><p>ping 正常为什么不足以证明业务连接正常，怎样用双端证据判断问题位置？</p>"
+      "content": "<p>服务出现间歇性高延迟或请求失败时，如何逐层区分本地资源、DNS、路由、TCP、TLS、代理与应用问题？</p><p>ping 正常为什么不足以证明业务连接正常，怎样用双端证据判断问题位置？</p>",
+      "checklist": {
+        "focus": [
+          "建立严密的分层排查漏斗：先定界影响范围（单机/单 Pod/单区/全网、特定目标还是所有目标），再按 链路与路由（`ip link`/`ip route`/`ping`）-> 名称解析（`dig`）-> 传输层与防火墙（`ss`/`nc`/`iptables`/`tcpdump`）-> TLS（`openssl s_client`）-> 应用层（`curl -v -w`）逐层排除",
+          "熟练做两端对照抓包：在客户端和服务端（及关键中间网关）同时抓包比对，一眼判定包是“根本没发出去”、“发出去在中间丢了”、“服务端收到但没回/回 RST”还是“回包被客户端防火墙拦了”",
+          "重视隐蔽网络设施干扰：排查安全组出入方向、NACL 无状态规则、conntrack 表满丢包、非对称路由触发的 `rp_filter` 反向路径过滤丢弃以及 MTU 黑洞"
+        ],
+        "followUps": [
+          "在服务端用 `tcpdump` 明确抓到了客户端发来的 SYN 包，但服务端内核完全没有回复 SYN-ACK，也不见任何报错日志，可能有哪些内核级原因（如 `rp_filter`、防火墙、半连接队列满、`tcp_tw_recycle`）？",
+          "当云上两台同 VPC 跨子网的机器互相访问不通时，你的 5 分钟快速定界步骤是什么？"
+        ],
+        "pitfalls": [
+          "没有分层假设，靠直觉反复重启服务、改代码或胡乱调整内核 sysctl 参数碰运气",
+          "只在客户端单边看报错（如 `Connection timed out`）就下结论说“服务端挂了”，不做路由与双向抓包验证"
+        ]
+      }
     }
   ]
 }

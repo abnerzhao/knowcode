@@ -35,7 +35,7 @@ export async function checkBookshelf(browser) {
     await expectBank('hot100');
     assert.equal(await page.locator('.workbook').count(), BANKS.length);
     assert.equal(await page.locator('.workbook[tabindex="0"]').count(), 1);
-    assert.equal(await page.locator('.shelf-caption, .shelf-footer, #shelf-picker').count(), 0);
+    assert.equal(await page.locator('.shelf-bar, .shelf-caption, .shelf-footer, #shelf-picker').count(), 0);
     assert.equal(await page.locator(':root').evaluate(el => getComputedStyle(el).colorScheme), 'light');
     await page.locator('#site-theme-toggle').click();
     assert.equal(await page.locator(':root').evaluate(el => getComputedStyle(el).colorScheme), 'dark');

@@ -1,0 +1,2319 @@
+{
+  "version": 1,
+  "name": "前端工程与框架",
+  "kind": "discussion",
+  "source": "https://developer.mozilla.org/en-US/docs/Web",
+  "fetchedAt": "2026-12-17T00:00:00.000Z",
+  "groups": [
+    {
+      "name": "浏览器原理与渲染",
+      "count": 7
+    },
+    {
+      "name": "JavaScript 核心机制",
+      "count": 7
+    },
+    {
+      "name": "TypeScript 类型系统",
+      "count": 6
+    },
+    {
+      "name": "React 核心原理",
+      "count": 7
+    },
+    {
+      "name": "Vue 与现代响应式",
+      "count": 5
+    },
+    {
+      "name": "Web 性能优化",
+      "count": 6
+    },
+    {
+      "name": "前端安全与工程化",
+      "count": 6
+    },
+    {
+      "name": "前端高频场景设计",
+      "count": 6
+    }
+  ],
+  "questions": [
+    {
+      "order": 1,
+      "id": "FE01",
+      "slug": "fe-critical-rendering-path",
+      "title": "关键渲染路径与 DOM/CSSOM 构建",
+      "englishTitle": "Critical Rendering Path",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "easy",
+      "tags": [
+        "关键渲染路径",
+        "DOM",
+        "CSSOM",
+        "首屏渲染"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path",
+      "references": [
+        {
+          "title": "MDN · Critical Rendering Path",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path"
+        },
+        {
+          "title": "web.dev · Render-blocking CSS",
+          "url": "https://web.dev/articles/critical-rendering-path/render-blocking-css"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>浏览器从收到 HTML 字节流到完成首帧像素绘制，DOM、CSSOM 与 Render Tree 分别是如何构建并合并的？</p><p>为什么说 CSS 会阻塞渲染但通常不阻塞 HTML 解析，却在遇到同步脚本时形成解析阻塞链？</p><p>工程中如何通过媒体查询属性、内联关键样式与资源拆分缩短关键渲染路径？</p>",
+      "checklist": {
+        "focus": [
+          "完整描述字节解码、词法标记化、DOM/CSSOM 树构建、Render Tree 过滤不可见节点（如 display: none 与 head）、Layout 与 Paint 流程",
+          "区分渲染阻塞（Render Blocking）与解析阻塞（Parser Blocking），说明外部 CSS 阻塞后续同步 script 执行的原因",
+          "结合 media 属性（如 media=\"print\"）、内联 Critical CSS 与预加载扫描器（Preload Scanner）解释优化手段"
+        ],
+        "followUps": [
+          "visibility: hidden 与 opacity: 0 的元素是否会进入 Render Tree，它们对布局和绘制阶段分别有何影响？",
+          "如果页面头部有多个样式表和同步脚本，浏览器的预加载扫描器能提前做哪些工作，又不能绕过哪些阻塞？"
+        ],
+        "pitfalls": [
+          "混淆 DOMContentLoaded 与 load 事件触发时机，误认为图片加载完成才触发 DOMContentLoaded",
+          "笼统说 CSS 阻塞 DOM 解析，未区分“阻塞渲染树合成”与“因后续同步 JS 读取样式而间接阻塞解析”"
+        ]
+      },
+      "interviewFocus": "首屏白屏排查和 FCP/LCP 优化的理论地基，面试官常借此判断候选人是否真正理解浏览器渲染流水线。"
+    },
+    {
+      "order": 2,
+      "id": "FE02",
+      "slug": "fe-reflow-repaint-composite",
+      "title": "重排、重绘与 GPU 合成层",
+      "englishTitle": "Reflow, Repaint and Compositing",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "easy",
+      "tags": [
+        "重排重绘",
+        "合成层",
+        "GPU 加速",
+        "渲染管线"
+      ],
+      "source": "https://web.dev/articles/rendering-performance",
+      "references": [
+        {
+          "title": "web.dev · Rendering Performance",
+          "url": "https://web.dev/articles/rendering-performance"
+        },
+        {
+          "title": "web.dev · Stick to Compositor-Only Properties",
+          "url": "https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>重排（Layout）、重绘（Paint）与合成（Composite）在渲染管线中的触发条件和开销差异是什么？</p><p>什么是强制同步布局（Layout Thrashing），读写 DOM 几何属性交叉执行为何会击穿浏览器的批量队列优化？</p><p>使用 transform 或 will-change 提升为独立合成层时，过度分层会带来哪些显存与隐式合成问题？</p>",
+      "checklist": {
+        "focus": [
+          "准确区分触发布局（width/top/font-size）、触发重绘（color/background）与仅走合成线程（transform/opacity）的 CSS 属性",
+          "解释浏览器渲染队列的异步批量刷新机制，以及读取 offsetTop/getBoundingClientRect 等属性强制触发同步回流的机理",
+          "说明独立合成层（Compositing Layer）的创建条件、显存占用代价以及层爆炸（Layer Explosion）风险"
+        ],
+        "followUps": [
+          "当一个低 z-index 元素被提升为合成层后，为什么覆盖在它上面的普通元素也可能被迫隐式提升？",
+          "如何在不改变视觉效果的前提下，用 contain 属性或 content-visibility 限制重排的影响范围？"
+        ],
+        "pitfalls": [
+          "盲目给大量节点加上 will-change: transform 或 translateZ(0)，忽略移动端 GPU 显存飙升与字体模糊副作用",
+          "把 getComputedStyle 的所有读取都当成强制回流，未区分是否涉及布局相关属性"
+        ]
+      }
+    },
+    {
+      "order": 3,
+      "id": "FE03",
+      "slug": "fe-browser-event-loop-raf",
+      "title": "浏览器事件循环、微任务与渲染帧调度",
+      "englishTitle": "Event Loop and Frame Scheduling",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "medium",
+      "tags": [
+        "事件循环",
+        "微任务",
+        "rAF",
+        "渲染时机"
+      ],
+      "source": "https://html.spec.whatwg.org/multipage/webappapis.html#event-loops",
+      "references": [
+        {
+          "title": "WHATWG HTML · Event Loops",
+          "url": "https://html.spec.whatwg.org/multipage/webappapis.html#event-loops"
+        },
+        {
+          "title": "MDN · Microtasks Guide",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>按照 HTML 规范，浏览器事件循环在执行完一个任务（Task）后，微任务检查点与页面渲染更新（Update the rendering）分别在什么时机介入？</p><p>requestAnimationFrame、ResizeObserver、IntersectionObserver 与 requestIdleCallback 在单帧生命周期中的先后顺序是怎样的？</p><p>如果在微任务队列中持续递归产生新的微任务，会对用户交互响应和画面刷新造成什么后果？</p>",
+      "checklist": {
+        "focus": [
+          "按 WHATWG 规范说明多任务队列（Task Queues，非单一宏任务队列）的优先级选择、微任务清空（Microtask Checkpoint）与渲染机会（Rendering Opportunity）",
+          "明确 rAF 回调执行在样式计算与布局之前，requestIdleCallback 在帧剩余空闲时间执行且受 50ms 上限约束",
+          "解释微任务队列必须彻底清空才会让出主线程，无限微任务会导致 UI 彻底冻结与掉帧"
+        ],
+        "followUps": [
+          "为什么说浏览器并不保证每次 Task 执行完都会进行一次 UI 渲染？",
+          "在同一个事件回调中同时使用 setTimeout(fn, 0)、Promise.then 与 requestAnimationFrame，在 60Hz 屏幕下它们的执行顺序是否总是确定？"
+        ],
+        "pitfalls": [
+          "把事件循环简单背成“一个宏任务 -> 清空微任务 -> 立刻渲染”，忽略浏览器按 VSync 节拍合并多次任务的渲染策略",
+          "误认为 requestAnimationFrame 是微任务或宏任务队列中的普通定时器"
+        ]
+      },
+      "interviewFocus": "前端异步调度、动画卡顿与框架批量更新（如 nextTick/Scheduler）的底层共识，几乎必考。"
+    },
+    {
+      "order": 4,
+      "id": "FE04",
+      "slug": "fe-script-async-defer-module",
+      "title": "script 的 async、defer 与 ES Module 加载机制",
+      "englishTitle": "Script Loading and ES Modules",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "medium",
+      "tags": [
+        "script",
+        "async",
+        "defer",
+        "ESM"
+      ],
+      "source": "https://html.spec.whatwg.org/multipage/scripting.html#attr-script-defer",
+      "references": [
+        {
+          "title": "WHATWG HTML · The script element",
+          "url": "https://html.spec.whatwg.org/multipage/scripting.html#attr-script-defer"
+        },
+        {
+          "title": "MDN · JavaScript Modules",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>普通 script、async script、defer script 与 type=\"module\" 在下载、解析阻塞、执行顺序及 DOMContentLoaded 关系上有何本质区别？</p><p>当 type=\"module\" 同时声明 async 属性时，其依赖图解析与执行行为会发生怎样的变化？</p><p>动态通过 document.createElement 插入的外部脚本默认采用何种加载模式，如何保证多个动态脚本按序执行？</p>",
+      "checklist": {
+        "focus": [
+          "清晰对比普通/async/defer/module 在 HTML 解析并行下载、执行是否阻塞解析以及执行顺序保证上的差异",
+          "说明 type=\"module\" 默认具备 defer 语义且自带严格模式、CORS 校验与静态依赖图构建，加 async 后依赖下载完即乱序执行",
+          "指出动态创建的 script 默认 async=true，显式设置 script.async = false 可恢复按插入顺序执行"
+        ],
+        "followUps": [
+          "浏览器遇到带 importmap 的页面时，为什么 importmap 必须出现在任何 module 脚本之前？",
+          "对于大型 ESM 依赖树，为什么原生无打包加载容易产生网络瀑布流，modulepreload 如何缓解这一问题？"
+        ],
+        "pitfalls": [
+          "误以为 defer 脚本在 DOMContentLoaded 之后执行（实际是在 HTML 解析完成、DOMContentLoaded 事件派发之前按序执行）",
+          "忽略 defer 属性对内联脚本（无 src）无效，但 type=\"module\" 对内联模块同样具备延迟执行特性"
+        ]
+      }
+    },
+    {
+      "order": 5,
+      "id": "FE05",
+      "slug": "fe-http-cache-browser-storage",
+      "title": "HTTP 强缓存、协商缓存与浏览器存储策略",
+      "englishTitle": "HTTP Caching and Browser Storage",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "medium",
+      "tags": [
+        "HTTP 缓存",
+        "Cache-Control",
+        "ETag",
+        "存储"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "references": [
+        {
+          "title": "MDN · HTTP Caching",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching"
+        },
+        {
+          "title": "MDN · Storage Quotas and Eviction",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>强缓存（Cache-Control）与协商缓存（ETag、Last-Modified）的完整决策流程是什么，no-cache 与 no-store 的语义差别在哪里？</p><p>现代单页应用发布时，为什么通常对 index.html 与带内容哈希的静态资源配置完全不同的缓存头？</p><p>Cookie、localStorage、sessionStorage 与 IndexedDB 在容量上限、线程访问能力及持久性方面如何选型？</p>",
+      "checklist": {
+        "focus": [
+          "准确阐述 Cache-Control（max-age、s-maxage、immutable、stale-while-revalidate）与协商缓存（If-None-Match/ETag 优先于 If-Modified-Since）的协作流程",
+          "给出 SPA 经典缓存实践：HTML 设为 no-cache（协商校验），带 contenthash 的 JS/CSS 设为 public, max-age=31536000, immutable",
+          "对比四种存储的同步/异步特性、Worker 可访问性（localStorage 不可在 Worker 访问）、配额与淘汰策略"
+        ],
+        "followUps": [
+          "为什么高并发分布式集群下，Last-Modified 或默认基于 inode 生成的 ETag 可能导致缓存命中率下降？",
+          "浏览器缓存中的 memory cache、disk cache 与 Service Worker Cache 之间的查找优先级是怎样的？"
+        ],
+        "pitfalls": [
+          "把 Cache-Control: no-cache 误解为“不缓存”，实际含义是“允许缓存但每次使用前必须向源站协商验证”",
+          "在页面关键路径频繁同步读写大体积 localStorage，忽视其同步磁盘 I/O 阻塞主线程的开销"
+        ]
+      },
+      "interviewFocus": "线上发版白屏、静态资源未更新与客户端状态存储选型的最高频实战考点。"
+    },
+    {
+      "order": 6,
+      "id": "FE06",
+      "slug": "fe-cors-preflight-credentials",
+      "title": "同源策略、CORS 预检与跨站凭证传递",
+      "englishTitle": "Same-Origin Policy and CORS",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "hard",
+      "tags": [
+        "CORS",
+        "同源策略",
+        "预检请求",
+        "Cookie"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "references": [
+        {
+          "title": "MDN · Cross-Origin Resource Sharing (CORS)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+        },
+        {
+          "title": "MDN · Same-origin policy",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>浏览器同源策略具体限制了哪些跨源行为，为什么发生 CORS 报错时服务端日志往往仍然收到了简单请求？</p><p>哪些请求条件会触发 OPTIONS 预检请求，如何通过 Access-Control-Max-Age 等机制减少预检带来的延迟开销？</p><p>当跨域请求需要携带 Cookie 时，前端配置、服务端响应头以及 SameSite/Secure 属性必须同时满足哪些约束？</p>",
+      "checklist": {
+        "focus": [
+          "区分同源策略对“写/嵌入”较宽松而对“读响应/访问跨源 DOM 与存储”严格拦截的机制，解释简单请求先发后拦的现象",
+          "准确列举触发 Preflight 的条件（非简单方法、自定义头如 Authorization、非允许的 Content-Type 如 application/json）及预检缓存",
+          "说明 credentials: \"include\" 时 Access-Control-Allow-Origin 不能为 *，必须回显精确 Origin 且配合 Allow-Credentials: true 与 SameSite=None; Secure"
+        ],
+        "followUps": [
+          "什么是“同站（Same-Site）”与“同源（Same-Origin）”的区别，为什么端口不同仍属于同站？",
+          "在现代浏览器逐步淘汰第三方 Cookie 的趋势下，跨子域或跨站单点登录应如何调整鉴权方案？"
+        ],
+        "pitfalls": [
+          "认为跨域报错是因为浏览器根本没把请求发出去，忽略简单请求可能已经对服务端产生副作用",
+          "忘记在自定义响应头（如 X-Request-Id）需要被前端 JS 读取时配置 Access-Control-Expose-Headers"
+        ]
+      }
+    },
+    {
+      "order": 7,
+      "id": "FE07",
+      "slug": "fe-browser-multi-process-site-isolation",
+      "title": "浏览器多进程架构与站点隔离机制",
+      "englishTitle": "Multi-Process Architecture and Site Isolation",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "浏览器原理与渲染",
+      "difficulty": "hard",
+      "tags": [
+        "多进程架构",
+        "站点隔离",
+        "渲染进程",
+        "安全沙箱"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy",
+      "references": [
+        {
+          "title": "MDN · Cross-Origin-Opener-Policy (COOP)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy"
+        },
+        {
+          "title": "web.dev · Making your website cross-origin isolated",
+          "url": "https://web.dev/articles/coop-coep"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>现代 Chromium 浏览器包含哪些核心进程，从地址栏输入 URL 到渲染进程接管提交导航经历了怎样的跨进程协作？</p><p>站点隔离（Site Isolation）如何防范跨站 iframe 通过 Spectre 等侧信道攻击窃取内存数据？</p><p>为什么启用 SharedArrayBuffer 或高精度计时器需要同时配置 COOP 与 COEP 响应头实现跨源隔离？</p>",
+      "checklist": {
+        "focus": [
+          "准确描述 Browser 进程、Network 服务进程、GPU 进程与受沙箱限制的 Renderer 进程的职责与 IPC 导航提交流程",
+          "解释 Site Isolation 将不同站点的 iframe 拆分到独立渲染进程（OOPIF），避免敏感数据共存同一进程地址空间",
+          "说明 COOP（same-origin）与 COEP（require-corp）如何切断跨源窗口引用并强制资源显式授权，从而解锁 SharedArrayBuffer"
+        ],
+        "followUps": [
+          "同一站点下通过 window.open 打开的新标签页为什么通常会共享同一个渲染进程，这会带来什么性能互相影响？",
+          "开启 COEP 后，页面引用的第三方 CDN 图片或脚本没有返回 CORP/CORS 头会导致什么问题，如何兼容？"
+        ],
+        "pitfalls": [
+          "以为每个浏览器标签页绝对对应一个独立进程，忽略同站点关联浏览上下文共享进程与 OOPIF 拆分机制",
+          "把跨源隔离（Cross-Origin Isolation）等同于普通的 CORS 配置"
+        ]
+      }
+    },
+    {
+      "order": 8,
+      "id": "FE08",
+      "slug": "fe-js-closure-lexical-scope",
+      "title": "执行上下文、词法作用域与闭包内存管理",
+      "englishTitle": "Execution Context and Closures",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "easy",
+      "tags": [
+        "闭包",
+        "词法作用域",
+        "执行上下文",
+        "内存管理"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+      "references": [
+        {
+          "title": "MDN · Closures",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures"
+        },
+        {
+          "title": "TC39 · Execution Contexts & Environments",
+          "url": "https://tc39.es/ecma262/#sec-executable-code-and-execution-contexts"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>JavaScript 的词法环境（Lexical Environment）与作用域链是在函数定义时还是调用时确定的，闭包在引擎底层是如何保留外部变量的？</p><p>为什么说“闭包一定导致内存泄漏”是一个误区，什么情况下闭包才真正造成难以回收的内存滞留？</p><p>在同一词法作用域内定义多个闭包函数时，共享 Context 对象可能引发怎样的意外内存持有问题？</p>",
+      "checklist": {
+        "focus": [
+          "区分静态词法作用域与动态调用栈，说明引擎仅将内部函数实际引用的自由变量提升到堆上的 Context 对象",
+          "辨析“合理的内存常驻”与“非预期的内存泄漏”，如未解绑事件监听、全局缓存或定时器持有大 DOM 节点引用",
+          "指出 V8 中同作用域多个闭包共享同一个 Context 对象，即使某函数未直接引用大对象也可能因同级闭包引用而被连带持有"
+        ],
+        "followUps": [
+          "var、let、const 在块级作用域和暂时性死区（TDZ）上的行为差异，是如何体现在词法环境记录中的？",
+          "在 React 函数组件中，闭包是如何同时实现状态封装又容易引发过时状态（Stale Closure）问题的？"
+        ],
+        "pitfalls": [
+          "以为闭包会拷贝外层函数的全部局部变量，不了解引擎的按需捕获与共享 Context 机制",
+          "把闭包捕获循环变量 var 的经典问题归咎于“闭包本身有 bug”，而不是缺少块级词法绑定"
+        ]
+      },
+      "interviewFocus": "考察 JS 运行时底层心智模型与内存安全意识的基础必考题，容易从基础一路追问到 V8 Context 共享细节。"
+    },
+    {
+      "order": 9,
+      "id": "FE09",
+      "slug": "fe-js-prototype-inheritance",
+      "title": "原型链、属性查找与 class 继承机制",
+      "englishTitle": "Prototype Chain and Inheritance",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "easy",
+      "tags": [
+        "原型链",
+        "继承",
+        "class",
+        "Object"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain",
+      "references": [
+        {
+          "title": "MDN · Inheritance and the prototype chain",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain"
+        },
+        {
+          "title": "TC39 · Class Definitions",
+          "url": "https://tc39.es/ecma262/#sec-class-definitions"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>构造函数的 prototype、实例的内部槽 [[Prototype]] 与 Object.prototype 之间构成怎样的查找链，终点为何是 null？</p><p>ES6 的 class extends 与传统寄生组合继承相比，在继承内置构造函数（如 Error、Array）与 super 初始化顺序上有何本质差异？</p><p>为什么在性能敏感代码中不建议运行时调用 Object.setPrototypeOf 修改对象原型？</p>",
+      "checklist": {
+        "focus": [
+          "准确区分函数对象的 prototype 属性与任意对象的 [[Prototype]] 隐式原型链，以及静态方法通过构造函数原型链继承",
+          "说明 ES6 派生类必须先调用 super() 创建父类实例再绑定子类 this，从而支持正确继承 Array/Error 等内置插槽对象",
+          "解释运行时动态修改原型会破坏 V8 隐藏类与内联缓存假设，导致后续属性访问退化为慢路径"
+        ],
+        "followUps": [
+          "Object.create(null) 创建的纯字典对象与普通字面量对象在属性检测和防原型污染方面有何不同？",
+          "instanceof 运算符底层是如何沿原型链判断的，Symbol.hasInstance 如何自定义其行为？"
+        ],
+        "pitfalls": [
+          "认为 ES6 class 只是完全等价于 ES5 组合继承的语法糖，忽略构造函数不可直接调用、内置类继承及类方法不可枚举等差异",
+          "混淆 in 运算符、Object.keys 与 Object.hasOwn 对原型链属性和不可枚举属性的遍历范围"
+        ]
+      }
+    },
+    {
+      "order": 10,
+      "id": "FE10",
+      "slug": "fe-js-this-binding-call-apply",
+      "title": "this 动态绑定规则与箭头函数词法绑定",
+      "englishTitle": "this Binding Rules",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "medium",
+      "tags": [
+        "this",
+        "bind",
+        "箭头函数",
+        "严格模式"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+      "references": [
+        {
+          "title": "MDN · this operator",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this"
+        },
+        {
+          "title": "MDN · Arrow function expressions",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>默认绑定、隐式绑定、显式绑定（call/apply/bind）与 new 绑定四类规则的优先级顺序是怎样的，严格模式下默认绑定有何不同？</p><p>箭头函数为何没有自己的 this、arguments 与 prototype，对它调用 bind 或 new 会发生什么？</p><p>当一个函数经过多次 bind 绑定，或者将 bind 返回的函数作为构造函数用 new 调用时，最终的 this 指向谁？</p>",
+      "checklist": {
+        "focus": [
+          "明确优先级：new 绑定 > 显式绑定 > 隐式绑定 > 默认绑定（严格模式为 undefined，非严格模式为全局对象）",
+          "说明箭头函数的 this 在定义时沿外层词法环境静态捕获，call/apply/bind 无法改写，且无 [[Construct]] 内部方法不能 new",
+          "指出连续 bind 仅第一次生效（后续只追加偏函数参数），但用 new 调用 bound 函数时会忽略 bind 绑定的 this 而指向新实例"
+        ],
+        "followUps": [
+          "将对象方法解构或作为回调函数传递时（如 setTimeout(obj.fn)），为什么会发生隐式绑定丢失？",
+          "在类字段语法中用箭头函数定义实例方法，与定义在原型上的普通方法相比，在内存占用和继承重写上有何取舍？"
+        ],
+        "pitfalls": [
+          "误认为连续调用 fn.bind(a).bind(b) 会让最终 this 指向 b",
+          "在 DOM 事件监听或对象原型方法中误用箭头函数，导致 this 指向外层模块 undefined 或 window"
+        ]
+      }
+    },
+    {
+      "order": 11,
+      "id": "FE11",
+      "slug": "fe-js-promise-async-await",
+      "title": "Promise/A+ 状态机、链式调度与 async/await",
+      "englishTitle": "Promises and Async/Await",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "medium",
+      "tags": [
+        "Promise",
+        "async/await",
+        "微任务",
+        "并发组合"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+      "references": [
+        {
+          "title": "MDN · Promise",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise"
+        },
+        {
+          "title": "TC39 · Promise Objects",
+          "url": "https://tc39.es/ecma262/#sec-promise-objects"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Promise 内部状态迁移的不可逆性是如何保证的，then 方法为何必须返回一个新的 Promise 实例才能支撑链式调用与错误冒泡？</p><p>Promise.all、allSettled、race 与 any 在短路策略和失败语义上分别适用于哪些业务场景？</p><p>async/await 遇到 await 一个普通值与 await 一个 thenable 对象时，微任务入队节拍有何差异，未捕获拒绝该如何全局监控？</p>",
+      "checklist": {
+        "focus": [
+          "说明 pending -> fulfilled/rejected 单向迁移、then 回调异步微任务调度，以及值穿透与错误沿链向后冒泡的机制",
+          "精准区分 all（一败即败）、allSettled（全量结果）、race（首个落定）、any（首个成功，全败抛 AggregateError）",
+          "解释 await 本质是将后续代码包装为 Promise.resolve(expr).then 回调，以及浏览器 unhandledrejection 事件的兜底监听"
+        ],
+        "followUps": [
+          "当 resolve(anotherPromise) 传入另一个 Promise 实例时，为什么会多出额外的微任务 tick？",
+          "如果在循环中误用 Array.prototype.forEach 搭配 async 回调，为什么无法按序等待且异常会逃逸？"
+        ],
+        "pitfalls": [
+          "认为 new Promise(executor) 中的 executor 函数是异步执行的，实际它是同步立即执行的",
+          "在 Promise.all 中忽略单个子任务失败后其余已发出的网络请求并不会自动取消，仍可能产生副作用"
+        ]
+      },
+      "interviewFocus": "异步流程控制、手写并发调度器与排查微任务执行顺序的核心必考点。"
+    },
+    {
+      "order": 12,
+      "id": "FE12",
+      "slug": "fe-js-proxy-reflect-meta",
+      "title": "Proxy、Reflect 与对象元编程拦截",
+      "englishTitle": "Proxy and Reflect",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "medium",
+      "tags": [
+        "Proxy",
+        "Reflect",
+        "元编程",
+        "响应式"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy",
+      "references": [
+        {
+          "title": "MDN · Proxy",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy"
+        },
+        {
+          "title": "MDN · Reflect",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Reflect"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>与 Object.defineProperty 相比，Proxy 在拦截能力、数组操作监听以及惰性深层代理方面有哪些根本优势？</p><p>为什么在 Proxy 的 get、set 捕获器中几乎总是推荐配合 Reflect 并传入 receiver 参数，直接访问 target[key] 会出什么问题？</p><p>代理 Map、Set 或包含私有字段（#field）的类实例时，为何容易触发内部槽（Internal Slot）异常，应如何处理？</p>",
+      "checklist": {
+        "focus": [
+          "对比 Proxy 的对象级 13 种拦截能力（含新增/删除属性、in、ownKeys、数组索引与 length）与 defineProperty 的属性级劫持局限",
+          "说明 Reflect.get(target, key, receiver) 确保 getter 内部的 this 指向代理对象而非原始 target，避免依赖收集遗漏",
+          "解释内置集合（Map/Set/Date）和私有字段依赖真实对象的内部槽，代理方法调用时需绑定原始 target 的 this"
+        ],
+        "followUps": [
+          "Proxy 的捕获器必须遵守哪些对象不变量（Invariants），例如遇到不可配置且不可写属性时强行返回不同值会怎样？",
+          "如何利用 Proxy.revocable 实现受控的临时权限访问或沙箱对象销毁？"
+        ],
+        "pitfalls": [
+          "在 Proxy trap 中直接写 return target[key]，忽略原对象上有 getter 访问另一个响应式属性时导致的依赖追踪断链",
+          "在初始化时递归将整棵深层对象全部包装成 Proxy，错失在 get 时按需惰性代理的性能优势"
+        ]
+      }
+    },
+    {
+      "order": 13,
+      "id": "FE13",
+      "slug": "fe-v8-gc-memory-leak",
+      "title": "V8 分代垃圾回收、三色标记与内存泄漏定位",
+      "englishTitle": "V8 Garbage Collection and Memory Leaks",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "hard",
+      "tags": [
+        "V8",
+        "垃圾回收",
+        "内存泄漏",
+        "DevTools"
+      ],
+      "source": "https://v8.dev/blog/trash-talk",
+      "references": [
+        {
+          "title": "V8 Blog · Trash talk: the Orinoco garbage collector",
+          "url": "https://v8.dev/blog/trash-talk"
+        },
+        {
+          "title": "V8 Blog · Concurrent marking in V8",
+          "url": "https://v8.dev/blog/concurrent-marking"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>V8 如何基于分代假说划分新生代与老生代，Scavenge 复制算法与老生代的标记-清除/整理分别如何工作？</p><p>为了降低 Stop-The-World 主线程停顿，V8 的增量标记、并发标记与写屏障（Write Barrier）如何协同防止对象漏标？</p><p>面对单页应用长时间运行后的内存持续上涨，如何借助 Chrome DevTools 的堆快照对比定位 Detached DOM 与闭包泄漏？</p>",
+      "checklist": {
+        "focus": [
+          "阐述新生代 From/To 半空间 Scavenge 晋升条件与老生代 Mark-Sweep-Compact 算法取舍",
+          "用黑/灰/白三色标记模型解释增量与并发标记下引用变更引发的漏标问题，以及写屏障强制染灰的保护机制",
+          "给出实战排查链路：Performance Monitor 看趋势 -> Allocation Timeline 抓分配栈 -> Heap Snapshot 三次快照比对 Retainers 链与 Detached 节点"
+        ],
+        "followUps": [
+          "WeakMap 与 WeakSet 为什么不能被遍历，它们在避免缓存导致的内存泄漏中是如何起作用的？",
+          "FinalizationRegistry 能否用来替代显式资源释放（如关闭 WebSocket 或解绑监听），为什么？"
+        ],
+        "pitfalls": [
+          "只背“引用计数”与“循环引用泄漏”，不了解现代 V8 完全基于可达性（Reachability）追踪而非引用计数",
+          "只看 Shallow Size 不看 Retained Size，导致找不到真正锁住整棵对象图的支配节点（Dominator）"
+        ]
+      },
+      "interviewFocus": "中高级前端排查长时间运行页面崩溃、OOM 与卡顿的核心硬实力，区分背八股与真实调优经验的分水岭。"
+    },
+    {
+      "order": 14,
+      "id": "FE14",
+      "slug": "fe-v8-hidden-class-inline-cache",
+      "title": "V8 隐藏类、内联缓存与 JIT 退优化",
+      "englishTitle": "V8 Hidden Classes and Inline Caches",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "JavaScript 核心机制",
+      "difficulty": "hard",
+      "tags": [
+        "V8",
+        "隐藏类",
+        "内联缓存",
+        "JIT"
+      ],
+      "source": "https://v8.dev/blog/fast-properties",
+      "references": [
+        {
+          "title": "V8 Blog · Fast properties in V8",
+          "url": "https://v8.dev/blog/fast-properties"
+        },
+        {
+          "title": "V8 Blog · Elements kinds in V8",
+          "url": "https://v8.dev/blog/elements-kinds"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>JavaScript 是动态类型语言，V8 如何通过隐藏类（Map/Shape）与属性偏移量将对象属性查找从字典检索优化为固定偏移寻址？</p><p>内联缓存（IC）在单态、多态与超态（Megamorphic）之间的状态转换，如何影响高频热点函数的执行效率？</p><p>在日常编码中，哪些写法（如 delete 属性、稀疏数组、混合类型元素）会触发对象退化为慢属性或 JIT 退优化（Deoptimization）？</p>",
+      "checklist": {
+        "focus": [
+          "说明相同顺序初始化属性可共享隐藏类转换树（Transition Tree），通过固定内存偏移量 O(1) 访问属性",
+          "区分单态（Monomorphic）、多态（Polymorphic）与超态（Megamorphic）内联缓存开销，解释热点代码经 Ignition -> Sparkplug/Maglev/TurboFan 分层编译与退优化流程",
+          "指出 delete 属性、不固定属性初始化顺序、数组越界制造 Holey 稀疏数组以及向纯整数数组混入浮点数/对象导致的 Elements Kind 不可逆降级"
+        ],
+        "followUps": [
+          "为什么把不需要的属性赋值为 undefined 通常比使用 delete obj.prop 更利于 V8 保持快属性模式？",
+          "对于高频遍历的大型数值数组，TypedArray 相比普通 JS Array 在内存布局与优化上有哪些优势？"
+        ],
+        "pitfalls": [
+          "过度微优化非热点业务代码而牺牲可读性，却忽略了热点循环中的多态对象传入与数组类型退化",
+          "误以为隐藏类是在代码静态编译期就固定不变的，忽略其运行时动态 Transition 机制"
+        ]
+      }
+    },
+    {
+      "order": 15,
+      "id": "FE15",
+      "slug": "fe-ts-structural-typing-interface-type",
+      "title": "结构化类型系统与 interface、type 的差异",
+      "englishTitle": "Structural Typing: interface vs type",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "TypeScript 类型系统",
+      "difficulty": "easy",
+      "tags": [
+        "TypeScript",
+        "结构化类型",
+        "interface",
+        "type"
+      ],
+      "source": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces",
+      "references": [
+        {
+          "title": "TypeScript · Type Aliases vs Interfaces",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces"
+        },
+        {
+          "title": "TypeScript · Type Compatibility",
+          "url": "https://www.typescriptlang.org/docs/handbook/type-compatibility.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>TypeScript 的结构化类型系统（鸭子类型）与 Java 等标称类型系统有何本质区别，为什么对象字面量直接赋值时会额外触发多余属性检查？</p><p>在大型工程中，interface 与 type 在声明合并、联合/交叉运算、递归表达与编译器类型检查性能上各自有何边界？</p><p>如果业务需要防止 UserId 与 OrderId 这类同为 string 的标识符互相混传，如何在结构化类型系统中模拟标称类型（Branded Type）？</p>",
+      "checklist": {
+        "focus": [
+          "阐明结构兼容性只看成员形状，同时解释 Fresh Object Literal 触发 Excess Property Checks 的特殊保护机制",
+          "精准对比 interface（声明合并、extends 缓存友好、仅描述对象结构）与 type（联合/条件/映射/元组等全能类型运算、交叉冲突会静默归为 never）",
+          "给出基于 unique symbol 或不可达私有标签属性的 Branded/Opaque Type 模式区分同构原始类型"
+        ],
+        "followUps": [
+          "在 type A = B & C 与 interface A extends B, C 遇到同名但类型不兼容的属性时，编译器的报错行为有什么不同？",
+          "unknown、any 与 never 在类型层级（Top Type / Bottom Type）上分别处于什么位置？"
+        ],
+        "pitfalls": [
+          "把 interface 和 type 的区别停留在“一个能 extends 一个用 &”，忽略声明合并对第三方库扩展及类型检查性能的影响",
+          "误用 as 强制类型断言绕过多余属性检查，掩盖真实的字段拼写或协议不匹配错误"
+        ]
+      }
+    },
+    {
+      "order": 16,
+      "id": "FE16",
+      "slug": "fe-ts-generics-constraints-narrowing",
+      "title": "泛型约束、类型收窄与可辨识联合",
+      "englishTitle": "Generics and Type Narrowing",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "TypeScript 类型系统",
+      "difficulty": "medium",
+      "tags": [
+        "TypeScript",
+        "泛型",
+        "类型收窄",
+        "可辨识联合"
+      ],
+      "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "references": [
+        {
+          "title": "TypeScript · Narrowing",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+        },
+        {
+          "title": "TypeScript · Generics",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>泛型参数与 extends 约束、keyof 索引查询结合时，如何保证函数入参和返回值之间建立精确的联动类型推导？</p><p>TypeScript 的控制流分析（CFA）支持哪些类型收窄手段，自定义类型谓词（x is T）与断言函数（asserts x is T）分别适合什么场景？</p><p>如何利用可辨识联合（Discriminated Union）配合 never 穷尽性检查，在新增业务状态时让编译器自动暴露遗漏分支？</p>",
+      "checklist": {
+        "focus": [
+          "说明 K extends keyof T 建立对象与属性键的强关联，以及使用 satisfies 兼顾类型校验与字面量精确推导",
+          "列举 typeof、instanceof、in、真值收窄及用户自定义类型守卫（Type Predicate）与断言函数（Assertion Function）的区别",
+          "展示以共同字面量字段（如 kind/status）构成的可辨识联合，并在 switch default 分支用 const _exhaustive: never = x 实现编译期穷尽校验"
+        ],
+        "followUps": [
+          "在数组 filter(Boolean) 场景下，为什么早期 TS 无法自动剔除 undefined，以及新版本推断类型谓词是如何改进的？",
+          "为什么在回调函数或异步闭包中，外层已经收窄的变量类型有时会重新退化回联合类型？"
+        ],
+        "pitfalls": [
+          "滥用泛型写出一堆只出现一次、毫无入参与出参关联的冗余类型参数",
+          "自定义类型谓词 x is T 内部实现逻辑写错却没有任何编译报错，导致运行时类型安全被击穿"
+        ]
+      },
+      "interviewFocus": "日常写高质量组件库、SDK 与状态机最核心的 TypeScript 实战能力，直接决定代码是否充斥 any 和断言。"
+    },
+    {
+      "order": 17,
+      "id": "FE17",
+      "slug": "fe-ts-conditional-infer-distributive",
+      "title": "条件类型、分布式求值与 infer 类型提取",
+      "englishTitle": "Conditional Types and infer",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "TypeScript 类型系统",
+      "difficulty": "medium",
+      "tags": [
+        "TypeScript",
+        "条件类型",
+        "infer",
+        "分布式条件类型"
+      ],
+      "source": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html",
+      "references": [
+        {
+          "title": "TypeScript · Conditional Types",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+        },
+        {
+          "title": "TypeScript · Utility Types",
+          "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>条件类型 T extends U ? X : Y 在什么前提下会触发对联合类型的分布式求值（Distributive Conditional Types），如何显式关闭分发？</p><p>infer 关键字如何实现 ReturnType、Parameters 与递归 Awaited 等内置工具类型，当 infer 同时出现在协变和逆变位置时会推导出联合还是交叉类型？</p><p>当泛型参数传入 never 时，分布式条件类型为什么往往直接返回 never，这在编写 IsNever 工具类型时该如何规避？</p>",
+      "checklist": {
+        "focus": [
+          "明确分布式求值的触发前提：检查类型必须是裸类型参数（Naked Type Parameter）；用 [T] extends [U] 元组包裹即可关闭分发",
+          "熟练运用 infer 提取函数返回值、参数元组、Promise 解包值，并理解同变量在协变位合并为联合、在逆变位合并为交叉的规律",
+          "解释 never 作为空联合类型参与分发时结果为 never，因此 IsNever 必须通过 [T] extends [never] 阻断分发"
+        ],
+        "followUps": [
+          "Exclude、Extract 与 NonNullable 底层是如何用极简的分布式条件类型实现的？",
+          "在递归条件类型（如 DeepReadonly 或递归展开 Promise）中，如何避免触发 TypeScript 的递归深度限制？"
+        ],
+        "pitfalls": [
+          "试图判断泛型是否为 never 时直接写 T extends never ? true : false，结果传入 never 却得到 never",
+          "不理解分布式行为导致对联合类型整体判断（如判断是否为联合类型）出现意外拆分"
+        ]
+      },
+      "interviewFocus": "手写工具类型与设计复杂通用库类型推导的必考深水区，能快速区分只会标接口还是真正懂 TS 类型编程。"
+    },
+    {
+      "order": 18,
+      "id": "FE18",
+      "slug": "fe-ts-mapped-template-literal-types",
+      "title": "映射类型、键重映射与模板字面量类型",
+      "englishTitle": "Mapped and Template Literal Types",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "TypeScript 类型系统",
+      "difficulty": "medium",
+      "tags": [
+        "TypeScript",
+        "映射类型",
+        "模板字面量",
+        "工具类型"
+      ],
+      "source": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html",
+      "references": [
+        {
+          "title": "TypeScript · Mapped Types",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+        },
+        {
+          "title": "TypeScript · Template Literal Types",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>映射类型如何通过 +/- 修饰符批量增删 readonly 与可选属性，同态映射类型（Homomorphic Mapped Types）如何保留原属性修饰符？</p><p>键重映射（as 子句）配合 never 过滤和模板字面量类型，如何在编译期自动生成如事件处理器名、Getter 方法或路由参数类型？</p><p>在大型对象类型上滥用模板字面量笛卡尔积组合，会对 IDE 语言服务与 tsc 编译耗时造成什么隐患？</p>",
+      "checklist": {
+        "focus": [
+          "掌握 [K in keyof T]、-readonly、-? 与同态映射保留属性可选/只读及 JSDoc 注释的特性",
+          "利用 [K in keyof T as ...] 结合 Uppercase/Capitalize 与模板字面量实现键过滤（映射为 never）与命名转换",
+          "警惕多组大联合类型拼接模板字面量引发的指数级组合爆炸与 tsc 内存/CPU 飙升"
+        ],
+        "followUps": [
+          "如何用映射类型和条件类型实现一个 PickByValue 工具类型，只保留对象中值类型为 string 的字段？",
+          "为什么在路径解析类型（如解析 /users/:id/posts/:postId 提取参数对象）中需要结合模板字面量与 infer 递归匹配？"
+        ],
+        "pitfalls": [
+          "在模板字面量中使用 `${K}` 时忘记 K 可能包含 symbol，未约束 K extends string | number 导致编译报错",
+          "对嵌套很深的第三方 Schema 无节制做全量模板字面量键路径展开，拖垮团队编辑器补全响应"
+        ]
+      }
+    },
+    {
+      "order": 19,
+      "id": "FE19",
+      "slug": "fe-ts-variance-covariance-contravariance",
+      "title": "函数参数逆变、返回值协变与类型安全性",
+      "englishTitle": "Type Variance in TypeScript",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "TypeScript 类型系统",
+      "difficulty": "hard",
+      "tags": [
+        "TypeScript",
+        "协变",
+        "逆变",
+        "类型安全"
+      ],
+      "source": "https://www.typescriptlang.org/tsconfig/#strictFunctionTypes",
+      "references": [
+        {
+          "title": "TypeScript · strictFunctionTypes",
+          "url": "https://www.typescriptlang.org/tsconfig/#strictFunctionTypes"
+        },
+        {
+          "title": "TypeScript · Generics Variance Annotations",
+          "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html#variance-annotations"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>什么是类型系统中的协变（Covariance）、逆变（Contravariance）与不变（Invariance），为什么安全函数子类型要求参数逆变而返回值协变？</p><p>开启 strictFunctionTypes 后，为什么接口中的方法简写语法（method(x: T): void）依然是双变的，而函数属性签名写法才是严格逆变的？</p><p>为什么可变数组 Array 在 TypeScript 中默认被设计为协变，这会带来怎样的运行时类型漏洞？</p>",
+      "checklist": {
+        "focus": [
+          "用具体父子类型（如 Animal 与 Dog）直观推导消费者位置逆变、生产者位置协变的安全性原理",
+          "说明 strictFunctionTypes 对函数属性强制逆变检查，而保留方法简写双变以兼容 Array.prototype.push 等既有标准库定义",
+          "指出可变容器协变允许向 Dog[] 赋值为 Animal[] 后再 push(Cat) 的经典不安全漏洞，以及 TS 4.7+ in/out 显式型变注解的作用"
+        ],
+        "followUps": [
+          "如何利用函数参数处于逆变位置的特性，在类型体操中实现 UnionToIntersection（联合转交叉）？",
+          "什么时候应该在泛型接口上显式标注 in/out 修饰符，它对编译性能有什么帮助？"
+        ],
+        "pitfalls": [
+          "把协变和逆变的方向记反，或者无法用实际调用方契约解释“为什么参数必须逆变”",
+          "误以为开启 strict: true 后所有对象方法签名都已经是严格逆变检查的"
+        ]
+      }
+    },
+    {
+      "order": 20,
+      "id": "FE20",
+      "slug": "fe-ts-module-resolution-declaration-merging",
+      "title": "模块解析策略、声明合并与类型声明工程化",
+      "englishTitle": "Module Resolution and Declaration Merging",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "TypeScript 类型系统",
+      "difficulty": "hard",
+      "tags": [
+        "TypeScript",
+        "moduleResolution",
+        "声明文件",
+        "工程化"
+      ],
+      "source": "https://www.typescriptlang.org/docs/handbook/modules/theory.html",
+      "references": [
+        {
+          "title": "TypeScript · Modules Theory",
+          "url": "https://www.typescriptlang.org/docs/handbook/modules/theory.html"
+        },
+        {
+          "title": "TypeScript · Declaration Merging",
+          "url": "https://www.typescriptlang.org/docs/handbook/declaration-merging.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>tsconfig 中的 moduleResolution 在 node16/nodenext 与 bundler 模式下有何核心差异，如何与 package.json 的 exports、types 字段协同解析？</p><p>如何通过模块扩充（declare module）与全局声明合并，在不修改第三方库源码的前提下安全扩展 Window 或插件上下文类型？</p><p>在 Monorepo 与组件库发布场景中，Project References、isolatedModules 与 isolatedDeclarations 分别解决什么工程痛点？</p>",
+      "checklist": {
+        "focus": [
+          "区分 node16/nodenext（严格要求相对导入扩展名并遵循 ESM/CJS 双模式 exports 条件）与 bundler（兼容打包器无扩展名解析与 exports）",
+          "掌握脚本文件与模块文件的判定规则（是否存在顶层 import/export），以及 declare global 和 declare module 的正确用法",
+          "说明 isolatedModules 保障 Babel/esbuild/SWC 单文件转译安全（如必须用 import type），isolatedDeclarations 加速并行生成 .d.ts"
+        ],
+        "followUps": [
+          "在 package.json 的 exports 条件对象中，为什么 \"types\" 条件必须写在 \"import\"/\"require\" 之前？",
+          "使用 paths 别名后 tsc 编译出的 JS 为什么在 Node 运行时仍报错找不到模块，工程上通常如何闭环解决？"
+        ],
+        "pitfalls": [
+          "在无 import/export 的 .d.ts 中写 declare module 意外把整个文件变成环境模块或污染全局作用域",
+          "仅配置了 baseUrl/paths 却忽略构建产物和 .d.ts 中的路径重写，导致下游消费方类型报错"
+        ]
+      }
+    },
+    {
+      "order": 21,
+      "id": "FE21",
+      "slug": "fe-react-fiber-architecture",
+      "title": "React Fiber 链表架构与可中断渲染",
+      "englishTitle": "React Fiber Architecture",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "medium",
+      "tags": [
+        "React",
+        "Fiber",
+        "双缓存",
+        "调度"
+      ],
+      "source": "https://react.dev/learn/render-and-commit",
+      "references": [
+        {
+          "title": "React · Render and Commit",
+          "url": "https://react.dev/learn/render-and-commit"
+        },
+        {
+          "title": "React · Preserving and Resetting State",
+          "url": "https://react.dev/learn/preserving-and-resetting-state"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>React 16 之前的 Stack Reconciler 为何在大型组件树更新时容易造成主线程卡顿，Fiber 链表结构是如何将递归遍历改造成可中断循环的？</p><p>Fiber 节点的 child、sibling、return 指针与双缓存机制（current 树与 workInProgress 树）在渲染与提交阶段如何协作？</p><p>为什么 Render 阶段可以被中断、重启甚至丢弃，而 Commit 阶段必须同步一次性完成？</p>",
+      "checklist": {
+        "focus": [
+          "阐明 JS 调用栈不可中断的瓶颈，以及 Fiber 通过三指针链表将工作拆分为最小单元并在每帧时间片结束时让出主线程",
+          "解释双缓存树通过 alternate 指针复用节点，在内存中构建完 workInProgress 树后一次性切换 root.current 指针",
+          "区分纯计算的 Render 阶段（可中断、无副作用）与操作真实 DOM 的 Commit 阶段（同步执行，防止 UI 撕裂与半更新状态）"
+        ],
+        "followUps": [
+          "Fiber 架构的“时间切片”在底层为何优先使用 MessageChannel 而不是 setTimeout 或 requestAnimationFrame？",
+          "如果 Render 阶段被高优先级任务打断重启，为什么在组件渲染函数体里直接写副作用会引发难以排查的 Bug？"
+        ],
+        "pitfalls": [
+          "误认为 Fiber 架构让单次全量渲染的总耗时变短了（实际引入了额外对象与调度开销，换取的是主线程响应性与交互流畅度）",
+          "混淆虚拟 DOM（React Element 不可变描述对象）与 Fiber 节点（承载状态、优先级与 DOM 引用的运行时工作单元）"
+        ]
+      },
+      "interviewFocus": "React 原理面试的头号基石，后续 Hooks、并发渲染、Lane 优先级全部建立在 Fiber 双缓存模型之上。"
+    },
+    {
+      "order": 22,
+      "id": "FE22",
+      "slug": "fe-react-reconciliation-diff-key",
+      "title": "协调算法、同层 Diff 与 key 的作用机制",
+      "englishTitle": "Reconciliation and Keyed Diffing",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "easy",
+      "tags": [
+        "React",
+        "Diff 算法",
+        "key",
+        "Reconciliation"
+      ],
+      "source": "https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key",
+      "references": [
+        {
+          "title": "React · Rendering Lists & Keys",
+          "url": "https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key"
+        },
+        {
+          "title": "React · Preserving and Resetting State",
+          "url": "https://react.dev/learn/preserving-and-resetting-state"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>React 如何通过三项启发式假设将树 Diff 复杂度从 O(n^3) 降到 O(n)，多节点 Diff 的两轮遍历具体在做些什么？</p><p>在可排序、可增删的动态列表中，使用数组索引 index 或 Math.random() 作为 key 分别会引发什么具体缺陷？</p><p>工程中如何主动利用改变 key 的机制，在切换表单对象或详情页实体时优雅地重置子组件内部状态？</p>",
+      "checklist": {
+        "focus": [
+          "说明同层比较、不同 type 直接销毁重建、同层通过 key 复用的三大策略，以及多节点 Diff 先顺序比对、遇不匹配后建 Map 映射剩余旧节点的两轮流程",
+          "区分 index 作 key 在头部插入/排序时导致的非受控输入状态错位，以及随机 key 导致每次渲染整行销毁重建与失焦问题",
+          "解释 React 通过“树中位置 + key + type”绑定组件状态，切换 key 可零副作用彻底重置子树状态"
+        ],
+        "followUps": [
+          "为什么 React 的多节点 Diff 没有采用 Vue 3 的双端对比加最长递增子序列（LIS）算法？",
+          "在 JSX 中把一个条件渲染从 {isAdmin ? <Panel /> : <Panel />} 改成同位置不同 key，状态保留行为会如何变化？"
+        ],
+        "pitfalls": [
+          "以为 index 作为 key 在任何情况下都绝对禁止（纯静态只读、绝不重排增删的列表使用 index 并无状态错位风险）",
+          "以为 React Diff 比较的是两棵虚拟 DOM 树（实际是用新的 ReactElement 与旧的 current Fiber 树进行对比）"
+        ]
+      }
+    },
+    {
+      "order": 23,
+      "id": "FE23",
+      "slug": "fe-react-hooks-linked-list-closure",
+      "title": "Hooks 链表存储、调用顺序约束与过时闭包",
+      "englishTitle": "Hooks Internals and Stale Closures",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "medium",
+      "tags": [
+        "React",
+        "Hooks",
+        "闭包陷阱",
+        "useState"
+      ],
+      "source": "https://react.dev/reference/rules/rules-of-hooks",
+      "references": [
+        {
+          "title": "React · Rules of Hooks",
+          "url": "https://react.dev/reference/rules/rules-of-hooks"
+        },
+        {
+          "title": "React · Queueing a Series of State Updates",
+          "url": "https://react.dev/learn/queueing-a-series-of-state-updates"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>函数组件每次渲染都会重新执行，React 底层如何通过 Fiber 节点上的 memoizedState 链表持久化各 Hook 状态，为什么严禁在条件分支中调用 Hooks？</p><p>为什么在定时器或异步回调中读取 useState 的值经常遇到“过时闭包（Stale Closure）”，函数式更新、useRef 与 Effect Event 分别如何解决？</p><p>useMemo 与 useCallback 在什么场景下真正带来收益，盲目全量包裹反而会引入哪些成本？</p>",
+      "checklist": {
+        "focus": [
+          "解释 Mount 与 Update 阶段分别挂载不同 Dispatcher，Update 时严格按调用顺序沿 Fiber.memoizedState 单向链表逐个对齐取值",
+          "结合每次渲染独立的闭包快照阐明过时闭包成因，并区分函数式更新（setState(c => c + 1)）、ref 同步最新值与正确声明依赖数组的适用边界",
+          "说明 useMemo/useCallback 适用于配合 React.memo 保持引用稳定、作为 Effect 依赖或缓存真正昂贵计算，否则反而增加内存与浅比较成本"
+        ],
+        "followUps": [
+          "在同一个事件处理器中连续调用三次 setCount(count + 1) 与三次 setCount(c => c + 1)，底层更新队列（Update Queue）的处理过程有何不同？",
+          "React 19 推出的 React Compiler 是如何在编译期自动处理记忆化并减少手动 useMemo/useCallback 的？"
+        ],
+        "pitfalls": [
+          "为了消除 ESLint 依赖警告而随意关闭 exhaustive-deps 规则，埋下隐蔽的过时状态 Bug",
+          "把 useState 的初始值计算函数直接写成 useState(expensiveCalc()) 而非惰性初始化 useState(() => expensiveCalc())"
+        ]
+      },
+      "interviewFocus": "React 日常开发出 Bug 频率最高的区域，也是面试官验证候选人是否吃透函数组件渲染模型的必问题。"
+    },
+    {
+      "order": 24,
+      "id": "FE24",
+      "slug": "fe-react-useeffect-uselayouteffect-cleanup",
+      "title": "useEffect、useLayoutEffect 执行时机与清理机制",
+      "englishTitle": "useEffect vs useLayoutEffect",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "easy",
+      "tags": [
+        "React",
+        "useEffect",
+        "useLayoutEffect",
+        "副作用"
+      ],
+      "source": "https://react.dev/reference/react/useEffect",
+      "references": [
+        {
+          "title": "React · useEffect",
+          "url": "https://react.dev/reference/react/useEffect"
+        },
+        {
+          "title": "React · useLayoutEffect",
+          "url": "https://react.dev/reference/react/useLayoutEffect"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>useEffect 与 useLayoutEffect 在 Commit 阶段与浏览器绘制（Paint）之间的执行时机差异是什么，各自适合处理哪类副作用？</p><p>当组件依赖变化触发重新渲染时，上一次 Effect 返回的 cleanup 清理函数是在新渲染前、DOM 更新后还是下一次 Effect 执行前运行？</p><p>React 严格模式（StrictMode）在开发环境下为何刻意对组件执行双次挂载与清理，这能提前暴露哪类竞态或资源泄漏问题？</p>",
+      "checklist": {
+        "focus": [
+          "准确说明 useLayoutEffect 在 DOM 变更后、浏览器绘制前同步执行（适合测量 DOM 尺寸防闪烁），useEffect 在绘制后异步调度不阻塞首帧呈现",
+          "理清执行顺序：新渲染与 DOM 提交 -> 执行上一次 Effect 的 cleanup -> 执行本次 Effect 回调（组件卸载时仅执行 cleanup）",
+          "解释 StrictMode 模拟“挂载 -> 卸载 -> 再挂载”用于验证 Effect 是否具备幂等性与完整清理（如取消订阅、AbortController 取消请求）"
+        ],
+        "followUps": [
+          "如果在服务端渲染（SSR）组件中使用了 useLayoutEffect，为什么会收到警告，通常如何处理？",
+          "在 useEffect 中发起异步数据请求时，如何利用 ignore 标志位或 AbortController 防止慢请求覆盖快请求的竞态条件？"
+        ],
+        "pitfalls": [
+          "把派生状态计算或响应用户点击的事件逻辑塞进 useEffect，造成多余的二次渲染与数据流混乱",
+          "误认为 cleanup 函数只在组件卸载（unmount）时才执行，忽略依赖变化触发重跑前的清理"
+        ]
+      }
+    },
+    {
+      "order": 25,
+      "id": "FE25",
+      "slug": "fe-react-concurrent-transition-lanes",
+      "title": "并发渲染、Lane 优先级模型与 useTransition",
+      "englishTitle": "Concurrent Rendering and Lanes",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "hard",
+      "tags": [
+        "React",
+        "并发渲染",
+        "Lane 模型",
+        "useTransition"
+      ],
+      "source": "https://react.dev/reference/react/useTransition",
+      "references": [
+        {
+          "title": "React · useTransition",
+          "url": "https://react.dev/reference/react/useTransition"
+        },
+        {
+          "title": "React · useDeferredValue",
+          "url": "https://react.dev/reference/react/useDeferredValue"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>React 18 的并发渲染（Concurrent Rendering）本质上解决什么问题，为什么引入 31 位二进制掩码的 Lane 模型替代早期的 expirationTime？</p><p>useTransition 与 useDeferredValue 如何将非紧急 UI 更新标记为可中断过渡任务，它们和传统防抖（debounce）在体验与机制上有何本质不同？</p><p>当低优先级渲染被高优先级交互反复插队打断时，React 如何防止状态饥饿（Starvation）以及外部可变数据源引发的 UI 撕裂（Tearing）？</p>",
+      "checklist": {
+        "focus": [
+          "解释 Lane 位掩码能同时表达多组独立优先级集合（SyncLane、InputContinuousLane、TransitionLane 等）并支持 O(1) 位运算批处理与交集判断",
+          "对比 Transition（无固定人为延迟、快设备立刻渲染、慢渲染可随时中断）与 debounce（固定等待延迟且开始渲染后仍会阻塞主线程）的本质差异",
+          "说明饥饿保护（超期提升为同步渲染）以及使用 useSyncExternalStore 解决并发渲染期间外部 Store 变更导致的 Tearing 问题"
+        ],
+        "followUps": [
+          "当一个低优先级更新队列中间穿插了一个高优先级更新时，React 如何保证跳过低优更新后最终状态依然数学一致（baseQueue 机制）？",
+          "useTransition 与 useDeferredValue 在使用场景上如何取舍，特别是当状态来自父组件 props 不可直接控制 setState 时？"
+        ],
+        "pitfalls": [
+          "把并发渲染误解为“React 使用 Web Worker 开启了多线程渲染 DOM”",
+          "用 startTransition 包裹受控输入框的同步 value 更新，导致输入法组合态错乱或打字明显滞后"
+        ]
+      },
+      "interviewFocus": "React 18/19 高级面试核心区分点，考察候选人对并发调度、饥饿保护与外部状态撕裂的深度理解。"
+    },
+    {
+      "order": 26,
+      "id": "FE26",
+      "slug": "fe-react-state-batching-context-rerender",
+      "title": "自动批处理、Context 穿透重渲染与状态拆分",
+      "englishTitle": "Automatic Batching and Context Optimization",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "medium",
+      "tags": [
+        "React",
+        "自动批处理",
+        "Context",
+        "状态管理"
+      ],
+      "source": "https://react.dev/learn/passing-data-deeply-with-context",
+      "references": [
+        {
+          "title": "React · Passing Data Deeply with Context",
+          "url": "https://react.dev/learn/passing-data-deeply-with-context"
+        },
+        {
+          "title": "React · flushSync",
+          "url": "https://react.dev/reference/react-dom/flushSync"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>React 18 的自动批处理（Automatic Batching）相比 React 17 扩展了哪些异步边界，若需要立即同步读取更新后的 DOM 应如何显式退出批处理？</p><p>当 Context Provider 的 value 引用变化时，为什么中间即使被 React.memo 包裹的组件也挡不住下游消费组件的重渲染，如何避免高频状态引发的整树抖动？</p><p>在大型应用中，何时应使用 Context、何时应引入基于 selector 订阅的外部状态库（如 Zustand/Redux）来控制更新粒度？</p>",
+      "checklist": {
+        "focus": [
+          "说明 React 18 通过 createRoot 将 Promise、setTimeout、原生事件中的多次 setState 统一合批为单次渲染，以及 flushSync 的同步刷新与慎用边界",
+          "解释 Context 变更沿 Fiber 树向下传播并直接标记所有消费者重渲染（绕过中间 memo bailout），优化手段包括按变化频率拆分 Context、分离 state 与 dispatch Context 以及缓存 value 对象",
+          "对比 Context（依赖注入、低频配置如主题/鉴权）与外部 Store（基于 useSyncExternalStore + selector 精确订阅切片）的适用场景"
+        ],
+        "followUps": [
+          "为什么把频繁变化的状态下沉到子组件，或通过 children props（内容提升）组合组件，可以在不加 React.memo 的情况下天然避免无关子树重渲染？",
+          "React 19 新增的 use(Context) 与传统的 useContext 在条件分支调用上有何突破？"
+        ],
+        "pitfalls": [
+          "把整站全局状态塞进单一 AppContext 且每次渲染传递新的字面量对象 value={{ state, setState }}，造成全站级联重渲染",
+          "以为给外层组件包一层 React.memo 就能阻止其内部消费了同一个 Context 的深层子组件更新"
+        ]
+      }
+    },
+    {
+      "order": 27,
+      "id": "FE27",
+      "slug": "fe-react-ssr-streaming-rsc",
+      "title": "流式 SSR、选择性水合与 React Server Components",
+      "englishTitle": "Streaming SSR and Server Components",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "React 核心原理",
+      "difficulty": "hard",
+      "tags": [
+        "React",
+        "SSR",
+        "Suspense",
+        "RSC"
+      ],
+      "source": "https://react.dev/reference/rsc/server-components",
+      "references": [
+        {
+          "title": "React · Server Components",
+          "url": "https://react.dev/reference/rsc/server-components"
+        },
+        {
+          "title": "React · renderToPipeableStream",
+          "url": "https://react.dev/reference/react-dom/server/renderToPipeableStream"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>传统全量 SSR 存在哪三段串行“全有或全无”的瀑布瓶颈，React 18 的流式 SSR 与 Suspense 选择性水合（Selective Hydration）是如何打破这些瓶颈的？</p><p>React Server Components（RSC）与传统 SSR 有何本质区别，服务端组件代码为何能做到零客户端 Bundle 体积且不参与水合？</p><p>什么是水合不匹配（Hydration Mismatch），常见的触发诱因与工程级修复方案有哪些？</p>",
+      "checklist": {
+        "focus": [
+          "指出传统 SSR “全部数据取完 -> 全部 HTML 下发 -> 全部 JS 加载完才能水合交互”的瓶颈，说明 Suspense 流式推送 HTML 片段与用户点击优先水合对应边界的机制",
+          "清晰区分 SSR（把组件渲染成首屏 HTML，客户端仍需下载组件 JS 并水合）与 RSC（仅在服务端运行、直接访问 DB/文件系统、通过 Flight 协议序列化渲染结果，可与客户端组件交错且刷新时不丢失客户端状态）",
+          "列举 Hydration Mismatch 常见诱因（时区/Date.now、随机数、非法 HTML 嵌套、浏览器插件修改 DOM）与解决思路（确定性数据注水、useEffect 延后客户端专属渲染、suppressHydrationWarning 精确兜底）"
+        ],
+        "followUps": [
+          "为什么 Client Component 不能直接 import Server Component，却可以通过 children props 接收并渲染 Server Component？",
+          "在流式 SSR 中，如果某个 Suspense 边界在服务端抛出异常，React 会如何向客户端降级恢复？"
+        ],
+        "pitfalls": [
+          "把 RSC 等同于 SSR，认为用了 RSC 就不再需要客户端水合或不再需要 SSR 首屏 HTML",
+          "一遇到 Hydration 报错就全局关掉 SSR 或到处滥用 suppressHydrationWarning，掩盖真实的 DOM 结构错位"
+        ]
+      }
+    },
+    {
+      "order": 28,
+      "id": "FE28",
+      "slug": "fe-vue3-proxy-reactivity-track-trigger",
+      "title": "Vue 3 Proxy 响应式、依赖收集与派发更新",
+      "englishTitle": "Vue 3 Proxy Reactivity System",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Vue 与现代响应式",
+      "difficulty": "medium",
+      "tags": [
+        "Vue 3",
+        "响应式原理",
+        "Proxy",
+        "依赖收集"
+      ],
+      "source": "https://vuejs.org/guide/extras/reactivity-in-depth.html",
+      "references": [
+        {
+          "title": "Vue.js · Reactivity in Depth",
+          "url": "https://vuejs.org/guide/extras/reactivity-in-depth.html"
+        },
+        {
+          "title": "Vue.js · Reactivity Fundamentals",
+          "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Vue 3 响应式系统如何通过 WeakMap、Map 与 Dep 结构在 get 阶段完成 track 依赖收集，并在 set 阶段精准 trigger 触发副作用重新执行？</p><p>reactive 与 ref 的底层实现差异是什么，为什么解构 reactive 对象会丢失响应性而 toRefs 可以保留？</p><p>当模板中存在条件分支（如 v-if 切换）时，Vue 3 如何清理失效分支的旧依赖以避免冗余触发，以及 Vue 3.5 的版本计数与双向链表重构带来了哪些优化？</p>",
+      "checklist": {
+        "focus": [
+          "完整画出 targetMap(WeakMap) -> depsMap(Map) -> Dep 的三层依赖关系，说明 activeEffect 栈处理嵌套 effect 的机制",
+          "对比 reactive（Proxy 代理对象，解构得到原始值脱离代理）与 ref（包装对象通过 .value getter/setter 拦截，支持原始类型），解释 toRefs 生成转发 getter/setter 的原理",
+          "说明分支切换导致的遗留依赖清理机制，以及 Vue 3.5 引入版本计数与双向链表替代 Set 降低内存分配与清理开销的演进"
+        ],
+        "followUps": [
+          "在组件渲染 effect 内部同时读取并修改同一个响应式属性（如 state.count++），Vue 3 如何防止陷入无限递归调用？",
+          "shallowReactive 与 markRaw 在封装大型第三方实例（如 ECharts、地图引擎）时为何至关重要？"
+        ],
+        "pitfalls": [
+          "给 reactive 返回的引用直接重新赋值整个新对象（如 state = newObj），导致原响应式连接彻底断开",
+          "误以为 Proxy 拦截不到数组 push/splice 等变异方法，实际 Vue 3 针对数组索引、length 与查询方法做了专门的仪器化处理"
+        ]
+      },
+      "interviewFocus": "Vue 3 面试绝对核心，从三层依赖图到分支依赖清理，几乎每一轮技术面都会深挖。"
+    },
+    {
+      "order": 29,
+      "id": "FE29",
+      "slug": "fe-vue-computed-watch-watcheffect",
+      "title": "computed 惰性缓存与 watch、watchEffect 调度差异",
+      "englishTitle": "computed, watch and watchEffect",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Vue 与现代响应式",
+      "difficulty": "easy",
+      "tags": [
+        "Vue 3",
+        "computed",
+        "watch",
+        "watchEffect"
+      ],
+      "source": "https://vuejs.org/guide/essentials/watchers.html",
+      "references": [
+        {
+          "title": "Vue.js · Watchers",
+          "url": "https://vuejs.org/guide/essentials/watchers.html"
+        },
+        {
+          "title": "Vue.js · Computed Properties",
+          "url": "https://vuejs.org/guide/essentials/computed.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>computed 的惰性求值（Lazy）与缓存失效标记机制是如何实现的，当依赖变更但计算结果未变时，Vue 3.4+ 如何避免下游组件无效重渲染？</p><p>watch 与 watchEffect 在依赖追踪方式、首次执行时机、获取新旧值能力以及异步回调前的依赖收集上有何区别？</p><p>侦听器的 flush 选项（pre、post、sync）与 onWatcherCleanup 清理回调分别解决什么实际业务问题？</p>",
+      "checklist": {
+        "focus": [
+          "解释 computed 基于脏标记/状态位在依赖变更时仅标记失活而不立即重算，直到被读取时才求值；并说明 Vue 3.4+ 对比新旧计算结果相等时阻断下游重复触发",
+          "对比 watch（显式指定源、默认惰性、提供 newVal/oldVal）与 watchEffect（自动追踪同步执行期间读取的所有依赖、立即执行、不追踪 await 之后的依赖）",
+          "说明 flush: \"pre\"（DOM 更新前，默认）、\"post\"（DOM 更新后读取最新 DOM）、\"sync\"（同步触发），以及用 onWatcherCleanup/onCleanup 取消过期异步请求防竞态"
+        ],
+        "followUps": [
+          "为什么对大型嵌套对象开启 watch 的 deep: true 会带来明显性能隐患，如何用 getter 函数或限制深度替代？",
+          "在 computed getter 中修改另一个响应式状态或发起异步请求会造成什么问题？"
+        ],
+        "pitfalls": [
+          "在 watchEffect 回调的 await 语句之后读取响应式变量，误以为它也会被自动收集为依赖",
+          "忘记在异步 watch 回调中注册清理函数，导致快速切换筛选条件时旧请求响应覆盖新数据"
+        ]
+      }
+    },
+    {
+      "order": 30,
+      "id": "FE30",
+      "slug": "fe-vue-nexttick-async-scheduler",
+      "title": "异步更新队列、微任务批处理与 nextTick 原理",
+      "englishTitle": "Async Update Queue and nextTick",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Vue 与现代响应式",
+      "difficulty": "medium",
+      "tags": [
+        "Vue 3",
+        "nextTick",
+        "异步调度",
+        "微任务"
+      ],
+      "source": "https://vuejs.org/api/general.html#nexttick",
+      "references": [
+        {
+          "title": "Vue.js · nextTick API",
+          "url": "https://vuejs.org/api/general.html#nexttick"
+        },
+        {
+          "title": "Vue.js · DOM Update Timing",
+          "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html#dom-update-timing"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>在同一个同步代码块中连续多次修改响应式数据，Vue 调度器如何通过任务去重与异步队列保证组件只重新渲染一次？</p><p>Vue 3 的 nextTick 底层与 Promise.resolve().then 有何直接关系，为什么在修改数据之前调用 nextTick 可能读取不到更新后的 DOM？</p><p>当父组件与子组件同时被标记需要更新时，Vue 调度器如何按组件 id 排序保证更新顺序正确并避免子组件重复渲染？</p>",
+      "checklist": {
+        "focus": [
+          "描述 queueJob 去重入队、isFlushing/isFlushPending 防重入标记以及利用微任务统一 flushJobs 的批量更新流程",
+          "说明 nextTick 本质是将回调挂载到当前刷新周期的 currentFlushPromise.then 之后，若在数据变更前入队则回调排在渲染任务之前",
+          "解释调度器按组件创建顺序的递增 id 对队列排序：先父后子更新，若父更新期间已销毁或同步更新了子组件则直接跳过冗余任务"
+        ],
+        "followUps": [
+          "Vue 3 调度器中 preFlushCbs、组件渲染任务队列与 postFlushCbs（如 mounted/updated 钩子、flush: \"post\" 侦听器）三者的刷新顺序是怎样的？",
+          "为什么 Vue 3 去掉了 Vue 2 中 MutationObserver、setImmediate、setTimeout 的多层降级链，直接基于 Promise.resolve() 实现 nextTick？"
+        ],
+        "pitfalls": [
+          "误以为 nextTick 回调一定在浏览器完成屏幕重绘（Paint）之后才执行（实际它运行在微任务阶段，DOM 树已更新但像素尚未绘制）",
+          "在修改响应式状态之前就调用 nextTick(cb)，导致 cb 中读到的仍是旧 DOM 内容"
+        ]
+      }
+    },
+    {
+      "order": 31,
+      "id": "FE31",
+      "slug": "fe-vue3-compiler-patchflag-blocktree",
+      "title": "Vue 3 编译时优化、PatchFlag 与 Block Tree",
+      "englishTitle": "Vue 3 Compiler Optimizations and PatchFlags",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Vue 与现代响应式",
+      "difficulty": "hard",
+      "tags": [
+        "Vue 3",
+        "编译优化",
+        "PatchFlag",
+        "Block Tree"
+      ],
+      "source": "https://vuejs.org/guide/extras/rendering-mechanism.html",
+      "references": [
+        {
+          "title": "Vue.js · Rendering Mechanism",
+          "url": "https://vuejs.org/guide/extras/rendering-mechanism.html"
+        },
+        {
+          "title": "Vue.js · Performance Guide",
+          "url": "https://vuejs.org/guide/best-practices/performance.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Vue 3 模板编译器如何结合静态提升（Static Hoisting）、预字符串化与事件缓存（cacheHandlers），大幅削减每次重渲染时的 VNode 创建与内存开销？</p><p>PatchFlag 位掩码与 Block Tree（dynamicChildren 扁平数组）如何将虚拟 DOM 的靶向更新复杂度从与模板总节点数成正比降为仅与动态节点数成正比？</p><p>当模板中出现 v-if、v-for 等结构性指令时，为什么需要嵌套子 Block，而手写 JSX/render 函数为何会失去这些编译期靶向优化？</p>",
+      "checklist": {
+        "focus": [
+          "说明静态节点提升到 render 函数外部复用、连续大量静态节点合并为 createStaticVNode 预字符串化，以及内联事件函数缓存避免子组件无效更新",
+          "阐述 PatchFlag（TEXT/CLASS/STYLE/PROPS 等位标志）精准定位需要比对的属性，配合 Block 节点收集扁平 dynamicChildren 数组跳过整棵静态子树遍历",
+          "解释 v-if/v-for 会改变 DOM 树结构稳定性，因此自身成为子 Block 并在更新时走回退全量或带最长递增子序列（LIS）的 keyed Diff；手写 render 函数因动态性高难以在编译期做完整静态分析"
+        ],
+        "followUps": [
+          "Vue 3 带 key 列表的快速 Diff 算法（Quick Diff）是如何利用首尾预处理加最长递增子序列（LIS）将 DOM 移动次数降到最低的？",
+          "Vue Vapor Mode（无虚拟 DOM 编译模式）相比当前的 Block Tree + VNode 架构，核心变化和取舍在哪里？"
+        ],
+        "pitfalls": [
+          "只笼统说“Vue 3 编译很快”，说不出 PatchFlag、Block Tree 与 Static Hoisting 各自解决的具体运行时开销",
+          "在性能敏感列表里随意使用 v-bind=\"obj\" 动态展开所有属性，导致编译器被迫打上 FULL_PROPS 退化为全量属性比对"
+        ]
+      },
+      "interviewFocus": "Vue 3 区别于 React 运行时调度路线的核心架构护城河，高频用于考察框架设计权衡视野。"
+    },
+    {
+      "order": 32,
+      "id": "FE32",
+      "slug": "fe-signals-fine-grained-reactivity",
+      "title": "细粒度 Signals 与虚拟 DOM 响应式范式对比",
+      "englishTitle": "Fine-Grained Signals vs Virtual DOM",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Vue 与现代响应式",
+      "difficulty": "hard",
+      "tags": [
+        "Signals",
+        "细粒度响应",
+        "Virtual DOM",
+        "框架架构"
+      ],
+      "source": "https://vuejs.org/guide/extras/reactivity-in-depth.html#connection-to-signals",
+      "references": [
+        {
+          "title": "Vue.js · Connection to Signals",
+          "url": "https://vuejs.org/guide/extras/reactivity-in-depth.html#connection-to-signals"
+        },
+        {
+          "title": "TC39 · Proposals Overview",
+          "url": "https://tc39.es/"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>以 Solid、Vue Vapor、Angular Signals 与 TC39 Signals 提案为代表的细粒度响应式，与 React 的组件级虚拟 DOM 重渲染范式在更新路径与心智模型上有何根本差异？</p><p>在响应式计算图（DAG）中，什么是“菱形依赖问题（Glitch）”，现代 Signals 引擎如何通过 Push-Pull 混合算法保证无毛刺且不重复计算？</p><p>细粒度响应式在高频局部更新上优势明显，但在首屏初始化、列表结构大变更或大对象快照不可变性场景下会面临哪些权衡？</p>",
+      "checklist": {
+        "focus": [
+          "对比组件级重新执行 + VDOM Diff（状态变更触发子树重跑，靠 memo/Compiler 剪枝）与细粒度 Signals（组件函数仅执行一次建立依赖图，状态变更直接精准更新对应文本/属性 DOM 节点）",
+          "用 A -> B, A -> C, B+C -> D 的菱形依赖解释 Glitch（D 读到新 B 与旧 C 的不一致中间态），说明 Push 阶段仅传播脏标记/拓扑通知、Pull 阶段按需惰性求值的 Push-Pull 机制",
+          "客观分析细粒度响应的代价：初始化需建立大量订阅者图节点、对解构不友好易断链、不如不可变数据快照容易实现时间旅行与并发多版本树渲染"
+        ],
+        "followUps": [
+          "React 团队为何选择通过 React Compiler 在编译期自动细粒度记忆化，而不是在 React 核心引入 Signals？",
+          "在基于 Signals 的框架中，为什么组件函数里不能像 React 那样随意在顶层用 if/for 做响应式条件渲染，而常需配合专用控制流或编译转换？"
+        ],
+        "pitfalls": [
+          "把 Signals 简单等同于“没有虚拟 DOM 的框架”（Signals 是响应式状态图原语，既可驱动无 VDOM 更新，也可与 VDOM 结合如 Preact/Vue）",
+          "盲目神化细粒度响应“全方位碾压 VDOM”，忽略首屏依赖图构建内存占用、跨树并发渲染与心智约束"
+        ]
+      }
+    },
+    {
+      "order": 33,
+      "id": "FE33",
+      "slug": "fe-core-web-vitals-lcp-cls-inp",
+      "title": "Core Web Vitals：LCP、CLS 与 INP 指标诊断",
+      "englishTitle": "Core Web Vitals: LCP, CLS and INP",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Web 性能优化",
+      "difficulty": "easy",
+      "tags": [
+        "Core Web Vitals",
+        "LCP",
+        "CLS",
+        "INP"
+      ],
+      "source": "https://web.dev/articles/vitals",
+      "references": [
+        {
+          "title": "web.dev · Web Vitals",
+          "url": "https://web.dev/articles/vitals"
+        },
+        {
+          "title": "web.dev · Optimize LCP",
+          "url": "https://web.dev/articles/optimize-lcp"
+        },
+        {
+          "title": "web.dev · Optimize INP",
+          "url": "https://web.dev/articles/optimize-inp"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>LCP、CLS 与 INP 分别衡量页面哪一维度的真实用户体验，为什么 Google 用 INP 取代了早期的 FID？</p><p>针对 LCP 偏慢，如何将其拆解为 TTFB、资源发现延迟、资源下载耗时与元素渲染延迟四个子阶段逐一定位？</p><p>实际线上监控中，实验室数据（Lab Data，如 Lighthouse）与真实用户监控数据（RUM/Field Data，如 P75）经常出现明显偏差，原因有哪些？</p>",
+      "checklist": {
+        "focus": [
+          "准确说出 LCP（最大内容绘制 <= 2.5s）、CLS（累积布局偏移 <= 0.1）与 INP（交互到下一次绘制 <= 200ms），解释 FID 只测首次输入延迟且不含回调执行与绘制时间，而 INP 覆盖全生命周期交互",
+          "掌握 LCP 四段式拆解（TTFB、Resource Load Delay、Resource Load Duration、Element Render Delay），并对应给出 fetchpriority=\"high\"、消除客户端串行请求、SSR 等抓手",
+          "解释 Lab 与 Field 偏差来源：真实网络长尾、低端设备 CPU、登录态个性化内容、浏览器缓存命中率、bfcache 复用以及用户真实交互路径"
+        ],
+        "followUps": [
+          "造成 CLS 飙升的典型元凶（无尺寸图片、动态插入广告条、Web 字体闪烁 FOUT/FOIT）分别应如何根治？",
+          "为什么性能优化验收应以 RUM 的 P75/P90 分位值而非平均值作为核心指标？"
+        ],
+        "pitfalls": [
+          "仍在背诵已经退役的 FID 指标，不了解 INP 的三个子阶段（Input Delay、Processing Duration、Presentation Delay）",
+          "为了压低首屏请求数，给首屏 LCP 大图错误加上 loading=\"lazy\"，导致 LCP 反而显著恶化"
+        ]
+      },
+      "interviewFocus": "Web 性能优化的统一度量衡，面试官用来检验候选人是凭感觉调优还是具备指标驱动的诊断闭环。"
+    },
+    {
+      "order": 34,
+      "id": "FE34",
+      "slug": "fe-resource-loading-preload-preconnect",
+      "title": "关键资源优先级、preload/prefetch 与字体加载优化",
+      "englishTitle": "Resource Hints and Loading Priority",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Web 性能优化",
+      "difficulty": "medium",
+      "tags": [
+        "资源提示",
+        "preload",
+        "fetchpriority",
+        "Web 字体"
+      ],
+      "source": "https://web.dev/articles/fetch-priority",
+      "references": [
+        {
+          "title": "web.dev · Fetch Priority API",
+          "url": "https://web.dev/articles/fetch-priority"
+        },
+        {
+          "title": "web.dev · Best practices for fonts",
+          "url": "https://web.dev/articles/font-best-practices"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>dns-prefetch、preconnect、preload、modulepreload 与 prefetch 各自作用于哪一阶段，滥用 preload 或 preconnect 会带来哪些反效果？</p><p>Fetch Priority API（fetchpriority=\"high\"|\"low\"）如何与浏览器的默认资源优先级调度协同，改善 LCP 图片与非关键脚本的带宽争抢？</p><p>Web 字体加载引发的 FOIT（不可见文本闪烁）与 FOUT（无样式文本闪烁）如何通过 font-display、字体子集化与 size-adjust 指标覆盖缓解？</p>",
+      "checklist": {
+        "focus": [
+          "清晰区分资源提示语义：preconnect 提前完成 DNS+TCP+TLS 握手（建议仅限 2-4 个关键跨源域名）、preload 高优提前拉取当前页必用隐藏资源、prefetch 低优预取下页资源",
+          "说明 fetchpriority=\"high\" 可将首屏 Hero 图从默认低优提前提升至高优，同时给轮播非首图或统计脚本降权，减少与 CSS/核心 JS 争抢带宽",
+          "给出字体优化组合拳：WOFF2 压缩、unicode-range 分片子集、font-display: swap/optional 权衡，以及利用 ascent-override/size-adjust 对齐兜底字体度量抑制 CLS"
+        ],
+        "followUps": [
+          "使用 link rel=\"preload\" 预加载字体文件时，为什么即使字体在同源目录下也必须加上 crossorigin 属性，否则会触发重复下载？",
+          "HTTP 103 Early Hints 如何在服务端尚未生成完整 HTML 之前进一步提前启动关键资源下载？"
+        ],
+        "pitfalls": [
+          "在 head 中一口气 preload 十几个非首屏图片或脚本，反而挤占关键 CSS 与核心 JS 的首屏带宽",
+          "混淆 preload（当前页高优）与 prefetch（未来导航空闲低优）的缓存分区与优先级行为"
+        ]
+      }
+    },
+    {
+      "order": 35,
+      "id": "FE35",
+      "slug": "fe-code-splitting-lazy-tree-shaking",
+      "title": "路由级代码分割、动态导入与 Tree Shaking 失效排查",
+      "englishTitle": "Code Splitting and Tree Shaking",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Web 性能优化",
+      "difficulty": "medium",
+      "tags": [
+        "Code Splitting",
+        "Tree Shaking",
+        "打包体积",
+        "ESM"
+      ],
+      "source": "https://webpack.js.org/guides/tree-shaking/",
+      "references": [
+        {
+          "title": "Webpack · Tree Shaking",
+          "url": "https://webpack.js.org/guides/tree-shaking/"
+        },
+        {
+          "title": "web.dev · Reduce JavaScript payloads with code splitting",
+          "url": "https://web.dev/articles/reduce-javascript-payloads-with-code-splitting"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>如何从路由级、重型组件级与第三方依赖级设计合理的代码分割粒度，避免拆包过粗导致首屏臃肿或拆包过碎引发 HTTP 请求瀑布？</p><p>Tree Shaking 依赖 ESM 静态结构分析，工程中哪些常见写法或配置（如 Babel 转 CJS、Barrel 桶文件、sideEffects 缺失、顶层纯函数调用）会导致它静默失效？</p><p>面对首屏 JS 解析与执行耗时过长的问题，除了减小体积，还应如何利用 bundle 分析工具与模块替代策略系统治理？</p>",
+      "checklist": {
+        "focus": [
+          "平衡拆包粒度：路由懒加载 + 首屏外重型库（图表、富文本、PDF）动态 import() + 稳定公共基础库合理合包复用缓存",
+          "精准定位 Tree Shaking 失效主因：构建链把 ESM 提前转成了 CommonJS、package.json 未正确声明 sideEffects: false/数组、Barrel 文件重导出引入副作用模块、顶层函数调用缺少 /*#__PURE__*/ 注解",
+          "说明体积优化闭环：用 Bundle Analyzer 定位大头依赖、替换重型库（如 moment -> dayjs/date-fns、全量 lodash -> lodash-es）、CI 接入包体积预算卡点防止劣化回退"
+        ],
+        "followUps": [
+          "为什么在 package.json 中盲目配置 \"sideEffects\": false 会导致生产构建时全局 CSS 样式表（如 import \"./reset.css\"）被误删？",
+          "动态 import() 在网络弱网或发版后旧 chunk 哈希已下线导致 ChunkLoadError 时，前端应如何优雅容错恢复？"
+        ],
+        "pitfalls": [
+          "只关注 gzip 后的传输体积，忽略解压后的原始 JS 体积对移动端解析（Parse）和编译（Compile）主线程耗时的线性影响",
+          "在组件库入口用 export * from 汇总数百个模块却未标记 sideEffects，导致仅引入一个按钮却打进整套组件库"
+        ]
+      }
+    },
+    {
+      "order": 36,
+      "id": "FE36",
+      "slug": "fe-long-task-main-thread-inp",
+      "title": "主线程长任务拆分、时间切片与 INP 交互响应优化",
+      "englishTitle": "Long Tasks and Main-Thread Scheduling",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Web 性能优化",
+      "difficulty": "hard",
+      "tags": [
+        "长任务",
+        "INP",
+        "主线程调度",
+        "scheduler.yield"
+      ],
+      "source": "https://web.dev/articles/optimize-long-tasks",
+      "references": [
+        {
+          "title": "web.dev · Optimize long tasks",
+          "url": "https://web.dev/articles/optimize-long-tasks"
+        },
+        {
+          "title": "MDN · Prioritized Task Scheduling API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Prioritized_Task_Scheduling_API"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>什么是主线程长任务（Long Task，超过 50ms），为什么它不仅导致动画掉帧，还会直接拉高 INP 的 Input Delay 与 Presentation Delay？</p><p>当页面在交互回调中必须执行繁重的数据处理与大批量 DOM 更新时，setTimeout(0)、requestAnimationFrame、isInputPending 与 scheduler.yield() 在让出主线程与恢复优先级上有何优劣？</p><p>如何利用 Long Animation Frames（LoAF）API 在线上真实环境归因导致交互卡顿的具体脚本来源？</p>",
+      "checklist": {
+        "focus": [
+          "拆解 INP 三阶段（输入延迟、事件回调处理、下一帧渲染呈现），阐明超过 50ms 的同步 JS 或超大 DOM 样式/布局重算如何阻塞输入响应与首帧反馈",
+          "对比不同让出主线程（Yielding）机制：setTimeout(0) 存在最小 4ms 嵌套钳制且会被排到队列末尾易被第三方脚本插队；scheduler.yield() 让出给高优用户输入与渲染后能以延续优先级快速恢复，并可配合降级封装",
+          "说明 LoAF（PerformanceLongAnimationFrameTiming）相比旧版 Long Tasks API 能关联完整渲染帧、提供具体脚本 URL/函数归因与阻塞时长"
+        ],
+        "followUps": [
+          "在点击按钮展开复杂面板的场景下，如何通过“先呈现轻量视觉反馈（如 loading/选中态）再延后执行重渲染”把用户感知的 INP 降到最低？",
+          "当页面的 DOM 节点总量过大（如超过数千个）导致 Presentation Delay 居高不下时，CSS content-visibility: auto 如何帮助浏览器跳过屏幕外渲染？"
+        ],
+        "pitfalls": [
+          "以为把一个 300ms 的同步任务直接包进 Promise.resolve().then() 就能拆分长任务（微任务在当前渲染帧前全部清空，不会让出主线程给绘制和输入）",
+          "只盯着 JS 执行耗时，忽略了大 DOM 树上的复杂 CSS 选择器与强制同步布局造成的 Presentation Delay"
+        ]
+      },
+      "interviewFocus": "区分初级“会加防抖”与资深“懂主线程任务调度与 INP 三阶段治理”的关键性能深度题。"
+    },
+    {
+      "order": 37,
+      "id": "FE37",
+      "slug": "fe-image-media-modern-formats",
+      "title": "图片响应式加载、现代格式选型与解码开销控制",
+      "englishTitle": "Responsive Images and Decoding Optimization",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Web 性能优化",
+      "difficulty": "medium",
+      "tags": [
+        "图片优化",
+        "AVIF",
+        "WebP",
+        "响应式图片"
+      ],
+      "source": "https://web.dev/learn/images",
+      "references": [
+        {
+          "title": "web.dev · Learn Images",
+          "url": "https://web.dev/learn/images"
+        },
+        {
+          "title": "MDN · Responsive images",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>AVIF、WebP、JPEG 与 SVG 在压缩率、透明通道、解码 CPU 开销与浏览器兼容性上如何针对不同业务场景选型？</p><p>如何组合使用 picture、source、srcset 与 sizes 属性，让浏览器根据设备像素比（DPR）和视口布局宽度精准下载最匹配尺寸的图片？</p><p>大图解码为何会造成滚动掉帧甚至移动端内存暴涨，decoding=\"async\"、img.decode() 与显式宽高比（aspect-ratio）分别起到什么作用？</p>",
+      "checklist": {
+        "focus": [
+          "对比 AVIF（压缩率最高但编码慢、部分旧端解码 CPU 开销略高）、WebP（均衡通用）、SVG（矢量图标）并通过 picture + source type 实现渐进降级",
+          "准确说明 srcset（w 描述符配合 sizes 告知实际渲染槽位宽度，或 x 描述符适配固定宽度的 1x/2x/3x DPR）避免移动端拉取桌面超大图",
+          "说明 img 显式设置 width/height 或 aspect-ratio 预留空间消除 CLS，decoding=\"async\" 避免同步解码阻塞主线程，以及大图未按展示分辨率缩放导致解码位图占用巨额内存（宽×高×4 字节）"
+        ],
+        "followUps": [
+          "当页面存在大量首屏外图片时，原生 loading=\"lazy\" 与基于 IntersectionObserver 自定义懒加载在预加载阈值和占位控制上有何差异？",
+          "在支持 CDN 实时图像处理（如按 URL 参数动态裁剪、转 WebP/AVIF）的架构下，如何防止缓存键碎片化降低 CDN 命中率？"
+        ],
+        "pitfalls": [
+          "只把 4K 原图通过 CSS width: 200px 缩略展示，忽视解码后的原始位图依然占用数十 MB 内存",
+          "在 srcset 中使用了 w 描述符却省略了 sizes 属性，导致浏览器默认按 100vw 计算而下载过大的图片"
+        ]
+      }
+    },
+    {
+      "order": 38,
+      "id": "FE38",
+      "slug": "fe-web-worker-offscreen-wasm",
+      "title": "Web Worker 通信序列化、Transferable 与计算卸载",
+      "englishTitle": "Web Workers and Off-Main-Thread Compute",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "Web 性能优化",
+      "difficulty": "hard",
+      "tags": [
+        "Web Worker",
+        "Transferable",
+        "OffscreenCanvas",
+        "多线程"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers",
+      "references": [
+        {
+          "title": "MDN · Using Web Workers",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers"
+        },
+        {
+          "title": "MDN · Transferable objects",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Web Worker 不能直接访问 DOM，它在主线程与 Worker 之间通过 postMessage 传递大对象时，结构化克隆（Structured Clone）的开销瓶颈在哪里？</p><p>Transferable Objects（如 ArrayBuffer、MessagePort、OffscreenCanvas）的零拷贝所有权转移机制与 SharedArrayBuffer + Atomics 共享内存方案各适用于什么场景？</p><p>在工程落地中，如何评估一项计算任务（如大表格导出、图像处理、音视频编解码）是否值得卸载到 Web Worker 或 WebAssembly？</p>",
+      "checklist": {
+        "focus": [
+          "说明 postMessage 默认使用结构化克隆算法深拷贝数据，大体积 JSON/对象序列化与反序列化本身会阻塞主线程，甚至抵消 Worker 收益",
+          "区分 Transferable（O(1) 转移底层内存所有权，发送方原缓冲区立即 neutered 不可用，零拷贝且无锁）与 SharedArrayBuffer + Atomics（真正共享内存并发读写，但要求 COOP/COEP 跨源隔离）",
+          "给出卸载评估模型：计算耗时显著大于线程创建/通信开销、任务具备批量化/二进制化特征，以及结合 Worker 池复用与 OffscreenCanvas 离屏渲染"
+        ],
+        "followUps": [
+          "Dedicated Worker、Shared Worker 与 Service Worker 在生命周期、多标签页共享能力与网络拦截权限上有何区别？",
+          "如果需要在 Worker 中高效处理来自主线程的 JSON 字符串解析，为什么先转成 Uint8Array 转移所有权有时反而比直接传对象更快？"
+        ],
+        "pitfalls": [
+          "在高频循环中每次都 new Worker() 或逐条发送细碎小消息，导致线程启动与通信开销远超计算本身",
+          "以为调用 postMessage 传 ArrayBuffer 就自动是零拷贝，忘记将其放入第二个参数 transferList 数组中"
+        ]
+      }
+    },
+    {
+      "order": 39,
+      "id": "FE39",
+      "slug": "fe-xss-csp-trusted-types",
+      "title": "XSS 攻防体系、CSP 策略与 Trusted Types",
+      "englishTitle": "XSS Defense, CSP and Trusted Types",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端安全与工程化",
+      "difficulty": "easy",
+      "tags": [
+        "XSS",
+        "CSP",
+        "Trusted Types",
+        "前端安全"
+      ],
+      "source": "https://owasp.org/www-community/attacks/xss/",
+      "references": [
+        {
+          "title": "OWASP · Cross Site Scripting (XSS)",
+          "url": "https://owasp.org/www-community/attacks/xss/"
+        },
+        {
+          "title": "MDN · Content Security Policy (CSP)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"
+        },
+        {
+          "title": "web.dev · Trusted Types",
+          "url": "https://web.dev/articles/trusted-types"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>存储型、反射型与 DOM 型 XSS 的攻击链路有何差异，为什么现代前端框架默认转义文本节点后，仍然会在 href、富文本与 SSR 注水环节出现 XSS 漏洞？</p><p>内容安全策略（CSP）如何通过 nonce、hash 与 strict-dynamic 阻断恶意内联脚本执行，为什么仅靠域名白名单的 CSP 往往容易被绕过？</p><p>Trusted Types 如何在浏览器原生层面对 innerHTML、document.write 等危险 DOM Sink 实施强制治理？</p>",
+      "checklist": {
+        "focus": [
+          "区分三类 XSS，并准确指出框架逃逸高危点：javascript: 伪协议链接、dangerouslySetInnerHTML/v-html 未经 DOMPurify 清洗、SSR 将用户输入直接 JSON.stringify 注入 script 标签未转义斜杠/尖括号",
+          "解释严格 CSP（基于单次随机 nonce 或脚本 hash + strict-dynamic）如何彻底禁用 unsafe-inline/unsafe-eval，而传统域名白名单容易被同域 JSONP 接口或旧版脚本库绕过",
+          "说明 Trusted Types 通过 CSP require-trusted-types-for 拦截所有向危险 Sink 传入原始字符串的行为，强制经由受审计的 Policy 净化返回 TrustedHTML"
+        ],
+        "followUps": [
+          "为什么在 SSR 注水脚本中将状态 JSON.stringify 后直接放进 script 标签，哪怕不含双引号也可能被包含 \"</script><script>\" 的用户输入闭合截断？",
+          "存放在 HttpOnly Cookie 中的会话凭证与存放在 localStorage 中的 JWT，在遭遇 XSS 攻击时风险暴露面有何不同？"
+        ],
+        "pitfalls": [
+          "认为“用了 React/Vue 就绝对不会有 XSS”，忽视富文本渲染、动态 URL 协议校验与第三方依赖风险",
+          "写了一个包含 unsafe-inline 和 unsafe-eval 的宽松 CSP 头却以为已经具备 XSS 防护能力"
+        ]
+      },
+      "interviewFocus": "前端安全第一红线，面试官重点看能否说清框架默认转义之外的真实逃逸场景与纵深防御（CSP/HttpOnly/Trusted Types）。"
+    },
+    {
+      "order": 40,
+      "id": "FE40",
+      "slug": "fe-csrf-samesite-cookie-auth",
+      "title": "CSRF 防护、SameSite Cookie 与前后端鉴权安全",
+      "englishTitle": "CSRF Protection and SameSite Cookies",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端安全与工程化",
+      "difficulty": "medium",
+      "tags": [
+        "CSRF",
+        "SameSite",
+        "Cookie",
+        "鉴权安全"
+      ],
+      "source": "https://owasp.org/www-community/attacks/csrf",
+      "references": [
+        {
+          "title": "OWASP · Cross-Site Request Forgery (CSRF)",
+          "url": "https://owasp.org/www-community/attacks/csrf"
+        },
+        {
+          "title": "MDN · Using HTTP cookies",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>CSRF 攻击为何能够绕过浏览器同源策略对目标站点发起带凭证的恶意写操作，SameSite Cookie 的 Strict、Lax 与 None 三种模式分别提供什么级别的防护？</p><p>除了 SameSite，Synchronizer Token、双提交 Cookie 与校验 Origin/Sec-Fetch-Site 请求头在现代前后端分离架构中应如何组合使用？</p><p>在 Web 应用中，使用 HttpOnly Cookie 配合 BFF 会话方案与在前端持有短期 Access Token + 刷新机制相比，在防 XSS 与防 CSRF 之间存在怎样的安全权衡？</p>",
+      "checklist": {
+        "focus": [
+          "阐明 CSRF 利用的是浏览器跨站自动附带 Cookie 的机制且无需读取响应；准确区分 SameSite=Strict（完全禁止跨站携带）、Lax（允许顶层安全导航 GET，拦截跨站 POST/iframe/fetch）、None（需配 Secure）",
+          "说明纵深防御：状态变更禁止用 GET、校验 Origin/Sec-Fetch-Site 头、使用防猜测 CSRF Token 或自定义头（如 X-Requested-With 触发 CORS 预检）",
+          "对比鉴权存储权衡：localStorage 存 Token 天然免疫 CSRF 但在 XSS 下可被直接窃取离线滥用；HttpOnly + Secure + SameSite Cookie 隔离 JS 读取，配合 CSRF 防护或 BFF 模式安全性更高"
+        ],
+        "followUps": [
+          "如果一个子域名（如 blog.example.com）存在 XSS 漏洞，SameSite=Strict 能否阻止它对同站主域（app.example.com）发起 CSRF 攻击？",
+          "为什么不能依赖前端从 Cookie 里读出值放到 Header 就认为万事大吉，双提交 Cookie 模式在子域 Cookie 注入面前有何弱点？"
+        ],
+        "pitfalls": [
+          "混淆 XSS（在目标站执行恶意脚本）与 CSRF（借用受害者浏览器身份从第三方站伪造请求）的攻击原理与防护手段",
+          "误认为只要接口用了 JSON 请求体就绝对免疫 CSRF（若服务端未严格校验 Content-Type: application/json，攻击者可用 text/plain 表单伪造 JSON 载荷绕过预检）"
+        ]
+      }
+    },
+    {
+      "order": 41,
+      "id": "FE41",
+      "slug": "fe-vite-esbuild-rollup-hmr",
+      "title": "Vite 开发态原生 ESM、预构建与 HMR 热更新机制",
+      "englishTitle": "Vite ESM Dev Server and HMR",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端安全与工程化",
+      "difficulty": "medium",
+      "tags": [
+        "Vite",
+        "ESM",
+        "esbuild",
+        "HMR"
+      ],
+      "source": "https://vite.dev/guide/why.html",
+      "references": [
+        {
+          "title": "Vite · Why Vite",
+          "url": "https://vite.dev/guide/why.html"
+        },
+        {
+          "title": "Vite · Dependency Pre-Bundling",
+          "url": "https://vite.dev/guide/dep-pre-bundling.html"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Vite 开发服务器为什么能实现毫秒级冷启动，它借助浏览器原生 ESM 按需编译源码的同时，为何仍必须使用 esbuild 对第三方依赖做预构建（Pre-Bundling）？</p><p>当修改一个源码文件时，Vite 的 HMR 如何基于模块依赖图（Module Graph）精准定位 HMR 边界并完成局部热替换，而不随项目体积增长变慢？</p><p>为什么 Vite 在生产环境仍然默认选择 Rollup/Rolldown 进行全量打包，而不直接部署未打包的原生 ESM 模块？</p>",
+      "checklist": {
+        "focus": [
+          "说明开发态按需响应浏览器 ESM 请求免去全量打包；预构建解决两大问题：将 CommonJS/UMD 转为 ESM，以及把像 lodash-es 这样含数百碎文件的依赖合并为单模块避免 HTTP 请求风暴",
+          "描述 HMR 链路：文件监听器触发 -> Module Graph 向上追溯最近的 accept 边界 -> WebSocket 推送更新路径与时间戳 -> 浏览器带 query 重新 import 新模块并触发 accept 回调，时间复杂度仅与变更影响边界有关",
+          "解释生产打包的必要性：消除深层 ESM 网络瀑布流、执行全局 Tree Shaking、代码压缩、CSS 提取与带 contenthash 的长效分包缓存"
+        ],
+        "followUps": [
+          "Vite 开发态如何区分强缓存第三方预构建依赖（Cache-Control: max-age=31536000, immutable）与协商缓存业务源码（304 Not Modified）？",
+          "在大型单体应用中，Vite 首次打开路由页面时为什么有时会出现“首屏加载偏慢或二次刷新（reload）”现象，如何优化预构建配置？"
+        ],
+        "pitfalls": [
+          "以为 Vite 在开发态完全不做任何打包工作，忽略了 node_modules 依赖预构建的必要性",
+          "忽视 Vite 开发态（esbuild 转译 + 原生 ESM）与生产态（Rollup 打包）行为差异可能导致的 CJS 互操作或循环依赖不一致问题"
+        ]
+      }
+    },
+    {
+      "order": 42,
+      "id": "FE42",
+      "slug": "fe-webpack-module-graph-chunk-cache",
+      "title": "Webpack 依赖图构建、SplitChunks 与持久化缓存",
+      "englishTitle": "Webpack Module Graph and Long-Term Caching",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端安全与工程化",
+      "difficulty": "hard",
+      "tags": [
+        "Webpack",
+        "Loader/Plugin",
+        "SplitChunks",
+        "持久化缓存"
+      ],
+      "source": "https://webpack.js.org/guides/caching/",
+      "references": [
+        {
+          "title": "Webpack · Caching",
+          "url": "https://webpack.js.org/guides/caching/"
+        },
+        {
+          "title": "Webpack · SplitChunksPlugin",
+          "url": "https://webpack.js.org/plugins/split-chunks-plugin/"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Webpack 从入口文件出发，经由 Loader 链转译、AST 依赖解析（Module Graph）到 Chunk 图生成与产物输出，Loader 与基于 Tapable 的 Plugin 在架构职责上有何本质区别？</p><p>如何通过 contenthash、提取独立 runtimeChunk 与 deterministic moduleIds，防止仅改动一行微小的业务代码却导致 vendor 公共包哈希全部失效？</p><p>面对数千模块的大型历史项目构建缓慢问题，如何系统排查并组合文件系统缓存、编译工具替换（SWC/esbuild）与范围裁剪缩短构建时间？</p>",
+      "checklist": {
+        "focus": [
+          "区分 Loader（纯转换函数，将非 JS 资源链式转译为标准模块，从右到左/从下到上执行）与 Plugin（订阅 Tapable 编译生命周期钩子，介入依赖图、分包、压缩、资源注入等全流程）",
+          "精准拆解长效缓存三要素：用 contenthash 替代全量 hash/chunkhash；用 runtimeChunk: \"single\" 抽离包含 chunk 映射表的运行时清单防止连锁失效；用 moduleIds: \"deterministic\" 保证新增模块不改变已有模块数字 ID",
+          "给出构建提速方法论：先用分析插件量化瓶颈 -> 开启 Webpack 5 filesystem 持久化缓存 -> babel-loader/terser 替换为 SWC/esbuild -> 精确限定 include/exclude 与 resolve 扩展名查找范围"
+        ],
+        "followUps": [
+          "hash、chunkhash 与 contenthash 三者在单入口抽出独立 CSS 文件的场景下，改动 JS 时各自会发生什么变化？",
+          "为什么在 Webpack 中过度增加 thread-loader 多进程数量有时反而会让中小型项目构建变慢？"
+        ],
+        "pitfalls": [
+          "混淆 chunkhash 与 contenthash，导致改动 JS 代码连带把未修改的同名 chunk CSS 哈希一起改掉",
+          "只把 node_modules 抽成 vendor 包却未单独提取 runtimeChunk，每次业务发版映射表变化仍导致入口与缓存大面积失效"
+        ]
+      }
+    },
+    {
+      "order": 43,
+      "id": "FE43",
+      "slug": "fe-esm-cjs-interop-dual-package",
+      "title": "ESM 与 CommonJS 互操作、循环依赖与双包导出",
+      "englishTitle": "ESM and CommonJS Interoperability",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端安全与工程化",
+      "difficulty": "medium",
+      "tags": [
+        "ESM",
+        "CommonJS",
+        "循环依赖",
+        "npm 发包"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+      "references": [
+        {
+          "title": "MDN · JavaScript Modules",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"
+        },
+        {
+          "title": "TC39 · ECMAScript Modules",
+          "url": "https://tc39.es/ecma262/#sec-modules"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>ES Module 与 CommonJS 在加载时机（静态解析 vs 运行时同步加载）及导出语义（只读实时绑定 Live Binding vs 值拷贝）上有何根本区别？</p><p>当模块 A 与模块 B 发生循环依赖时，CommonJS 与 ESM 分别如何处理未执行完的模块导出，为何 ESM 中访问未初始化的 let/const 会触发 TDZ 报错而函数声明可以？</p><p>发布同时支持 import 与 require 的 npm 双包（Dual Package）时，如何配置 package.json 的 exports 字段，并规避“双包危险（Dual Package Hazard）”导致单例状态分裂？</p>",
+      "checklist": {
+        "focus": [
+          "清晰对比 CJS（运行时 require 同步执行并缓存导出对象，基本类型导出为值拷贝）与 ESM（解析/实例化/求值三阶段分离，导出为只读动态引用 Live Binding，支持静态 Tree Shaking 与 Top-Level await）",
+          "说明循环依赖机制：CJS 返回当前已执行部分的 module.exports 快照；ESM 提前在实例化阶段建立内存绑定槽，函数声明已提升可用，但尚未求值的 let/const 访问会抛 ReferenceError（TDZ）",
+          "解释条件导出 exports 的 import/require/types 分支顺序，以及 Dual Package Hazard（同一进程同时经由 ESM 与 CJS 加载出两份独立模块实例破坏 instanceof 与单例）的薄包装层（ESM Wrapper）规避法"
+        ],
+        "followUps": [
+          "在 ESM 中使用 import pkg from \"cjs-pkg\" 默认导入与解构命名导入时，为什么不同打包器与 Node 原生运行时的行为偶尔会不一致？",
+          "Top-Level await 会对整个 ESM 模块依赖图的求值顺序和首屏阻塞产生什么影响？"
+        ],
+        "pitfalls": [
+          "把 CJS 的“值拷贝”误解为深拷贝（对象引用导出仍共享同一对象，只有基本类型重新赋值或覆盖 module.exports 时才体现差异）",
+          "在双包库里让 ESM 和 CJS 各自编译出一份带内部可变状态的完整副本，导致消费者同时触发两种加载路径时状态错乱"
+        ]
+      }
+    },
+    {
+      "order": 44,
+      "id": "FE44",
+      "slug": "fe-micro-frontend-isolation-federation",
+      "title": "微前端沙箱隔离、样式作用域与 Module Federation",
+      "englishTitle": "Micro-Frontends and Module Federation",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端安全与工程化",
+      "difficulty": "hard",
+      "tags": [
+        "微前端",
+        "JS 沙箱",
+        "CSS 隔离",
+        "Module Federation"
+      ],
+      "source": "https://webpack.js.org/concepts/module-federation/",
+      "references": [
+        {
+          "title": "Webpack · Module Federation",
+          "url": "https://webpack.js.org/concepts/module-federation/"
+        },
+        {
+          "title": "MDN · Using shadow DOM",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>微前端常见的集成方案（iframe、基于 Proxy 沙箱的运行时容器如 qiankun/wujie、构建期联邦如 Module Federation）在隔离强度、通信成本与性能体验上如何取舍？</p><p>无 iframe 方案中的 Proxy 沙箱如何隔离多个子应用对 window 全局变量的读写，而 Shadow DOM 与 CSS 前缀作用域在弹窗挂载到 document.body 时为何容易失效？</p><p>使用 Module Federation 共享 React/Vue 等基础依赖时，如何通过 shared 版本协商策略避免多版本实例冲突与远程入口单点故障？</p>",
+      "checklist": {
+        "focus": [
+          "横向对比三类架构：iframe（原生强隔离但路由同步/弹窗裁切/白屏通信体验差）、Proxy 沙箱运行时容器（体验无缝但无法真正隔离原型污染与部分原生副作用）、Module Federation（模块级运行时按需共享，适合同技术栈或独立部署协作）",
+          "说明 Proxy 沙箱拦截 window 读写（区分单实例快照与多实例 Proxy fakeWindow）以及 Shadow DOM 面对挂载到 body 的全局弹窗（Modal/Tooltip）样式丢失与事件重定向（retargeting）痛点",
+          "阐述 Module Federation 的 remoteEntry 动态加载机制、shared 的 singleton/requiredVersion/strictVersion 版本协商，以及远程模块不可用时的 Error Boundary 降级容错"
+        ],
+        "followUps": [
+          "为什么基于 Proxy + with 的 JS 沙箱无法完全防御恶意代码，以及如何处理子应用卸载时残留的全局事件监听与定时器？",
+          "在什么团队规模与业务阶段下，其实根本不应该引入微前端，而更适合 Monorepo + 独立路由或普通组件包发布？"
+        ],
+        "pitfalls": [
+          "忽略弹窗、下拉菜单挂在 document.body 导致 Shadow DOM 或 scoped 前缀样式彻底失效的实际坑点",
+          "在没有组织拆分和独立发布诉求的小团队里强上微前端，引入成倍的联调、鉴权同步与首屏双份依赖开销"
+        ]
+      }
+    },
+    {
+      "order": 45,
+      "id": "FE45",
+      "slug": "fe-virtual-list-dynamic-height",
+      "title": "百万级数据虚拟列表与动态行高渲染方案",
+      "englishTitle": "Virtual List with Dynamic Row Heights",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端高频场景设计",
+      "difficulty": "medium",
+      "tags": [
+        "虚拟列表",
+        "动态行高",
+        "二分查找",
+        "长列表"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver",
+      "references": [
+        {
+          "title": "MDN · ResizeObserver",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver"
+        },
+        {
+          "title": "web.dev · Virtualize large lists",
+          "url": "https://web.dev/articles/virtualize-long-lists-react-window"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>面对十万甚至百万条数据且每行高度不固定的列表，如何设计预估行高、位置缓存数组、二分查找定位与 ResizeObserver 真实高度回填的完整虚拟滚动方案？</p><p>当用户在快速拖动滚动条或向上滚动触发上方未测量项高度修正时，如何消除短暂白屏（overscan）以及滚动位置跳动（Scroll Anchoring）？</p><p>当列表总高度超过浏览器单个 DOM 元素的 CSS 最大像素限制（如千万像素级别）时，如何通过虚拟滚动比例映射突破极限？</p>",
+      "checklist": {
+        "focus": [
+          "完整设计动态行高虚拟列表：初始化按 estimatedHeight 构建前缀和位置表 -> scroll 时用二分查找 O(log N) 定位 startIndex -> 渲染可视区 + 上下 overscan 缓冲区并用 transform translateY 偏移 -> 渲染后通过 ResizeObserver 测量真实高度并增量修正后续偏移",
+          "解决两大核心体验痛点：用合理 overscan 缓冲区和节流/rAF 缓解快速滚动白屏；当视口上方元素真实高度变化导致总偏移变化时，同步补偿 scrollTop 保持当前视觉锚点不跳动",
+          "说明超大列表触及浏览器最大元素高度上限（通常 15M–33M px 左右）时的虚拟比例缩放/分段映射解法"
+        ],
+        "followUps": [
+          "虚拟列表如何兼顾浏览器原生 Ctrl+F 页内查找、无障碍读屏器（ARIA rowcount/rowindex）以及列表项内部的表单焦点保持？",
+          "如果每次修改单个元素高度都线性更新整个后续前缀和数组（O(N)），在百万级数据下如何用树状数组（Fenwick Tree）或延迟修正优化到 O(log N)？"
+        ],
+        "pitfalls": [
+          "只讲定高虚拟列表的 Math.floor(scrollTop / itemHeight)，遇到不定高多行文本/图片撑开场景直接束手无策",
+          "直接修改列表项的 top 样式而非 transform: translateY，在高频滚动时引发频繁重排卡顿"
+        ]
+      },
+      "interviewFocus": "前端高频手写与系统设计双重必考题，动态行高回填、锚点防抖动与超大高度限制能瞬间拉开候选人档次。"
+    },
+    {
+      "order": 46,
+      "id": "FE46",
+      "slug": "fe-request-concurrency-retry-cancel",
+      "title": "前端请求并发控制、竞态取消与失败重试设计",
+      "englishTitle": "Request Concurrency, Cancellation and Retry",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端高频场景设计",
+      "difficulty": "easy",
+      "tags": [
+        "并发控制",
+        "AbortController",
+        "竞态条件",
+        "重试策略"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "references": [
+        {
+          "title": "MDN · AbortController",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+        },
+        {
+          "title": "MDN · Using the Fetch API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>如何设计一个支持最大并发数限制、按序返回结果且单个任务失败不阻塞队列的异步请求并发调度器？</p><p>在搜索联想、Tab 快速切换等高频触发场景下，如何利用 AbortController 或递增请求序号彻底消除“先发后至”引发的数据竞态覆盖？</p><p>封装网络层自动重试机制时，哪些错误允许重试、非幂等写请求应如何规避重复提交，以及指数退避加抖动（Exponential Backoff with Jitter）为何必不可少？</p>",
+      "checklist": {
+        "focus": [
+          "给出并发调度器核心设计：维护最大并发槽位、等待队列与固定索引结果数组，任一请求 finally 释放槽位立即拉起下一任务，保持结果与入参顺序一致",
+          "对比 AbortController（真正中断底层网络传输与释放连接，配合 AbortSignal.timeout 做超时控制）与请求版本号丢弃旧响应（适合不可取消的异步计算或复用缓存）",
+          "明确重试边界：仅对网络抖动/5xx/429 等可恢复错误及幂等请求（或带客户端 Idempotency-Key）重试，拒绝重试 4xx 业务错误，采用指数退避 + 随机抖动防止服务恢复瞬间的重试风暴"
+        ],
+        "followUps": [
+          "如果页面上三个独立组件在同一毫秒请求同一个用户信息接口，如何设计请求去重（In-flight Deduplication）机制复用同一个 Promise？",
+          "当遇到 HTTP 401 Token 过期时，如何在并发发出多个接口的场景下实现“仅触发一次静默刷新 Token，挂起其余请求并在刷新后无感重放”？"
+        ],
+        "pitfalls": [
+          "用 Promise.all 分批（每批全完成才发下一批）代替滑动窗口并发池，导致一个慢请求拖死整批并发吞吐",
+          "对非幂等的支付/创建订单 POST 请求盲目开启自动重试，引发线上重复下单事故"
+        ]
+      }
+    },
+    {
+      "order": 47,
+      "id": "FE47",
+      "slug": "fe-large-file-chunk-upload-resume",
+      "title": "大文件分片上传、秒传哈希与断点续传架构",
+      "englishTitle": "Chunked Large File Upload and Resume",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端高频场景设计",
+      "difficulty": "medium",
+      "tags": [
+        "大文件上传",
+        "分片",
+        "断点续传",
+        "秒传"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/Blob/slice",
+      "references": [
+        {
+          "title": "MDN · Blob.prototype.slice()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Blob/slice"
+        },
+        {
+          "title": "MDN · File API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/File_API"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>面对数 GB 级大文件上传，前端如何协同 Blob.slice 切片、并发池调度、服务端已传分片查询与合并接口，构建完整的断点续传闭环？</p><p>计算 GB 级文件的完整哈希（如 MD5/SHA-256）以支持“秒传”和完整性校验时，如何防止主线程假死与内存溢出（OOM）？</p><p>在真实弱网环境中，如何设计动态分片大小、单分片失败重试、上传暂停恢复以及最终合并校验的异常兜底？</p>",
+      "checklist": {
+        "focus": [
+          "串联完整上传协议：切片（Blob.slice） -> 计算文件指纹 -> 调用预检接口（已存在直接秒传，否则返回缺失分片索引列表） -> 并发池上传缺失分片 -> 全部成功后触发合并与校验",
+          "解决大文件算哈希的性能与内存瓶颈：流式逐片读取（FileReader/Blob.stream）配合增量哈希库，放入 Web Worker（或空闲时间切片）避免阻塞 UI 与一次性把整文件读入内存；必要时可采用抽样哈希初筛 + 服务端/后台全量校验权衡",
+          "完善工程鲁棒性：基于 AbortController 实现真正暂停、单分片独立指数退避重试、基于历史吞吐自适应调整 chunk 大小（如 2MB–10MB），以及分片级校验防传输损坏"
+        ],
+        "followUps": [
+          "仅用“首尾完整切片 + 中间抽样字节”计算抽样哈希来加速秒传判断，可能带来什么哈希碰撞风险，应如何规避误秒传？",
+          "若文件直接从浏览器直传对象存储（如 S3/OSS Multipart Upload），前端鉴权签名、分片 ETag 收集与服务端合并流程应如何调整？"
+        ],
+        "pitfalls": [
+          "在主线程直接 file.arrayBuffer() 一次性把 2GB 文件全部读进内存算哈希，导致标签页直接崩溃 OOM",
+          "只把已上传分片进度存在前端 localStorage，忽略跨设备续传与服务端临时分片已过期的真实状态不一致问题"
+        ]
+      },
+      "interviewFocus": "中高级前端场景设计王牌题，同时检验文件流、Worker 卸载、并发调度与前后端协议设计综合能力。"
+    },
+    {
+      "order": 48,
+      "id": "FE48",
+      "slug": "fe-rich-text-collaborative-editor",
+      "title": "富文本数据模型、选区维护与多人协同冲突消解",
+      "englishTitle": "Rich Text and Collaborative Editing",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端高频场景设计",
+      "difficulty": "hard",
+      "tags": [
+        "富文本",
+        "协同编辑",
+        "OT",
+        "CRDT"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/Selection",
+      "references": [
+        {
+          "title": "MDN · Selection API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Selection"
+        },
+        {
+          "title": "MDN · InputEvent",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/InputEvent"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>现代富文本编辑器（如 ProseMirror、Lexical、Slate）为何普遍放弃直接依赖浏览器原生 contenteditable 与 document.execCommand，转而维护独立的文档状态树与事务（Transaction）管道？</p><p>在处理中文/日文等输入法组合态（IME composition）与复杂选区（Selection/Range）同步时，前端容易踩到哪些跨浏览器不一致陷阱？</p><p>多人实时协同编辑中，OT（操作转换）与 CRDT（无冲突复制数据类型）在中心化依赖、离线合并能力、内存墓碑（Tombstone）开销与算法复杂度上有何核心取舍？</p>",
+      "checklist": {
+        "focus": [
+          "阐明原生 contenteditable 产出非规范 DOM、跨浏览器行为割裂且 execCommand 已废弃；现代架构以 Schema 约束的不可变/结构化文档模型为单一数据源，通过 beforeinput 拦截将编辑动作转为可撤销、可序列化的原子事务",
+          "指出 IME 组合输入期间（compositionstart 到 compositionend）绝不能粗暴覆盖或重排正在输入的 DOM 节点，否则会打断候选词上屏，需延迟模型同步并妥善映射逻辑选区与 DOM Selection",
+          "精准对比 OT（依赖中心服务器定序、数据结构轻量但变换矩阵组合复杂难验证）与 CRDT（如 Yjs/Automerge，天然支持去中心化与离线合并且满足强最终一致性，但存在唯一字符 ID 与墓碑元数据的内存与文档体积膨胀治理成本）"
+        ],
+        "followUps": [
+          "在协同编辑场景下，单人撤销（Undo）为何不能直接简单回退全局文档的最后一条操作，而必须基于局部操作逆变换或撤销栈隔离？",
+          "当多个用户同时编辑一段文本时，如何广播并平滑渲染远端协作者的实时光标与选区（Awareness），并在本地输入时保持远端光标位置准确偏移？"
+        ],
+        "pitfalls": [
+          "把富文本编辑器简单理解成给 div 加上 contenteditable=\"true\" 并直接把 innerHTML 存库",
+          "认为 CRDT 在所有维度都完胜 OT，忽略长生命周期高频编辑文档中墓碑压缩（GC）与状态快照存储的工程挑战"
+        ]
+      }
+    },
+    {
+      "order": 49,
+      "id": "FE49",
+      "slug": "fe-frontend-observability-rum-sourcemap",
+      "title": "前端监控 SDK、异常采集与 SourceMap 安全还原",
+      "englishTitle": "Frontend Observability and Error Tracking",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端高频场景设计",
+      "difficulty": "medium",
+      "tags": [
+        "前端监控",
+        "异常采集",
+        "SourceMap",
+        "RUM"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon",
+      "references": [
+        {
+          "title": "MDN · Navigator.sendBeacon()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon"
+        },
+        {
+          "title": "MDN · PerformanceObserver",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>设计一套完整的前端可观测性 SDK，需要覆盖哪些异常采集渠道（同步错误、资源加载失败、未捕获 Promise、框架边界与白屏检测），如何解决跨域脚本的 \"Script error.\" 盲区？</p><p>在页面卸载或崩溃前，如何结合 navigator.sendBeacon、fetch keepalive、批量聚合、采样率与限流策略保证上报可靠且不干扰主业务性能？</p><p>生产环境如何安全管理 SourceMap 以实现压缩堆栈的源码级还原，同时杜绝源码被外部直接下载泄露？</p>",
+      "checklist": {
+        "focus": [
+          "全面覆盖采集点：window.onerror（运行时错误）、捕获阶段监听 error（img/script 资源失败不冒泡）、unhandledrejection、React ErrorBoundary/Vue errorHandler 与 DOM 采样白屏检测；通过 script crossorigin=\"anonymous\" + 响应头 Access-Control-Allow-Origin 消除 Script error",
+          "阐述高可靠低侵入上报：正常态队列合并 + 空闲调度批量上报 + 失败防死循环熔断；页面退出监听 visibilitychange(hidden) + pagehide 使用 sendBeacon 或 fetch keepalive（避免依赖不可靠且破坏 bfcache 的 unload 事件）",
+          "说明 SourceMap 安全实践：构建时生成 hidden-source-map（不在产物末尾附带 sourceMappingURL），CI 自动上传 .map 文件到私有监控平台按 release 版本索引，线上静态 CDN 严禁暴露 .map 文件"
+        ],
+        "followUps": [
+          "为什么推荐使用 visibilitychange 和 pagehide 而不是 unload/beforeunload 作为移动端和桌面端页面退出上报的触发时机？",
+          "除了堆栈本身，如何在监控 SDK 中记录“用户行为面包屑（Breadcrumbs）”并在上报前做好隐私脱敏（PII 过滤）？"
+        ],
+        "pitfalls": [
+          "在冒泡阶段监听 window.addEventListener(\"error\")，结果漏掉所有静态资源加载失败错误（资源错误不冒泡，必须在捕获阶段拦截）",
+          "直接把带 sourceMappingURL 的 .map 文件一起部署到公网 CDN，导致业务源码完全裸奔"
+        ]
+      }
+    },
+    {
+      "order": 50,
+      "id": "FE50",
+      "slug": "fe-offline-first-sw-indexeddb-sync",
+      "title": "离线优先应用架构、Service Worker 与 IndexedDB 同步",
+      "englishTitle": "Offline-First Architecture with Service Worker",
+      "kind": "discussion",
+      "format": "questions-only",
+      "category": "前端高频场景设计",
+      "difficulty": "hard",
+      "tags": [
+        "PWA",
+        "Service Worker",
+        "IndexedDB",
+        "离线优先"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers",
+      "references": [
+        {
+          "title": "MDN · Using Service Workers",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers"
+        },
+        {
+          "title": "web.dev · Learn PWA Caching",
+          "url": "https://web.dev/learn/pwa/caching"
+        }
+      ],
+      "answerTemplate": "",
+      "content": "<p>Service Worker 的安装（install）、等待（waiting）与激活（activate）生命周期如何确保旧版客户端页面不被新版本缓存强行破坏，盲目调用 skipWaiting() 会引发什么线上故障？</p><p>针对静态外壳、用户业务接口与高频动态资源，Cache First、Network First 与 Stale-While-Revalidate 三类缓存策略应如何分层组合？</p><p>在离线优先（Offline-First）应用中，如何结合 IndexedDB 本地操作日志（Outbox 队列）、网络恢复同步与版本冲突检测，保证弱网或断网下的读写一致性？</p>",
+      "checklist": {
+        "focus": [
+          "讲清 SW 生命周期与双版本共存安全边界：默认新 SW 进入 waiting 直到所有旧标签页关闭才激活；若未经协调直接 skipWaiting() + clients.claim()，会导致旧 HTML 页面请求新缓存里不存在的旧哈希懒加载 chunk 而白屏，正确做法是提示用户刷新再发送 SKIP_WAITING 消息",
+          "按资源特征分层缓存：带哈希静态资源用 Cache First、实时强一致数据用 Network First + 离线兜底、列表/头像等容忍短暂旧数据场景用 Stale-While-Revalidate，并严格控制缓存条目上限与旧版本清理",
+          "设计离线写同步架构：本地写入 IndexedDB 即时反馈乐观 UI -> 持久化待同步 Outbox 队列（带客户端幂等操作 ID 与版本号/时间戳） -> 在线或 Background Sync 触发按序重放 -> 基于乐观锁（ETag/version）检测冲突并执行合并或提示用户裁决"
+        ],
+        "followUps": [
+          "如果线上发布了一个存在严重 Bug 的 Service Worker 脚本导致页面持续白屏或拦截异常，应如何快速实施线上熔断与紧急注销（Kill Switch）？",
+          "在多标签页同时打开同一个离线优先应用时，如何避免多个标签页并发执行同一个 IndexedDB 同步队列造成重复提交？"
+        ],
+        "pitfalls": [
+          "给 sw.js 文件本身配置了长效 HTTP 强缓存，导致用户浏览器长期拉不到新版本 Service Worker 陷入永久僵死",
+          "在离线写队列中只存最终对象全量覆盖而不带版本校验，多端同时离线编辑后上线同步时悄无声息地互相覆盖丢数据"
+        ]
+      }
+    }
+  ]
+}

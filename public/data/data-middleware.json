@@ -62,7 +62,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>一条 SELECT 从客户端发送到 MySQL，直到返回结果，会经历哪些阶段？</p><p>连接层、优化器、执行器和存储引擎各负责什么？</p>"
+      "content": "<p>一条 SELECT 从客户端发送到 MySQL，直到返回结果，会经历哪些阶段？</p><p>连接层、优化器、执行器和存储引擎各负责什么？</p>",
+      "checklist": {
+        "focus": [
+          "区分 Server 层（连接器、词法/语法解析、预处理、优化器、执行器）与存储引擎层的职责边界，并说明 MySQL 8.0+ 已移除查询缓存",
+          "说明优化器基于统计信息和成本模型生成执行计划（选索引、定 JOIN 顺序），执行器通过引擎 API 逐行迭代取数并做 Server 层过滤",
+          "点出连接复用（长连接/连接池）、权限校验时机以及结果集流式返回对客户端内存的影响"
+        ],
+        "followUps": [
+          "如果一条 SELECT 在执行器阶段才触发 Server 层过滤，怎么从 EXPLAIN 中看出来（如 Extra: Using where 与 rows/filtered）？",
+          "一条 UPDATE 语句与 SELECT 的执行链路差异在哪里，两阶段提交发生在哪个环节？"
+        ],
+        "pitfalls": [
+          "仍把“先查 Query Cache”当作 MySQL 8.x 的执行第一步",
+          "把索引选择误归功于存储引擎，忽视优化器与引擎统计信息交互的边界"
+        ]
+      }
     },
     {
       "order": 2,
@@ -86,7 +101,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>CHAR 与 VARCHAR、DECIMAL 与 FLOAT、DATETIME 与 TIMESTAMP 各有什么区别？</p><p>设计金额、手机号和创建时间字段时，你会如何选择？</p>"
+      "content": "<p>CHAR 与 VARCHAR、DECIMAL 与 FLOAT、DATETIME 与 TIMESTAMP 各有什么区别？</p><p>设计金额、手机号和创建时间字段时，你会如何选择？</p>",
+      "checklist": {
+        "focus": [
+          "区分定长 CHAR 与变长 VARCHAR 的存储长度前缀、尾部空格处理及行溢出（off-page）风险",
+          "说明 DECIMAL 定点精确存储与 FLOAT/DOUBLE 二进制浮点精度丢失的本质差异，金额优先 DECIMAL 或整数分",
+          "对比 DATETIME（8 字节、无时区、范围 1000–9999）与 TIMESTAMP（4 字节、存 UTC 按会话时区转换、2038 上限），手机号用 VARCHAR 而非 BIGINT 以保留前导零与区号"
+        ],
+        "followUps": [
+          "VARCHAR(255) 与 VARCHAR(20) 在磁盘上实际占用相近，为什么建表时仍不建议无脑开大长度？",
+          "跨时区业务用 DATETIME 还是 TIMESTAMP，如何在不踩 2038 限制的前提下保证时区一致？"
+        ],
+        "pitfalls": [
+          "认为 VARCHAR(255) 和 VARCHAR(20) 内存开销相同，忽略临时表和排序缓冲区按最大定义长度分配内存",
+          "误以为 INT(11) 限制了整数取值范围，实际上它只是显示宽度且在 MySQL 8.0.17+ 已被弃用"
+        ]
+      }
     },
     {
       "order": 3,
@@ -110,7 +140,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>主键和唯一索引有哪些区别？</p><p>NULL 会怎样影响比较、COUNT、唯一约束和索引查询？</p>"
+      "content": "<p>主键和唯一索引有哪些区别？</p><p>NULL 会怎样影响比较、COUNT、唯一约束和索引查询？</p>",
+      "checklist": {
+        "focus": [
+          "明确主键兼具非空、唯一且在 InnoDB 中决定聚簇索引组织方式，每表至多一个；唯一索引允许多个且默认允许多个 NULL",
+          "解释 SQL 三值逻辑：NULL 与任何值（含 NULL）用 = / != 比较都得 UNKNOWN，必须用 IS NULL / <=>；COUNT(*) 计全行而 COUNT(col) 忽略 NULL",
+          "说明唯一索引下多个 NULL 不冲突的原因，以及可空列在索引中占用额外 NULL bitmap 且可能影响 NOT IN 语义"
+        ],
+        "followUps": [
+          "为什么 WHERE col NOT IN (subquery) 在子查询返回哪怕一个 NULL 时会整条查不出结果？",
+          "业务上需要“软删除 + 唯一约束”时，把 deleted_at 设为 NULL 还是 0/时间戳，各有什么坑？"
+        ],
+        "pitfalls": [
+          "误以为唯一索引最多只能存一个 NULL 值",
+          "认为 IS NULL 一定无法走索引（InnoDB 二级索引其实会存 NULL，满足成本条件可走 ref）"
+        ]
+      }
     },
     {
       "order": 4,
@@ -134,7 +179,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>InnoDB 的聚簇索引和二级索引分别保存什么？</p><p>没有显式主键时如何组织数据，主键宽度又会带来哪些影响？</p>"
+      "content": "<p>InnoDB 的聚簇索引和二级索引分别保存什么？</p><p>没有显式主键时如何组织数据，主键宽度又会带来哪些影响？</p>",
+      "interviewFocus": "聚簇索引决定了 InnoDB 的物理存储与回表成本，是理解主键设计和二级索引开销的根基。",
+      "checklist": {
+        "focus": [
+          "说明 InnoDB 聚簇索引叶子节点直接存完整行记录，二级索引叶子节点存索引列 + 主键值，查非覆盖列必须按主键二次回表",
+          "说清无显式主键时的兜底规则：优先选第一个非空唯一索引，否则隐式生成 6 字节单调递增的 row_id",
+          "量化主键宽度与有序性的影响：主键越宽所有二级索引体积成倍膨胀；随机主键（如 UUIDv4）会导致频繁页分裂与聚簇碎片"
+        ],
+        "followUps": [
+          "如果业务必须用分布式 ID 做主键，UUIDv4、UUIDv7 和雪花算法在 InnoDB 写入局部性上有什么差异？",
+          "隐式 row_id 在全局共享自增序列达到上限时会发生什么，为什么生产表必须显式定义主键？"
+        ],
+        "pitfalls": [
+          "把二级索引叶子节点误说成存“磁盘物理地址/行指针”，忽略页分裂后地址会变动",
+          "只关注主键本身大小，忘了每多建一条二级索引就会多冗余一份主键值"
+        ]
+      }
     },
     {
       "order": 5,
@@ -158,7 +219,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>InnoDB 为什么使用 B+ 树组织常见索引？</p><p>与二叉搜索树、B 树和哈希索引相比，它在等值、范围查询与磁盘访问上有哪些取舍？</p>"
+      "content": "<p>InnoDB 为什么使用 B+ 树组织常见索引？</p><p>与二叉搜索树、B 树和哈希索引相比，它在等值、范围查询与磁盘访问上有哪些取舍？</p>",
+      "interviewFocus": "B+ 树选型考察对磁盘页 I/O、树高扇出与范围扫描的底层理解，是数据库索引题的高频切入点。",
+      "checklist": {
+        "focus": [
+          "从磁盘页（InnoDB 默认 16KB）角度解释高扇出：非叶子节点只存键和页指针不存数据，使千万级数据仅需 3–4 层树高即可定位",
+          "对比 B 树（非叶存数据导致单页键数少、树高增加且范围查询需中序回溯）与 B+ 树（叶子双向链表串联，范围/排序顺序扫描高效）",
+          "对比哈希索引（O(1) 等值但不支持范围、前缀和排序）与二叉搜索树/红黑树（每节点仅两分支，磁盘随机 I/O 次数过高）"
+        ],
+        "followUps": [
+          "按 InnoDB 默认 16KB 页和 BIGINT 主键估算，3 层 B+ 树大约能存多少行数据，单行大小如何影响这个数字？",
+          "既然 B+ 树这么好，InnoDB 为什么还内置了自适应哈希索引（AHI），它解决什么瓶颈？"
+        ],
+        "pitfalls": [
+          "只背“B+ 树更矮”却算不出扇出差异的根因（非叶子节点不存行数据）",
+          "宣称“InnoDB 不支持哈希索引”，忽略自适应哈希索引（AHI）与 Memory 引擎的区分"
+        ]
+      }
     },
     {
       "order": 6,
@@ -182,7 +259,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>ACID 分别描述什么性质？</p><p>在 MySQL 8.4 的 InnoDB 中，这些性质分别依赖哪些机制，是否还需要业务代码配合？</p>"
+      "content": "<p>ACID 分别描述什么性质？</p><p>在 MySQL 8.4 的 InnoDB 中，这些性质分别依赖哪些机制，是否还需要业务代码配合？</p>",
+      "checklist": {
+        "focus": [
+          "准确区分 ACID 四属性：原子性靠 undo log 回滚、持久性靠 redo log + WAL 与刷盘策略、隔离性靠 MVCC + 锁机制",
+          "点出一致性（C）并非纯引擎特性，而是 A/I/D 叠加约束（唯一/外键/检查约束）与业务代码正确性共同保证的结果",
+          "说明业务代码仍需处理幂等重试、合理界定事务边界，避免把外部 RPC 放进数据库事务里破坏原子语义"
+        ],
+        "followUps": [
+          "如果 innodb_flush_log_at_trx_commit 设为 2，崩溃时哪个 ACID 属性会先被打破，边界在哪里？",
+          "事务内部捕获了 SQL 异常却没有回滚直接提交，原子性还会自动生效吗？"
+        ],
+        "pitfalls": [
+          "把一致性（C）简单等同于“数据库自动保证数据不出错”，忽略业务约束和并发竞态",
+          "误以为 binlog 负责崩溃恢复的持久性（真正负责 InnoDB 崩溃前滚的是 redo log）"
+        ]
+      }
     },
     {
       "order": 7,
@@ -206,7 +298,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>四种事务隔离级别有哪些区别？</p><p>脏读、不可重复读和幻读分别是什么，InnoDB 默认采用哪种隔离级别？</p>"
+      "content": "<p>四种事务隔离级别有哪些区别？</p><p>脏读、不可重复读和幻读分别是什么，InnoDB 默认采用哪种隔离级别？</p>",
+      "checklist": {
+        "focus": [
+          "清晰定义脏读（读未提交）、不可重复读（同事务两次读同一行值变）与幻读（同事务同条件范围读出现新行）",
+          "对照 SQL 标准四种隔离级别（RU/RC/RR/Serializable）及各自允许或禁止的并发异常",
+          "说明 InnoDB 默认采用 REPEATABLE READ，并通过 MVCC + next-key lock 在绝大多数场景下避免幻读"
+        ],
+        "followUps": [
+          "为什么很多互联网公司会把线上 MySQL 隔离级别从默认的 RR 调成 RC，这样改的利弊是什么？",
+          "在 RR 级别下，是否真能 100% 杜绝所有形式的幻读（比如先快照读再 UPDATE 后再快照读）？"
+        ],
+        "pitfalls": [
+          "混淆不可重复读（针对已有行的 UPDATE）和幻读（针对范围的 INSERT/DELETE）",
+          "笼统地说“InnoDB 的 RR 彻底解决了幻读”，忽略快照读与当前读混用触发的写后可见现象"
+        ]
+      }
     },
     {
       "order": 8,
@@ -230,7 +337,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>INNER JOIN 与 LEFT JOIN 的结果有什么区别？</p><p>WHERE 与 HAVING、COUNT(*) 与 COUNT(列)、UNION 与 UNION ALL 分别有什么区别？</p>"
+      "content": "<p>INNER JOIN 与 LEFT JOIN 的结果有什么区别？</p><p>WHERE 与 HAVING、COUNT(*) 与 COUNT(列)、UNION 与 UNION ALL 分别有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "区分 INNER JOIN 与 LEFT JOIN 的保留语义，尤其强调 LEFT JOIN 中对右表条件放在 ON 与 WHERE 的结果差异",
+          "说明 WHERE 在分组聚合前过滤行（可用索引）、HAVING 在 GROUP BY 后过滤分组；COUNT(*) / COUNT(1) 计全行而 COUNT(col) 跳过 NULL",
+          "对比 UNION（去重，隐含临时表/排序开销）与 UNION ALL（直接拼接，无去重成本）"
+        ],
+        "followUps": [
+          "为什么 LEFT JOIN 右表字段写在 WHERE 里容易退化成 INNER JOIN，什么时候需要把条件放回 ON？",
+          "在 InnoDB 中 COUNT(*) 会如何选择扫描哪个索引，为什么不建议用 COUNT(非索引列)？"
+        ],
+        "pitfalls": [
+          "流传“COUNT(1) 比 COUNT(*) 快”的过时误解（InnoDB 优化器对二者一视同仁）",
+          "在确定无重复数据时仍习惯性写 UNION，白白引入去重临时表与排序开销"
+        ]
+      }
     },
     {
       "order": 9,
@@ -254,7 +376,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>索引 (a, b, c) 遇到不同查询条件时，哪些列能用于定位、过滤或排序？</p><p>范围条件、跳跃扫描与最左前缀规则之间是什么关系？</p>"
+      "content": "<p>索引 (a, b, c) 遇到不同查询条件时，哪些列能用于定位、过滤或排序？</p><p>范围条件、跳跃扫描与最左前缀规则之间是什么关系？</p>",
+      "interviewFocus": "联合索引设计直接决定核心查询性能，面试官常借此考察最左前缀、范围截断与排序消除的实战判断。",
+      "checklist": {
+        "focus": [
+          "以 (a, b, c) 为例，分清用于索引定位（key_len 命中）、索引内过滤（ICP）和消除 filesort 的列边界",
+          "说明等值条件顺序无关（优化器会重排），但遇到范围条件（>、<、BETWEEN、LIKE 'x%'）后右侧列无法用于树查找定位（IN 属于多点等值通常可继续用右列）",
+          "点出 MySQL 8.0+ 的 Index Skip Scan（跳跃扫描）前提：前导列基数很低且满足覆盖索引等特定条件，不能替代合理的索引列顺序"
+        ],
+        "followUps": [
+          "对联合索引 (a, b, c)，查询 WHERE a = 1 AND b > 10 ORDER BY c 能消除 filesort 吗？为什么？",
+          "如果经常查 WHERE a = 1 AND c = 2，把索引设计成 (a, b, c) 还是 (a, c, b)，你会依据什么指标决定？"
+        ],
+        "pitfalls": [
+          "把“范围查询后右侧列完全失效”绝对化，忽略 MySQL 5.6+ 的索引下推（ICP）仍能用右侧列做过滤",
+          "误以为 SQL 中 WHERE b = 1 AND a = 2 违反最左前缀（优化器会自动调整等值条件顺序）"
+        ]
+      }
     },
     {
       "order": 10,
@@ -278,7 +416,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>SQL 中出现函数、隐式类型转换、前导通配符或 OR 时，索引使用可能如何变化？</p><p>如何区分索引无法有效利用与优化器主动选择全表扫描？</p>"
+      "content": "<p>SQL 中出现函数、隐式类型转换、前导通配符或 OR 时，索引使用可能如何变化？</p><p>如何区分索引无法有效利用与优化器主动选择全表扫描？</p>",
+      "checklist": {
+        "focus": [
+          "归类语法/语义导致无法走索引定位的典型原因：对索引列做函数/运算、隐式类型转换（如字符列传数字触发全表转浮点）、前导通配符 LIKE '%x'、OR 中含无索引列",
+          "区分“技术上不能用索引”与“优化器算成本后主动放弃索引”（如命中率过高导致随机回表成本超过顺序全表扫描、表极小、统计信息陈旧）",
+          "说明验证思路：结合 EXPLAIN 的 possible_keys/key、OPTIMIZER_TRACE 与直方图/统计信息判断优化器为何放弃索引"
+        ],
+        "followUps": [
+          "为什么 VARCHAR 类型的手机号字段用 WHERE phone = 13800138000 会索引失效，而 INT 类型用 WHERE id = '123' 却还能走索引？",
+          "发现优化器选错索引时，ANALYZE TABLE、改写 SQL 与 FORCE INDEX 三种手段怎么排优先级？"
+        ],
+        "pitfalls": [
+          "把所有不走索引都归咎于“索引失效”，忽视高选择性过低时全表扫描本身更快的成本事实",
+          "随意在业务 SQL 中写死 FORCE INDEX，导致数据分布变化后性能反而雪崩"
+        ]
+      }
     },
     {
       "order": 11,
@@ -302,7 +455,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>什么情况下需要回表？</p><p>覆盖索引与索引条件下推分别减少哪类开销，能否用一条联合索引查询说明区别？</p>"
+      "content": "<p>什么情况下需要回表？</p><p>覆盖索引与索引条件下推分别减少哪类开销，能否用一条联合索引查询说明区别？</p>",
+      "interviewFocus": "回表、覆盖索引与 ICP 是慢 SQL 调优最常用的三把斧，能直接看出候选人对 InnoDB 索引执行细节的掌握深度。",
+      "checklist": {
+        "focus": [
+          "解释回表本质：二级索引叶子节点不含查询所需的全部列，需拿主键值回到聚簇索引做随机 I/O 读取整行",
+          "对比覆盖索引（Extra: Using index，所有所需列都在二级索引内，彻底省去回表）与索引下推 ICP（Extra: Using index condition，在引擎层先用索引内剩余列过滤，只对匹配行回表）",
+          "能用 (a, b, c) 具体举例：SELECT a, b, c WHERE a=1 AND c=2 是覆盖索引；SELECT * WHERE a=1 AND b>5 AND c=2 通过 ICP 用 c 减少回表次数"
+        ],
+        "followUps": [
+          "为了实现覆盖索引把 6 个字段都塞进联合索引，会带来哪些副作用（写放大、页分裂、内存缓冲池命中率）？",
+          "ICP 在什么场景下无法生效（例如聚簇索引本身、子查询条件、函数/触发器依赖的列）？"
+        ],
+        "pitfalls": [
+          "把覆盖索引和索引下推混为一谈，说不清一个“消除回表”、一个“减少回表次数”",
+          "只看 EXPLAIN 的 type=ref 就以为性能很好，忽略回表几十万次带来的大量随机磁盘读"
+        ]
+      }
     },
     {
       "order": 12,
@@ -326,7 +495,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>你会如何使用 EXPLAIN 和 EXPLAIN ANALYZE 定位慢 SQL？</p><p>估算行数与实际行数偏差很大时，会检查哪些信息？</p>"
+      "content": "<p>你会如何使用 EXPLAIN 和 EXPLAIN ANALYZE 定位慢 SQL？</p><p>估算行数与实际行数偏差很大时，会检查哪些信息？</p>",
+      "checklist": {
+        "focus": [
+          "掌握 EXPLAIN 关键列：type（const/eq_ref/ref/range/index/ALL）、key、key_len、rows、filtered 及 Extra（Using index/temporary/filesort）",
+          "说明 EXPLAIN ANALYZE（MySQL 8.0.18+）会真实执行 SQL，能对比每个算子的估算行数与实际耗时、实际扫描行数和循环次数",
+          "指出估算行数与实际偏差大时的排查方向：统计信息过期（innodb_stats_persistent）、数据倾斜（缺失直方图）、多列相关性假设失真与回表过滤估算偏差"
+        ],
+        "followUps": [
+          "线上慢查询不敢直接跑 EXPLAIN ANALYZE 怎么办，有什么安全替代手段？",
+          "EXPLAIN 中 type=index 和 type=ALL 有什么区别，为什么 type=index 有时依然很慢？"
+        ],
+        "pitfalls": [
+          "把 type=index 误认为“高效走了索引”，其实它是全索引树扫描",
+          "在生产库直接对慢写/超大查询跑 EXPLAIN ANALYZE 导致线上拖垮或锁阻塞"
+        ]
+      }
     },
     {
       "order": 13,
@@ -350,7 +534,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>InnoDB 如何利用版本信息、undo log 和 Read View 判断记录可见性？</p><p>READ COMMITTED 与 REPEATABLE READ 的快照行为有什么区别？</p>"
+      "content": "<p>InnoDB 如何利用版本信息、undo log 和 Read View 判断记录可见性？</p><p>READ COMMITTED 与 REPEATABLE READ 的快照行为有什么区别？</p>",
+      "interviewFocus": "MVCC 是 InnoDB 高并发读写不互斥的核心机制，也是理解 RC 与 RR 行为差异的关键。",
+      "checklist": {
+        "focus": [
+          "说明每行隐藏字段（trx_id、roll_pointer）如何串联 undo log 版本链，以及 Read View 的四个核心字段（m_ids、min_trx_id、max_trx_id、creator_trx_id）",
+          "能完整推导可见性判断逻辑：trx_id == creator 或 < min_trx_id 可见；>= max_trx_id 不可见；落入区间看是否在 m_ids 中，不可见则沿 roll_pointer 回溯旧版本",
+          "精准区分 RC 与 RR 的快照时机：RC 每条 SELECT 生成新 Read View，RR 仅在事务内第一次快照读时生成并复用同一 Read View"
+        ],
+        "followUps": [
+          "如果在 RR 事务里，先执行了一次快照读，随后执行 UPDATE 更新了另一事务刚提交的行，再次快照读为什么能看到新值？",
+          "undo log 版本链过长会导致什么问题，purge 线程什么时候才能安全清理旧版本？"
+        ],
+        "pitfalls": [
+          "误以为开启 BEGIN/START TRANSACTION 那一刻就创建了 Read View（默认是第一条快照读才创建，除非用 WITH CONSISTENT SNAPSHOT）",
+          "把 MVCC 当成“对所有读都生效”，忘了当前读（UPDATE/DELETE/FOR UPDATE）不走 Read View"
+        ]
+      }
     },
     {
       "order": 14,
@@ -374,7 +574,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>普通 SELECT、SELECT FOR UPDATE 和 UPDATE 的读写行为有什么区别？</p><p>在 REPEATABLE READ 下，快照读与锁定读分别如何处理幻读？</p>"
+      "content": "<p>普通 SELECT、SELECT FOR UPDATE 和 UPDATE 的读写行为有什么区别？</p><p>在 REPEATABLE READ 下，快照读与锁定读分别如何处理幻读？</p>",
+      "checklist": {
+        "focus": [
+          "区分快照读（普通 SELECT，读历史一致快照不加行锁）与当前读（SELECT FOR UPDATE/SHARE、UPDATE、DELETE、INSERT，读最新已提交版本并加锁）",
+          "说明 RR 下快照读靠复用 Read View 防止其他事务新插入行可见，当前读靠 next-key lock 锁住记录与间隙防止并发插入幻行",
+          "指出 RR 下的“伪幻读”场景：事务 A 先快照读未见行 X，事务 B 插入 X 提交，事务 A 对包含 X 的范围执行 UPDATE 后，X 的 trx_id 变为 A 从而在后续快照读中“冒出来”"
+        ],
+        "followUps": [
+          "如果业务需要在事务一开始就防幻读并准备后续修改，应该怎么写 SQL 避免快照读与当前读混用？",
+          "MySQL 8.0 引入的 SELECT ... FOR UPDATE NOWAIT 和 SKIP LOCKED 分别适合什么并发场景？"
+        ],
+        "pitfalls": [
+          "认为普通 SELECT 也会加共享锁，或认为 UPDATE 读取的是事务开始时的快照版本",
+          "在 RR 下盲目相信“绝对不会出现幻读”，忽略先快照读后当前读更新同一范围的经典边界"
+        ]
+      }
     },
     {
       "order": 15,
@@ -398,7 +613,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 MySQL 8.4 / InnoDB 的 REPEATABLE READ 下，记录锁、间隙锁和 next-key lock 分别锁住什么？</p><p>唯一索引等值查询、范围查询和未命中记录时，加锁范围可能怎样变化？</p>"
+      "content": "<p>在 MySQL 8.4 / InnoDB 的 REPEATABLE READ 下，记录锁、间隙锁和 next-key lock 分别锁住什么？</p><p>唯一索引等值查询、范围查询和未命中记录时，加锁范围可能怎样变化？</p>",
+      "interviewFocus": "InnoDB 行锁加锁规则是排查线上锁等待与死锁的必备功底，面试常考具体 SQL 的锁范围推导。",
+      "checklist": {
+        "focus": [
+          "定义记录锁（锁索引记录本身）、间隙锁（锁开区间间隙防插入，彼此兼容不互斥）与临键锁（前开后闭区间，记录锁 + 间隙锁）",
+          "说清 RR 下的加锁演进：唯一索引等值命中退化为记录锁；唯一索引等值未命中退化为间隙锁；普通索引等值命中加临键锁并向右扫描到第一个不满足记录加间隙锁；范围查询按扫描边界加临键锁",
+          "强调 InnoDB 行锁是加在索引记录上的：若查询未走索引，会退化为扫描聚簇索引并锁住大量记录甚至全表间隙"
+        ],
+        "followUps": [
+          "两个事务同时对同一不存在的主键执行 SELECT ... FOR UPDATE，随后都尝试 INSERT 这条记录，为什么会死锁？",
+          "把隔离级别改为 READ COMMITTED 后，间隙锁是否就完全不存在了（外键与唯一键冲突检查除外）？"
+        ],
+        "pitfalls": [
+          "误以为间隙锁之间互斥（实际上多个事务可以同时持有同一间隙的间隙锁，真正冲突的是插入意向锁与间隙锁）",
+          "以为行锁是直接锁“表里的某一行数据”，忽略无索引或二级索引回表时同时锁住二级索引与聚簇索引的细节"
+        ]
+      }
     },
     {
       "order": 16,
@@ -422,7 +653,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>死锁与锁等待超时有什么区别？</p><p>如何获取等待链并定位死锁原因，长事务又会影响哪些资源和后台工作？</p>"
+      "content": "<p>死锁与锁等待超时有什么区别？</p><p>如何获取等待链并定位死锁原因，长事务又会影响哪些资源和后台工作？</p>",
+      "checklist": {
+        "focus": [
+          "区分死锁（循环等待，InnoDB 死锁检测主动回滚代价较小事务并立刻报错 1213）与锁等待超时（单向阻塞超过 innodb_lock_wait_timeout 报错 1205）",
+          "给出标准排查链路：SHOW ENGINE INNODB STATUS 看 LATEST DETECTED DEADLOCK，结合 performance_schema.data_locks / data_lock_waits 与 information_schema.innodb_trx 还原等待链",
+          "全面列举长事务危害：阻碍 purge 导致 undo log 膨胀、放大行锁持有时间引发级联阻塞、拖慢主从延迟、占用连接池并增加崩溃恢复时间"
+        ],
+        "followUps": [
+          "高并发写入热点行时，InnoDB 死锁检测本身也可能打满 CPU，有什么应对手段？",
+          "如何从 SQL 编写与事务设计层面系统性降低死锁概率？"
+        ],
+        "pitfalls": [
+          "遇到 1205 锁等待超时就当成死锁去查 LATEST DETECTED DEADLOCK，结果什么都看不到",
+          "只觉得长事务“占连接”，忽略未提交只读长事务也会阻止整个实例的 undo purge"
+        ]
+      }
     },
     {
       "order": 17,
@@ -446,7 +692,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>为什么 LIMIT 配合很大的 OFFSET 可能越来越慢？</p><p>游标分页需要怎样的排序与索引条件，如何处理排序值重复和数据变化？</p>"
+      "content": "<p>为什么 LIMIT 配合很大的 OFFSET 可能越来越慢？</p><p>游标分页需要怎样的排序与索引条件，如何处理排序值重复和数据变化？</p>",
+      "checklist": {
+        "focus": [
+          "剖析 LIMIT offset, size 慢的根因：Server 层或引擎层需扫描并回表前 offset + size 行，再丢弃前 offset 行，I/O 与排序成本随页码线性暴涨",
+          "说明两类主流优化：延迟关联（先走覆盖索引拿主键再 JOIN 回表）与游标/Seek 分页（基于有序唯一键 WHERE id > last_id LIMIT size，把 O(offset) 降为 O(log N)）",
+          "处理排序列不唯一与数据变动：用复合游标 (sort_col, id) > (last_val, last_id) 保证严格全序，避免翻页漏行或重复"
+        ],
+        "followUps": [
+          "如果产品坚持要支持“随机跳到第 500 页”，游标分页用不了时你会如何折中？",
+          "用 (created_at, id) 做游标分页时，联合索引和 WHERE 条件该怎么写才能走 range 而不退化？"
+        ],
+        "pitfalls": [
+          "只按非唯一字段（如 created_at）做游标分页，导致相同时间戳记录跨页时丢数据或重复",
+          "误以为加了索引就能解决 LIMIT 1000000, 20 的性能问题，忽略二级索引回表百万次的开销"
+        ]
+      }
     },
     {
       "order": 18,
@@ -474,7 +735,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>redo log、undo log 和 binlog 分别解决什么问题？</p><p>InnoDB 事务提交如何协调存储引擎与 binlog，持久化配置如何影响崩溃后的结果？</p>"
+      "content": "<p>redo log、undo log 和 binlog 分别解决什么问题？</p><p>InnoDB 事务提交如何协调存储引擎与 binlog，持久化配置如何影响崩溃后的结果？</p>",
+      "interviewFocus": "三类日志与两阶段提交串联了存储引擎、崩溃恢复与主从复制，是考察 MySQL 内核理解的分水岭。",
+      "checklist": {
+        "focus": [
+          "明确三日志职责：redo log（InnoDB 物理/逻辑页修改，循环写，保崩溃恢复持久性）、undo log（逻辑反向日志，保回滚与 MVCC）、binlog（Server 层逻辑日志，追加写，保主从复制与归档 PITR）",
+          "讲清内部 XA 两阶段提交：redo prepare → 写 binlog 并刷盘 → redo commit，确保崩溃恢复时主库与从库数据不劈裂",
+          "说明“双 1”配置（innodb_flush_log_at_trx_commit=1 与 sync_binlog=1）及降级为 0/2 或 N>1 时在宕机/断电场景下的数据丢失窗口"
+        ],
+        "followUps": [
+          "崩溃恢复时发现一条 redo log 处于 prepare 状态但没有 commit 标记，InnoDB 如何决定提交还是回滚它？",
+          "开启双 1 后磁盘 fsync 成为瓶颈，MySQL 的组提交（Group Commit）是如何缓解这个问题的？"
+        ],
+        "pitfalls": [
+          "把崩溃恢复依赖说成 binlog，忽略 binlog 没有 crash-safe 能力且不支持直接恢复脏页",
+          "只背“双 1 最安全”却说不清非双 1 在进程崩溃 vs 机器掉电两种故障下分别会丢什么数据"
+        ]
+      }
     },
     {
       "order": 19,
@@ -498,7 +775,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>MySQL 复制的大致流程是什么，异步复制与半同步复制有哪些区别？</p><p>如何判断复制延迟的来源，并处理刚写入后从副本读不到数据的问题？</p>"
+      "content": "<p>MySQL 复制的大致流程是什么，异步复制与半同步复制有哪些区别？</p><p>如何判断复制延迟的来源，并处理刚写入后从副本读不到数据的问题？</p>",
+      "checklist": {
+        "focus": [
+          "串起主从复制三线程链路：主库 dump 线程发 binlog → 从库 IO 线程写 relay log → 从库 SQL/Coordinator+Worker 线程重放；对比异步与半同步（after_sync vs after_commit）在主库宕机时的丢数据风险",
+          "定位复制延迟来源：主库大事务/无主键表批量更新、从库单线程或并行复制并发度不足（WRITESET）、从库读压力/磁盘 I/O 竞争与网络带宽",
+          "给出写后读一致性的分级策略：核心强一致走主库、关键链路用 GTID/位点等待（WAIT_FOR_EXECUTED_GTID_SET）、短暂窗口路由主库或缓存兜底"
+        ],
+        "followUps": [
+          "半同步复制在等待从库 ACK 超时后会降级为异步复制，这会带来什么隐患，线上怎么监控？",
+          "主库执行一个 100 万行的 UPDATE 耗时 20 秒，为什么从库延迟曲线会呈锯齿状突然飙升？"
+        ],
+        "pitfalls": [
+          "误以为半同步复制能保证从库“已经重放完成、立刻可读”（半同步只保证 relay log 落盘，不保证 SQL 线程回放完）",
+          "所有接口都简单粗暴“强制读主”，失去读写分离的意义并把主库打垮"
+        ]
+      }
     },
     {
       "order": 20,
@@ -522,7 +814,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何评估大表加索引或改字段时的锁、耗时和磁盘风险？</p><p>分区表与应用层分库分表有什么区别，分别适合解决什么问题？</p>"
+      "content": "<p>如何评估大表加索引或改字段时的锁、耗时和磁盘风险？</p><p>分区表与应用层分库分表有什么区别，分别适合解决什么问题？</p>",
+      "checklist": {
+        "focus": [
+          "评估大表 DDL 风险：区分 INSTANT / INPLACE / COPY 算法，关注元数据锁（MDL）排队导致雪崩、临时表磁盘空间翻倍与主从复制延迟放大，大变更优先 pt-osc / gh-ost",
+          "对比分区表（单实例内按分区裁剪、便于按时间 DROP 分区归档，但仍受单机 CPU/I/O/连接限制）与应用层分库分表（突破单机容量与写吞吐上限）",
+          "点出分库分表的核心代价：分片键选择与数据倾斜、跨分片 JOIN/分页/聚合受限、全局唯一 ID 与分布式事务复杂度"
+        ],
+        "followUps": [
+          "为什么即便是 ALGORITHM=INPLACE 的加索引操作，在长事务存在时仍可能阻塞整张表的后续读写？",
+          "gh-ost 相比 pt-online-schema-change 为什么更适合高负载大表，它的核心机制是什么？"
+        ],
+        "pitfalls": [
+          "以为 MySQL 8.0 的 Online DDL 全程完全不加锁，忽略开始和结束阶段仍需获取 MDL 写锁",
+          "单表刚到几百万行就盲目上分库分表，而未先做索引优化、归档冷数据或读写分离"
+        ]
+      }
     },
     {
       "order": 21,
@@ -546,7 +853,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>String、Hash、List、Set 和 Sorted Set 各适合哪些业务场景？</p><p>做计数器、购物车、去重和排行榜时，你会如何建模？</p>"
+      "content": "<p>String、Hash、List、Set 和 Sorted Set 各适合哪些业务场景？</p><p>做计数器、购物车、去重和排行榜时，你会如何建模？</p>",
+      "checklist": {
+        "focus": [
+          "准确匹配五种基础类型与场景：String（缓存/分布式计数器 INCR/分布式锁）、Hash（对象局部字段读写如购物车）、List（有限长度消息队列/时间线）、Set（标签/共同关注交并差）、ZSet（排行榜/延迟队列）",
+          "能给出具体建模与关键命令：计数器用 INCRBY 配合 TTL；购物车用 Hash(userId -> skuId:qty)；去重小规模用 Set、超大规模考虑 HyperLogLog 或 Bitmap；排行榜用 ZADD/ZREVRANGE",
+          "关注边界：单键元素膨胀（避免变成大键）、ZSet 同分排序规则与 Hash 字段级过期（Redis 7.4+ 才支持）"
+        ],
+        "followUps": [
+          "排行榜要求“分数相同时，先达到该分数的排前面”，ZSet 默认按字典序排怎么处理？",
+          "统计亿级日活 UV 时，为什么不能直接用 Set，改用 HyperLogLog 或 Bitmap 各有什么取舍？"
+        ],
+        "pitfalls": [
+          "把整个大 JSON 塞进 String 却频繁改其中单个字段，或者反过来把几十万条记录塞进一个 Hash 造出 BigKey",
+          "误以为 Redis 的 Hash 在所有版本里都能给单个 field 单独设 TTL"
+        ]
+      }
     },
     {
       "order": 22,
@@ -570,7 +892,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Redis 的数据类型与内部编码是什么关系？</p><p>如何查看一个键的编码，为什么相同数据类型可能采用不同的内部结构？</p>"
+      "content": "<p>Redis 的数据类型与内部编码是什么关系？</p><p>如何查看一个键的编码，为什么相同数据类型可能采用不同的内部结构？</p>",
+      "checklist": {
+        "focus": [
+          "区分对外逻辑数据类型（String/Hash/List/Set/ZSet）与底层内部编码（int/embstr/raw、listpack/hashtable、quicklist、intset/listpack、skiplist），用 OBJECT ENCODING 查看",
+          "说明动态编码转换的原因：在元素数量少且体积小时用紧凑连续内存结构（如 listpack/intset）省内存并提升缓存局部性，超过阈值后自动转为支持高效随机操作的结构（如 hashtable/skiplist）",
+          "点出编码转换通常是单向的（升级后一般不自动降级），以及 embstr 超过 44 字节转为 raw 的内存分配差异"
+        ],
+        "followUps": [
+          "为什么 Redis 7.0 用 listpack 全面替代 ziplist，ziplist 的级联更新问题具体是怎么发生的？",
+          "ZSet 为什么同时维护 dict（哈希表）和 skiplist（跳表），缺哪一个会怎样？"
+        ],
+        "pitfalls": [
+          "背错版本细节：把 Redis 7.x 的 Hash/ZSet 小编码仍说成 ziplist，忽略 listpack 演进",
+          "以为把大 Hash 删到只剩 2 个字段后，底层会自动从 hashtable 缩回 listpack"
+        ]
+      }
     },
     {
       "order": 23,
@@ -594,7 +931,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>“Redis 是单线程的”准确吗？</p><p>命令执行、网络 I/O 与后台任务分别可能使用哪些线程或进程，慢命令会产生什么影响？</p>"
+      "content": "<p>“Redis 是单线程的”准确吗？</p><p>命令执行、网络 I/O 与后台任务分别可能使用哪些线程或进程，慢命令会产生什么影响？</p>",
+      "interviewFocus": "Redis 线程模型是高频基础题，面试官借此检验候选人是否理解 IO 多路复用、6.0 多线程 I/O 与慢命令阻塞。",
+      "checklist": {
+        "focus": [
+          "澄清“单线程”的准确含义：核心命令执行始终由主线程串行完成（避免锁竞争与上下文切换），依托 epoll/kqueue I/O 多路复用处理高并发连接",
+          "说明多进程/多线程分工：Redis 6.0+ 引入多线程处理网络读/解析与写回（io-threads），异步删除（UNLINK）、AOF fsync、关闭大文件等由 BIO 后台线程处理，RDB/AOF 重写通过 fork 子进程完成",
+          "分析慢命令（如 KEYS *、大集合 HGETALL/SMEMBERS、复杂 Lua）的连锁效应：独占主线程导致所有后续请求排队超时、引发客户端雪崩与哨兵误判"
+        ],
+        "followUps": [
+          "既然 Redis 6.0 引入了多线程 I/O，为什么命令执行本身仍然坚持单线程？",
+          "io-threads 默认开启吗，什么业务特征下开启多线程 I/O 收益明显，什么情况下反而没帮助？"
+        ],
+        "pitfalls": [
+          "把 Redis 6.0 多线程误解为“多核并发执行命令”，甚至担心出现命令级线程安全问题",
+          "忽略 fork 子进程和 BIO 线程的存在，笼统地说“整个 Redis 进程就一个线程”"
+        ]
+      }
     },
     {
       "order": 24,
@@ -618,7 +971,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>TTL、EXPIRE、SET 的过期选项各有什么作用？</p><p>过期键什么时候被清理，过期删除与内存淘汰有什么区别？</p>"
+      "content": "<p>TTL、EXPIRE、SET 的过期选项各有什么作用？</p><p>过期键什么时候被清理，过期删除与内存淘汰有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "区分 EXPIRE/PEXPIRE（相对秒/毫秒）、EXPIREAT（绝对时间戳）与 SET ... EX/PX（写入与设过期原子完成），以及 TTL 返回 -1（永不过期）与 -2（不存在）",
+          "讲清过期删除双策略：惰性删除（访问时检查过期再删，省 CPU 但冷键占内存）与定期删除（周期随机抽样删除，按比例循环并受时间上限约束）",
+          "划清过期删除（针对已过期的键，保证语义正确）与内存淘汰（针对达到 maxmemory 时的活跃键，保护内存不 OOM）的界限"
+        ],
+        "followUps": [
+          "如果一批热键在同一秒过期但暂时没人访问，定期删除没抽到它们，会不会导致内存瞬间告警？",
+          "主从复制时，从库会自己主动删除过期键吗？主从之间如何保证过期语义一致？"
+        ],
+        "pitfalls": [
+          "把先 SET 再 EXPIRE 当成原子操作，忽略中间宕机导致永久脏键",
+          "混淆过期删除和 LRU/LFU 淘汰，认为设置了 TTL 到点就会立刻释放内存"
+        ]
+      }
     },
     {
       "order": 25,
@@ -642,7 +1010,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>RDB 和 AOF 的实现方式、恢复速度和数据丢失窗口有哪些区别？</p><p>同时开启两者时，恢复过程如何选择数据来源？</p>"
+      "content": "<p>RDB 和 AOF 的实现方式、恢复速度和数据丢失窗口有哪些区别？</p><p>同时开启两者时，恢复过程如何选择数据来源？</p>",
+      "interviewFocus": "RDB 与 AOF 的取舍直接关系到故障恢复时间与数据丢失容忍度，是 Redis 持久化的必考点。",
+      "checklist": {
+        "focus": [
+          "对比 RDB（定时二进制全量快照，文件小、恢复快，但丢上次快照后的全部写入）与 AOF（追加写命令日志，配合 everysec 最多丢约 1 秒数据，但文件大、重放恢复慢）",
+          "说清 AOF 三种刷盘策略（always/everysec/no）与 AOF 重写（消除冗余命令压缩体积）",
+          "说明同时开启 RDB 和 AOF 时，重启优先加载 AOF（因为通常更完整）；并提及混合持久化（aof-use-rdb-preamble）兼顾恢复速度与低丢失窗口"
+        ],
+        "followUps": [
+          "appendfsync everysec 真的严格最多只丢 1 秒数据吗，磁盘 I/O 阻塞时可能发生什么？",
+          "Redis 7.0 的 Multi-Part AOF 相比旧版 AOF 重写解决了什么痛点？"
+        ],
+        "pitfalls": [
+          "误以为同时开启 RDB 和 AOF 时，重启会先加载 RDB 再重放 AOF 增量（那是混合持久化，而非两个独立文件拼接）",
+          "把 SAVE 和 BGSAVE 混用，忽略 SAVE 会直接阻塞主线程"
+        ]
+      }
     },
     {
       "order": 26,
@@ -666,7 +1050,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>MULTI/EXEC、WATCH 与 Lua 脚本分别提供什么能力？</p><p>Redis 事务或脚本遇到错误会自动回滚吗，使用时有哪些边界？</p>"
+      "content": "<p>MULTI/EXEC、WATCH 与 Lua 脚本分别提供什么能力？</p><p>Redis 事务或脚本遇到错误会自动回滚吗，使用时有哪些边界？</p>",
+      "checklist": {
+        "focus": [
+          "区分 MULTI/EXEC（命令打包顺序执行，不被其他客户端插队）、WATCH（基于键变更的乐观锁 CAS，监控键被改则 EXEC 返回 nil）与 Lua 脚本（服务端单线程原子执行且支持条件分支逻辑）",
+          "明确 Redis 事务不支持回滚：入队期语法错会整批放弃，执行期类型错（如对 String 执行 LPUSH）仅失败当前命令、其余命令照常执行；Lua 脚本运行中途报错也不会回滚已执行的写命令",
+          "点出 Lua 脚本使用边界：脚本必须短小避免阻塞主线程、需声明所有访问键（KEYS[]）以兼容 Cluster 同槽约束且避免非确定性写入"
+        ],
+        "followUps": [
+          "为什么 Redis 作者刻意不支持事务回滚，这和关系型数据库事务设计哲学有什么不同？",
+          "在 Redis Cluster 下执行 Lua 脚本或 MULTI/EXEC 时，如果涉及多个键不在同一个哈希槽会怎样？"
+        ],
+        "pitfalls": [
+          "把 MULTI/EXEC 当成具备 ACID 原子回滚能力的数据库事务",
+          "在 Lua 脚本里硬编码键名而不通过 KEYS 数组传参，导致 Cluster 路由报错或主从复制异常"
+        ]
+      }
     },
     {
       "order": 27,
@@ -690,7 +1089,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Pipeline 为什么能提升吞吐，它是否提供事务或原子性保证？</p><p>请求过大时有哪些风险，它与批量命令、Lua 脚本如何选择？</p>"
+      "content": "<p>Pipeline 为什么能提升吞吐，它是否提供事务或原子性保证？</p><p>请求过大时有哪些风险，它与批量命令、Lua 脚本如何选择？</p>",
+      "checklist": {
+        "focus": [
+          "解释 Pipeline 提速原理：将多条独立命令打包成一次或少量网络往返（减少 RTT 与系统调用次数），显著提升吞吐",
+          "明确 Pipeline 不保证原子性，服务端仍按常规穿插执行不同客户端的命令，且单条命令错误不影响同批次其他命令",
+          "给出选型与风险控制：单批过大（如上万条）会撑爆客户端/服务端输出缓冲区并造成服务端瞬时阻塞，通常按几百条分批；简单多键读写用 MGET/MSET，需条件判断与原子性用 Lua"
+        ],
+        "followUps": [
+          "Pipeline 和 MGET 都能减少 RTT，为什么有时候还是选 Pipeline 而不是 MGET？",
+          "在 Redis Cluster 模式下使用 Pipeline，客户端需要额外做什么处理？"
+        ],
+        "pitfalls": [
+          "误以为 Pipeline 里的命令是打包原子执行的，拿它当事务用",
+          "一次性把 10 万条命令塞进一个 Pipeline，导致 client-output-buffer 超限断连或主线程抖动"
+        ]
+      }
     },
     {
       "order": 28,
@@ -714,7 +1128,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>主从复制、Sentinel 和 Redis Cluster 分别解决什么问题？</p><p>它们在读写入口、故障切换和数据分布上有什么区别？</p>"
+      "content": "<p>主从复制、Sentinel 和 Redis Cluster 分别解决什么问题？</p><p>它们在读写入口、故障切换和数据分布上有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "厘清三者定位：主从复制解决数据冗余与读扩展、Sentinel 在主从基础上解决自动故障发现与主备切换（高可用）、Cluster 解决海量数据水平分片（16384 槽）与高可用",
+          "对比读写入口与数据分布：主从/Sentinel 全量数据在单主节点，客户端直连主节点或通过哨兵发现新主；Cluster 数据按槽分散在多主节点，客户端需支持槽位缓存与重定向",
+          "指出各自局限：Sentinel 写能力和单实例内存仍受单机上限约束；Cluster 跨槽多键操作和 Lua 脚本受限"
+        ],
+        "followUps": [
+          "业务当前内存 12GB、QPS 3 万，你会选主从+Sentinel 还是直接上 Cluster，权衡点是什么？",
+          "Sentinel 判定主节点客观下线（ODOWN）和选举 Leader 执行切换需要满足什么多数派条件？"
+        ],
+        "pitfalls": [
+          "以为上了 Sentinel 就能自动实现数据分片或自动做读写分离",
+          "把哨兵部署成 2 个节点，导致单节点故障后无法凑够多数派完成故障转移"
+        ]
+      }
     },
     {
       "order": 29,
@@ -738,7 +1167,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>缓存穿透、击穿和雪崩分别是什么，流量与后端负载有什么特征？</p><p>对不存在的键、热点键失效和大面积失效，你会分别怎样处理？</p>"
+      "content": "<p>缓存穿透、击穿和雪崩分别是什么，流量与后端负载有什么特征？</p><p>对不存在的键、热点键失效和大面积失效，你会分别怎样处理？</p>",
+      "interviewFocus": "缓存三大异常直接决定高并发系统能否抗住流量冲击，几乎是所有后端面试的必问防线题。",
+      "checklist": {
+        "focus": [
+          "精准区分三者特征：穿透（查不存在的数据，缓存与 DB 都未命中）、击穿（单个热点键过期瞬间，海量并发打穿 DB）、雪崩（大量键集中失效或缓存集群宕机，全量流量涌向 DB）",
+          "给出针对性方案：穿透用参数校验 + 布隆过滤器 + 短期空值缓存；击穿用互斥锁重建（singleflight/分布式锁）或逻辑过期异步刷新；雪崩用 TTL 加随机抖动 + 多级缓存 + 熔断降级限流",
+          "兼顾副作用：布隆过滤器不支持直接删除且有误判率；空值缓存需控短 TTL 防内存膨胀与新数据延迟可见"
+        ],
+        "followUps": [
+          "用分布式锁防缓存击穿时，没抢到锁的请求是自旋重试、直接返回旧值还是快速失败，各适合什么业务？",
+          "布隆过滤器面对商品下架/数据删除怎么处理，Counting Bloom Filter 或定时重建各有什么成本？"
+        ],
+        "pitfalls": [
+          "把击穿（单热点 Key）和雪崩（大面积 Key 或节点故障）混为一谈",
+          "只给空值缓存设很长 TTL 且不清理，导致后续真正写入该数据时长期读到空"
+        ]
+      }
     },
     {
       "order": 30,
@@ -762,7 +1207,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>更新数据库与删除缓存的先后顺序会产生哪些并发问题？</p><p>缓存失效失败、消息重试或乱序时，如何避免旧值长期覆盖新值？</p>"
+      "content": "<p>更新数据库与删除缓存的先后顺序会产生哪些并发问题？</p><p>缓存失效失败、消息重试或乱序时，如何避免旧值长期覆盖新值？</p>",
+      "interviewFocus": "缓存与数据库双写一致性没有银弹，面试官重点考察对并发时序竞态与最终一致兜底的权衡能力。",
+      "checklist": {
+        "focus": [
+          "推演典型并发竞态：先删缓存再更 DB 易出现“读请求把旧值回填缓存”；先更 DB 再删缓存（Cache-Aside）在“读未命中 → 写更新并删缓存 → 读回填旧值”的极端窗口下也会脏，但发生概率低得多",
+          "给出工程兜底：所有缓存必须设合理 TTL 兜底；删缓存失败可通过异步消息队列重试或基于 binlog（Canal）监听变更可靠删缓存",
+          "解决乱序覆盖：写路径只删除不盲目覆盖旧值，或为缓存值附带版本号/逻辑时间戳（如用 Lua 比较版本再写入），防止延迟消息把旧值盖掉新值"
+        ],
+        "followUps": [
+          "为什么“延时双删”在生产中常常不靠谱，它的延时时间怎么定都可能翻车？",
+          "如果业务真要求写后立刻强一致读，除了放弃缓存直查主库，还有什么折中做法？"
+        ],
+        "pitfalls": [
+          "把“先更新数据库再更新缓存”当成通用最佳实践，忽略并发写乱序直接造成持久化脏数据",
+          "把“延时双删”当成强一致性银弹，说不出并发窗口和删缓存失败后的补偿逻辑"
+        ]
+      }
     },
     {
       "order": 31,
@@ -786,7 +1247,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>用 Redis 实现互斥锁时，如何处理原子加锁、超时和安全解锁？</p><p>持锁线程长时间暂停或主从切换后，还能否保证业务互斥？</p>"
+      "content": "<p>用 Redis 实现互斥锁时，如何处理原子加锁、超时和安全解锁？</p><p>持锁线程长时间暂停或主从切换后，还能否保证业务互斥？</p>",
+      "interviewFocus": "分布式锁考察并发互斥、租约边界与分布式时钟/主从异步缺陷，是区分初级与高级工程师的经典题。",
+      "checklist": {
+        "focus": [
+          "基础正确性三要素：SET key token NX PX ttl 保证加锁与过期原子性；value 存唯一请求标识防误删他人锁；解锁用 Lua 脚本原子校验 token 后再 DEL",
+          "直面租约失效场景：持锁线程因 GC STW 或慢操作暂停超过 TTL 导致锁被别人抢占，可通过看门狗续期缓解但无法从根本消灭；主从异步复制下主库宕机切新主也可能丢锁导致双持",
+          "点出真正保证下游互斥的终极手段：Fencing Token（单调递增令牌，由下游存储校验拒绝旧令牌写）或改用强一致协调服务（etcd/ZooKeeper）"
+        ],
+        "followUps": [
+          "Redlock 算法宣称通过多数派独立 Redis 实例解决单点故障，为什么 Martin Kleppmann 依然质疑它在时钟跳变和进程暂停下的安全性？",
+          "使用 Redisson 看门狗自动续期时，如果业务代码里显式传了 leaseTime，看门狗还会生效吗？"
+        ],
+        "pitfalls": [
+          "解锁时先 GET 再 DEL 分两步执行，忽略两步之间锁过期被其他客户端抢占的竞态",
+          "认为加了看门狗续期就绝对不会出现“两客户端同时执行临界区”的并发破坏"
+        ]
+      }
     },
     {
       "order": 32,
@@ -810,7 +1287,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Redis 的 maxmemory 与淘汰策略如何配合工作？</p><p>allkeys 与 volatile、LRU 与 LFU 各适合什么场景，没有可淘汰键时会发生什么？</p>"
+      "content": "<p>Redis 的 maxmemory 与淘汰策略如何配合工作？</p><p>allkeys 与 volatile、LRU 与 LFU 各适合什么场景，没有可淘汰键时会发生什么？</p>",
+      "interviewFocus": "内存淘汰策略直接关系到缓存命中率与 OOM 稳定性，常与 Redis 内存管理结合考察。",
+      "checklist": {
+        "focus": [
+          "理清策略矩阵：noeviction（默认，写满报错不删键）、volatile-*（仅淘汰带 TTL 的键）与 allkeys-*（淘汰全部键），算法含 lru、lfu、random 及 volatile-ttl",
+          "说明 Redis 的近似 LRU/LFU 实现：并非维护全局双向链表，而是随机采样（maxmemory-samples）淘汰最冷键，在内存与精度间折中；LFU 用 Morris 计数器 + 衰减因子更抗突发扫描污染",
+          "指出无键可淘汰的后果：如选 volatile-lru 但所有键都未设过期时间，会退化为 noeviction，后续写命令直接报错 OOM"
+        ],
+        "followUps": [
+          "缓存型业务和带持久化状态业务分别该选 allkeys-lfu 还是 volatile-lru，为什么？",
+          "当一个新键被插入时，LFU 的初始访问计数为什么不是 0 而是 5（LFU_INIT_VAL）？"
+        ],
+        "pitfalls": [
+          "以为 Redis 维护了精确的全局 LRU 双向链表",
+          "配置了 volatile-lru 却忘了给业务键加 TTL，导致内存打满后线上写全挂"
+        ]
+      }
     },
     {
       "order": 33,
@@ -834,7 +1327,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>热点键和大键分别会造成哪些瓶颈？</p><p>如何在尽量不影响业务的前提下发现它们，并设计拆分、限流或删除方案？</p>"
+      "content": "<p>热点键和大键分别会造成哪些瓶颈？</p><p>如何在尽量不影响业务的前提下发现它们，并设计拆分、限流或删除方案？</p>",
+      "interviewFocus": "热点键与大键是线上 Redis 抖动、网卡打满和分片倾斜的两大头号元凶，极易结合真实故障追问。",
+      "checklist": {
+        "focus": [
+          "区分两类瓶颈：热点键（单 Key QPS 极高，导致单分片 CPU 打满或网卡打爆）；大键（单 Key 体积大或元素过多，导致网络拥塞、慢查询阻塞、fork 写时复制放大及删除卡顿）",
+          "无侵入发现手段：redis-cli --bigkeys/--hotkeys（在从库执行）、MEMORY USAGE、monitor 抽样（慎用）以及客户端/代理侧流量统计或 LFU 热点监控",
+          "治理方案：热点键用本地二级缓存 + 读副本分散 + Key 加随机后缀分片；大键按业务维度拆分（如大 Hash 分桶）、避免直接 DEL 而用 UNLINK 或分批 HSCAN/SSCAN 渐进删除"
+        ],
+        "followUps": [
+          "在线上高 QPS 环境下直接跑 redis-cli --hotkeys 或 MONITOR 有什么风险，你会怎么安全采集？",
+          "如果一个包含 50 万元素的 Hash 已经在线上产生，不用停机如何平滑删掉它而不引起延迟毛刺？"
+        ],
+        "pitfalls": [
+          "以为开启 lazyfree 后所有 DEL 都会自动变异步（普通 DEL 默认仍同步，需用 UNLINK 或开启相关 lazyfree 配置）",
+          "对高并发热点键盲目加分布式锁，结果把原本只读的热点变成读写争抢"
+        ]
+      }
     },
     {
       "order": 34,
@@ -858,7 +1367,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Redis Cluster 为什么使用哈希槽？</p><p>MOVED 与 ASK 有什么区别，扩缩容期间客户端需要处理什么，跨槽多键操作受到哪些限制？</p>"
+      "content": "<p>Redis Cluster 为什么使用哈希槽？</p><p>MOVED 与 ASK 有什么区别，扩缩容期间客户端需要处理什么，跨槽多键操作受到哪些限制？</p>",
+      "checklist": {
+        "focus": [
+          "解释 16384 个哈希槽（CRC16(key) % 16384）的设计：解耦键与物理节点，便于扩缩容时按槽迁移且 Gossip 心跳包位图仅占 2KB",
+          "区分 MOVED（永久重定向，槽已迁完，客户端应更新本地槽表）与 ASK（临时重定向，槽正在迁移中，客户端仅对当前请求先发 ASKING 再重发到目标节点，不改本地槽表）",
+          "说明跨槽限制与解法：MGET/事务/Lua 要求所有键落入同一槽，可通过 Hash Tag（{user:123}）强制同槽，但需警惕滥用导致数据倾斜"
+        ],
+        "followUps": [
+          "为什么 Redis Cluster 选择 16384 个槽而不是 65536 个槽？",
+          "扩缩容期间槽迁移会阻塞客户端请求吗，如果某个键是 BigKey 迁移时会发生什么？"
+        ],
+        "pitfalls": [
+          "混淆 MOVED 和 ASK，或者在收到 ASK 后错误地刷新了整个集群槽位缓存",
+          "滥用大粒度 Hash Tag（如 {order}），把整张业务表全打到同一个分片造成严重热点"
+        ]
+      }
     },
     {
       "order": 35,
@@ -882,7 +1406,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Redis 全量同步与部分重同步分别在什么情况下发生？</p><p>异步复制、故障切换与 WAIT 各会怎样影响写入成功后的数据安全？</p>"
+      "content": "<p>Redis 全量同步与部分重同步分别在什么情况下发生？</p><p>异步复制、故障切换与 WAIT 各会怎样影响写入成功后的数据安全？</p>",
+      "checklist": {
+        "focus": [
+          "区分全量同步（初次复制或从库 offset 不在主库 repl_backlog_buffer 内，触发 BGSAVE + 传输 RDB + 缓冲增量）与部分重同步（断连后凭 runid/replid 与 offset 从复制积压缓冲区增量补发）",
+          "剖析异步复制的数据安全漏洞：主库写完即返回客户端，若未同步到从库主库就宕机切换，已确认写入丢失；网络分区形成双主脑裂时，旧主被恢复成从库后其期间写入会被全量清空",
+          "说明缓解手段与局限：WAIT 命令可阻塞等待 N 个从库确认复制，配合 min-replicas-to-write 降低脑裂写入，但仍无法提供强一致（CP）保证"
+        ],
+        "followUps": [
+          "repl-backlog-size 设太小在网络抖动时会引发什么连锁灾难，该如何估算它的合理大小？",
+          "配置了 min-replicas-to-write=1 和 min-replicas-max-lag=10 后，它能 100% 杜绝脑裂丢数据吗？"
+        ],
+        "pitfalls": [
+          "以为加了 WAIT 命令就把 Redis 主从变成了强一致分布式存储",
+          "忽略磁盘无盘复制（repl-diskless-sync）与复制积压缓冲区大小对全量同步风暴的影响"
+        ]
+      }
     },
     {
       "order": 36,
@@ -906,7 +1445,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>RDB 快照或 AOF 重写期间，为什么可能出现延迟升高和内存增加？</p><p>你会如何结合 fork、写时复制、磁盘与写入流量进行排查？</p>"
+      "content": "<p>RDB 快照或 AOF 重写期间，为什么可能出现延迟升高和内存增加？</p><p>你会如何结合 fork、写时复制、磁盘与写入流量进行排查？</p>",
+      "checklist": {
+        "focus": [
+          "解释延迟与内存放大的根因：BGSAVE / BGREWRITEAOF 调用 fork() 需要拷贝父进程页表，内存越大页表拷贝耗时越长直接阻塞主线程；子进程存活期间父进程写入会触发操作系统写时复制（COW），最坏使内存翻倍",
+          "说明操作系统与磁盘层干扰：开启透明大页（THP）会将 COW 拷贝粒度从 4KB 放大到 2MB，剧烈推高延迟与内存；AOF 重写和 RDB 落盘抢占磁盘 I/O，若未配 no-appendfsync-on-rewrite 可能连带阻塞主线程 fsync",
+          "给出系统化排查与治理：看 INFO persistence 的 latest_fork_usec、检查 THP 是否关闭、控制单实例内存上限（通常 <= 10–16GB）、错峰持久化或在从库做快照"
+        ],
+        "followUps": [
+          "为什么容器或虚拟机环境下，同样的 10GB 实例 fork 耗时可能比物理机高出一个数量级？",
+          "开启 no-appendfsync-on-rewrite=yes 可以缓解持久化期间的延迟抖动，但它付出了什么代价？"
+        ],
+        "pitfalls": [
+          "把持久化延迟完全归咎于“磁盘写得慢”，忽略 fork 页表拷贝本身是纯内存同步阻塞主线程",
+          "单实例塞到 64GB 甚至上百 GB，导致一次 fork 阻塞数秒触发哨兵误切换"
+        ]
+      }
     },
     {
       "order": 37,
@@ -930,7 +1484,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>固定窗口、滑动窗口和令牌桶各有什么取舍？</p><p>用 Redis 支撑多实例限流时，如何保证并发正确性并控制键数量？</p>"
+      "content": "<p>固定窗口、滑动窗口和令牌桶各有什么取舍？</p><p>用 Redis 支撑多实例限流时，如何保证并发正确性并控制键数量？</p>",
+      "checklist": {
+        "focus": [
+          "对比三类限流算法：固定窗口（实现最简，但存在窗口临界点双倍突发流量）、滑动窗口（用 ZSet 按时间戳记录或子桶计数，平滑但内存与计算开销较高）、令牌桶（支持一定突发流量同时控平均速率，仅需存令牌数与上次时间戳两个字段）",
+          "强调多实例并发正确性：读取-计算-写回必须封装在单个 Lua 脚本中原子执行，且优先使用 Redis 服务端时间（或统一逻辑时钟）避免各应用节点时钟漂移",
+          "控制键数量与内存：所有限流键必须设自动过期 TTL；高并发细粒度维度（如按用户 ID）优先用紧凑结构（Hash/令牌桶）而非给每个用户建 ZSet"
+        ],
+        "followUps": [
+          "用 Lua 脚本在 Redis 里调用 redis.call('TIME') 有什么历史坑（主从复制确定性），Redis 5+ 是怎么解决的？",
+          "如果单接口 QPS 达到 20 万，每次请求都打一次 Redis 限流会把 Redis 打挂，工程上怎么优化？"
+        ],
+        "pitfalls": [
+          "把“先 GET 判断阈值再 INCR”拆成两条命令，导致高并发下严重超卖放行",
+          "用 ZSet 存每次请求做滑动窗口限流却不设上限，大流量攻击下直接把 Redis 内存撑爆"
+        ]
+      }
     },
     {
       "order": 38,
@@ -954,7 +1523,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>客户端请求 Redis 的延迟突然升高，但 CPU 并未持续打满，你会如何定位？</p><p>如何区分慢命令、网络、连接池、持久化与主机资源问题？</p>"
+      "content": "<p>客户端请求 Redis 的延迟突然升高，但 CPU 并未持续打满，你会如何定位？</p><p>如何区分慢命令、网络、连接池、持久化与主机资源问题？</p>",
+      "checklist": {
+        "focus": [
+          "建立“CPU 不高但延迟高”的分层排查框架：主线程被非 CPU 瓶颈阻塞（fork、AOF fsync 阻塞、swap 换页）、大键/慢命令瞬时阻塞、以及客户端侧/网络层问题（连接池耗尽、带宽打满、TCP 重传）",
+          "给出具体取证命令：SLOWLOG GET 查慢命令、redis-cli --intrinsic-latency 测宿主基线延迟、INFO stats/persistence/memory 看 fork 耗时与淘汰/过期、LATENCY DOCTOR/LATEST 查事件分布",
+          "区分服务端与客户端问题：对比服务端处理耗时（slowlog/latency）与客户端端到端 RT，排查客户端连接池排队、序列化耗时、Full GC 或跨可用区网络抖动"
+        ],
+        "followUps": [
+          "为什么 Redis 机器触发操作系统 Swap 后，CPU 使用率反而很低但延迟会飙到秒级？",
+          "在多租户或容器化环境中，CPU 核没打满但出现延迟尖刺，还可能是什么宿主机资源问题（如 CFS CPU 配额节流）？"
+        ],
+        "pitfalls": [
+          "只盯着 CPU 利用率看，忽略单核满载在多核机器上整体 CPU 看起来只有 10% 的错觉",
+          "一出现超时就直接调大客户端连接池或重试次数，反而引发连接风暴雪上加霜"
+        ]
+      }
     },
     {
       "order": 39,
@@ -978,7 +1562,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Redis Pub/Sub 与 Streams 在消息留存、确认、消费进度和故障恢复上有什么区别？</p><p>使用消费组时如何处理积压、待确认消息与重复消费？</p>"
+      "content": "<p>Redis Pub/Sub 与 Streams 在消息留存、确认、消费进度和故障恢复上有什么区别？</p><p>使用消费组时如何处理积压、待确认消息与重复消费？</p>",
+      "checklist": {
+        "focus": [
+          "对比 Pub/Sub（即发即弃、无持久化、断线丢消息、无消费确认与回溯）与 Streams（持久化追加日志、全局有序 ID、支持消费组 Consumer Group、ACK 确认、Pending List 未确认追踪）",
+          "详述消费组可靠性机制：XREADGROUP 分发消息进入 PEL（Pending Entries List），业务处理完 XACK 移除；消费者崩溃后由其他节点通过 XCLAIM / XAUTOCLAIM 接管超时未确认消息",
+          "处理积压与重复：按业务处理耗时监控 XPENDING 与 lag，设置 MAXLEN ~ 近似裁剪防内存爆掉，并在消费者侧基于消息 ID 或业务键实现幂等"
+        ],
+        "followUps": [
+          "既然 Redis Streams 已经支持持久化、消费组和 ACK，为什么在核心异步解耦场景下仍然通常选 Kafka 而不是 Redis Streams？",
+          "如果某条毒丸消息（Poison Pill）反复被 XAUTOCLAIM 接管又反复崩溃，Streams 怎么避免死循环？"
+        ],
+        "pitfalls": [
+          "用 Pub/Sub 承载不能丢的业务通知，忽略订阅者重启或网络闪断期间消息彻底蒸发",
+          "使用 Streams 却不配 MAXLEN 裁剪策略，长期运行把内存写满触发 OOM"
+        ]
+      }
     },
     {
       "order": 40,
@@ -1002,7 +1601,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>跨区域部署缓存时，如何权衡延迟、一致性和故障隔离？</p><p>某一区域缓存不可用或缓存全部丢失后，如何避免回源请求压垮数据库？</p>"
+      "content": "<p>跨区域部署缓存时，如何权衡延迟、一致性和故障隔离？</p><p>某一区域缓存不可用或缓存全部丢失后，如何避免回源请求压垮数据库？</p>",
+      "checklist": {
+        "focus": [
+          "权衡跨区域缓存的 CAP/延迟：本地就近读降延迟 vs 跨区写同步延迟与最终一致；避免同步跨区写缓存拖慢主链路，通常采用“主区写库 + 异步跨区失效/订阅 binlog 失效”",
+          "设计区域缓存故障与全量冷启动防雪崩方案：多级缓存（进程内本地缓存兜底热点）、回源限流与 singleflight 合并并发读、熔断降级（返回兜底/有损数据）及预热后再切流",
+          "明确故障隔离边界：按区域部署独立 Redis 集群与熔断器，防止单区缓存抖动拖垮跨区调用线程池"
+        ],
+        "followUps": [
+          "跨区域失效消息在网络抖动下延迟了几秒，怎么防止用户刚在 A 区改完资料马上在 B 区看到旧数据？",
+          "当整个区域的 Redis 集群清空重启时，除了限流，还有哪些渐进式回暖策略可以保护底层数据库？"
+        ],
+        "pitfalls": [
+          "试图跨地域强一致双写 Redis，导致正常链路 RT 翻倍且跨区专线抖动时全站不可用",
+          "缓存挂掉后直接让所有请求透传回源数据库，没有单飞合并和限流保护导致 DB 连环宕机"
+        ]
+      }
     },
     {
       "order": 41,
@@ -1027,7 +1641,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Elasticsearch 的 index、document、primary shard 和 replica shard 分别是什么？</p><p>这些概念与关系型数据库中的表、记录之间有哪些不能直接类比的地方？</p>"
+      "content": "<p>Elasticsearch 的 index、document、primary shard 和 replica shard 分别是什么？</p><p>这些概念与关系型数据库中的表、记录之间有哪些不能直接类比的地方？</p>",
+      "checklist": {
+        "focus": [
+          "明确核心概念：Index 是逻辑文档集合、Document 是 JSON 基本单元、Primary Shard 承载写入与部分数据、Replica Shard 是主分片副本提供读扩展与高可用",
+          "点出与关系型数据库不能直接类比的关键差异：ES 面向搜索分析、无跨文档 ACID 事务与外键 JOIN、主分片数是物理切分单元（默认创建后不能随意更改），且 ES 7+ 已彻底移除多 Type 概念",
+          "说明分片底层实际是一个独立的 Lucene 实例，因此每个分片都有固定的内存、文件句柄与后台线程开销"
+        ],
+        "followUps": [
+          "为什么 ES 8.x 中不能像关系型数据库那样随意把一个索引的主分片数从 3 改成 6？",
+          "把主分片和它的副本分片分配在同一台物理节点上会发生什么，ES 如何防止？"
+        ],
+        "pitfalls": [
+          "把 Index 简单等同于数据库里的 Table、把 Shard 当成轻量级逻辑分区，忽略每个分片都是完整 Lucene 实例的资源成本",
+          "仍沿用 ES 5/6 时代的“一个 Index 下建多个 Type”的过时建模思路"
+        ]
+      }
     },
     {
       "order": 42,
@@ -1052,7 +1681,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>倒排索引保存哪些信息，如何支持全文检索？</p><p>它与数据库常见的 B+ 树索引在查询方式和适用场景上有什么区别？</p>"
+      "content": "<p>倒排索引保存哪些信息，如何支持全文检索？</p><p>它与数据库常见的 B+ 树索引在查询方式和适用场景上有什么区别？</p>",
+      "interviewFocus": "倒排索引是全文检索的底层基石，面试官常通过与 B+ 树对比考察搜索与关系型存储的适用边界。",
+      "checklist": {
+        "focus": [
+          "说明倒排索引核心结构：Term Dictionary（词典）+ Term Index（FST 前缀索引常驻内存加速定位）+ Posting List（倒排表，存 docId、词频 TF、位置偏移等信息，配合压缩如 Frame of Reference）",
+          "解释全文检索流程：文档分词建立词项到文档列表的映射，查询时对关键词分词、查找各自 Posting List 并做交并集（跳表/Roaring Bitmap 加速）与相关性打分",
+          "对比 B+ 树：B+ 树适合等值、前缀和范围查询但难以应对任意关键词分词检索与模糊匹配；倒排索引擅长多条件组合过滤与全文检索，但不擅长高并发原地行更新与强一致事务"
+        ],
+        "followUps": [
+          "为什么 ES 查询多个过滤条件求交集比 MySQL 多个单列索引合并（Index Merge）通常快得多？",
+          "FST（Finite State Transducer）如何既省内存又能快速定位 Term Dictionary 在磁盘上的偏移？"
+        ],
+        "pitfalls": [
+          "只说倒排索引是“词到文档 ID 的 Map”，说不出 Term Index（FST）和 Posting List 压缩的作用",
+          "把 ES 当主数据库用，忽略倒排索引段不可变特性导致的高频更新代价"
+        ]
+      }
     },
     {
       "order": 43,
@@ -1077,7 +1722,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>text 和 keyword 字段在索引、查询、排序与聚合上有什么区别？</p><p>同一业务字段既要全文检索又要精确匹配时，如何设计 mapping？</p>"
+      "content": "<p>text 和 keyword 字段在索引、查询、排序与聚合上有什么区别？</p><p>同一业务字段既要全文检索又要精确匹配时，如何设计 mapping？</p>",
+      "interviewFocus": "text 与 keyword 的误用是 ES 查不到结果、聚合 OOM 和排序报错的最常见根源。",
+      "checklist": {
+        "focus": [
+          "明确核心差异：text 字段写入时会经过分词器切词并建倒排索引，适合全文检索，默认不开启 doc_values 不能直接用于排序和聚合；keyword 不分词按整体精确索引并默认开启 doc_values，适合过滤、排序与聚合",
+          "给出同一字段兼具两种需求的规范做法：使用 multi-fields（主字段设为 text，子字段 .keyword 设为 keyword，并可配 ignore_above 控制超长字符串）",
+          "说明查询匹配差异：对 text 字段做 term 精确匹配极易因分词/大小写归一化而查不到，应改查 .keyword 或使用 match"
+        ],
+        "followUps": [
+          "如果一个 keyword 字段的值长度超过了 ignore_above（默认 256）会发生什么，文档还能写入成功吗？",
+          "如果误对 text 字段开启了 fielddata=true 来支持聚合，会给节点堆内存带来什么后果？"
+        ],
+        "pitfalls": [
+          "对默认动态映射生成的 text 字段直接用 term 查询完整中文/大写字符串，排查半天才发现被 standard analyzer 拆碎转小写了",
+          "为了省事对所有字段都用 multi-fields，导致索引体积和写入开销无谓翻倍"
+        ]
+      }
     },
     {
       "order": 44,
@@ -1102,7 +1763,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Analyzer 中的 character filter、tokenizer 和 token filter 各负责什么？</p><p>索引时与查询时的分析器不一致，会对搜索结果产生什么影响？</p>"
+      "content": "<p>Analyzer 中的 character filter、tokenizer 和 token filter 各负责什么？</p><p>索引时与查询时的分析器不一致，会对搜索结果产生什么影响？</p>",
+      "checklist": {
+        "focus": [
+          "拆解 Analyzer 三阶段流水线：Character Filter（字符级预处理，如去 HTML 标签）→ Tokenizer（切分原始词项并记录位置偏移，如 standard/ik_max_word）→ Token Filter（词元加工，如小写化、停用词、同义词）",
+          "说明索引期（analyzer）与查询期（search_analyzer）不一致的典型影响：例如中文索引期用 ik_max_word 细粒度切词、查询期用 ik_smart 粗粒度切词可兼顾召回与精准度，但若大小写或同义词规则不匹配会导致召回漏掉",
+          "指出可用 _analyze API 直接调试并验证实际分词结果，避免盲猜"
+        ],
+        "followUps": [
+          "更新自定义词典或同义词表后，已经写入 ES 的历史文档会自动生效吗，需要怎么处理？",
+          "中文场景下 ik_max_word 和 ik_smart 分别适合用在索引时还是查询时，如果都用 ik_max_word 会有什么问题？"
+        ],
+        "pitfalls": [
+          "以为改了索引的 analyzer 配置就会自动重分词历史数据",
+          "混淆 Character Filter 和 Token Filter 的执行顺序与作用对象"
+        ]
+      }
     },
     {
       "order": 45,
@@ -1127,7 +1803,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>显式 mapping、动态 mapping 和 dynamic templates 各适合什么场景？</p><p>字段类型已经确定后能否直接修改，任意动态字段可能带来哪些问题？</p>"
+      "content": "<p>显式 mapping、动态 mapping 和 dynamic templates 各适合什么场景？</p><p>字段类型已经确定后能否直接修改，任意动态字段可能带来哪些问题？</p>",
+      "checklist": {
+        "focus": [
+          "区分显式 mapping（核心业务索引，严格定义字段类型与分词器）、动态 mapping（探索/日志场景自动推断，但易推错类型如首条为整数后续浮点报错）与 dynamic templates（按字段名模式/类型批量套用规则）",
+          "明确字段类型一旦确定不能直接原地修改（底层 Lucene 倒排结构不可逆），变更类型需新建索引 + Reindex + 别名切换",
+          "剖析动态字段失控（Mapping Explosion）的危害：如把用户 ID/URL 当 JSON key 写入导致字段数暴增，撑爆 Cluster State 元数据并引发集群全节点同步卡顿与 OOM，应配合 dynamic: strict/false 或 flattened 类型"
+        ],
+        "followUps": [
+          "业务确实需要存结构不固定的扩展属性（如商品自定义 KV），如何在不触发 Mapping 爆炸的前提下建索引？",
+          "dynamic: false 和 dynamic: strict 在遇到未定义字段时分别怎么处理，源文档 _source 里还会保留该字段吗？"
+        ],
+        "pitfalls": [
+          "线上日志索引直接放任默认 dynamic: true，结果业务误打嵌套动态键把集群元数据拖死",
+          "以为修改 mapping 里的已有字段类型只需调 PUT _mapping 覆盖即可"
+        ]
+      }
     },
     {
       "order": 46,
@@ -1152,7 +1843,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>查询上下文与过滤上下文有什么区别？</p><p>bool 中的 must、filter、should 和 must_not 如何组合，哪些条件应当参与相关性评分？</p>"
+      "content": "<p>查询上下文与过滤上下文有什么区别？</p><p>bool 中的 must、filter、should 和 must_not 如何组合，哪些条件应当参与相关性评分？</p>",
+      "checklist": {
+        "focus": [
+          "区分 Query 上下文（计算文档相关性 _score，不自动缓存结果）与 Filter 上下文（仅判断是非匹配、不打分，可高效利用节点级 Filter Cache 的 Bitset 缓存）",
+          "理清 bool 四子句语义：must（必须匹配且算分）、filter（必须匹配不算分）、must_not（必须不匹配不算分）、should（可选匹配加分；在无 must 且有 filter 时默认 minimum_should_match 为 0，需显式设 1 才生效）",
+          "工程实践：状态、时间范围、租户 ID、价格区间等结构化条件放 filter，只有关键词语义匹配等真正影响排序的条件放 must/should"
+        ],
+        "followUps": [
+          "为什么很多人在 bool 里同时写了 filter 和 should 后，发现 should 条件像完全没生效一样？",
+          "如果查询全部条件都在 filter 里且不需要相关性排序，结果默认按什么顺序返回，会不会影响深分页稳定性？"
+        ],
+        "pitfalls": [
+          "把时间范围、status=1 这类布尔过滤条件全塞进 must，白白浪费打分计算且无法命中 Filter Cache",
+          "忽略无 must 时 should 默认 minimum_should_match=0 的经典 DSL 坑"
+        ]
+      }
     },
     {
       "order": 47,
@@ -1177,7 +1883,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>match 与 term 查询有什么区别？</p><p>为什么对 text 字段使用 term 有时查不到预期结果，BM25 评分大致考虑哪些因素？</p>"
+      "content": "<p>match 与 term 查询有什么区别？</p><p>为什么对 text 字段使用 term 有时查不到预期结果，BM25 评分大致考虑哪些因素？</p>",
+      "checklist": {
+        "focus": [
+          "区分 match（先按字段 analyzer 对查询词分词，再组合查询）与 term（不做任何分词，直接拿原始输入去倒排词典做精确匹配）",
+          "解释对 text 字段用 term 查不到的常见原因：索引时文本已被拆词且转为小写，而 term 拿完整短语或大写字母去匹配词典必然落空",
+          "说明 BM25 相关性评分核心因子：词频 TF（带饱和度，词出现越多加分趋缓）、逆文档频率 IDF（词越稀有权重越高）与字段长度归一化（短字段命中权重更高）"
+        ],
+        "followUps": [
+          "为什么有时全集群只有几条测试文档时，相同查询条件返回的 BM25 分数却很奇怪（分片级 IDF 偏差）？",
+          "match_phrase 与 match 在查短语时有什么区别，slop 参数用来解决什么问题？"
+        ],
+        "pitfalls": [
+          "以为 term 查询是“精确字符串相等比较”，忘了它本质上是“对倒排词典中单个未分词 term 的匹配”",
+          "忽略分片数量对本地 IDF 统计的影响（小数据量多分片下相关性排序易失真）"
+        ]
+      }
     },
     {
       "order": 48,
@@ -1202,7 +1923,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>为什么 Elasticsearch 写入成功后，搜索可能暂时查不到新文档？</p><p>GET 文档与搜索的可见性有什么区别，refresh 参数有哪些取舍？</p>"
+      "content": "<p>为什么 Elasticsearch 写入成功后，搜索可能暂时查不到新文档？</p><p>GET 文档与搜索的可见性有什么区别，refresh 参数有哪些取舍？</p>",
+      "checklist": {
+        "focus": [
+          "解释近实时（NRT）本质：文档写入先落内存 indexing buffer 与 translog，此时 Lucene 尚未生成可搜索的新 segment，默认每隔 1 秒执行 refresh 后写入文件系统缓存才对搜索可见",
+          "对比 GET 文档与 Search 的可见性：按 _id 的实时 GET 会优先读取未 refresh 的 translog，因此写入成功即可立刻 GET 到，而 Search 必须等 refresh 后可见",
+          "权衡 refresh 参数：refresh=false（默认，吞吐最高）、refresh=true（立刻刷新，高频写入会产生大量碎 segment 压垮合并与 I/O）、refresh=wait_for（等待下一个周期刷新，对写后立查的折中方案）"
+        ],
+        "followUps": [
+          "如果业务要求“用户刚发完一条帖子，刷新页面必须立刻在列表里搜到”，除了 refresh=true 还有哪些更优雅的做法？",
+          "把索引的 refresh_interval 调大（如 30s 或 -1）为什么能大幅提升批量写入吞吐？"
+        ],
+        "pitfalls": [
+          "混淆 GET _doc/{id} 的实时可见性与 _search 的近实时可见性",
+          "在写入高并发接口里无脑加 ?refresh=true，导致段文件暴增、Merge 线程打满拖垮整个集群"
+        ]
+      }
     },
     {
       "order": 49,
@@ -1227,7 +1963,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>文档如何路由到主分片并复制到副本？</p><p>写入响应、主分片故障与副本确认之间有什么关系，哪些情况需要客户端重试？</p>"
+      "content": "<p>文档如何路由到主分片并复制到副本？</p><p>写入响应、主分片故障与副本确认之间有什么关系，哪些情况需要客户端重试？</p>",
+      "interviewFocus": "分布式写入链路串联了路由、主副同步、版本校验与重试语义，是考察 ES 分布式一致性的核心题。",
+      "checklist": {
+        "focus": [
+          "梳理完整写入流程：客户端发给 Coordinating Node → 按 hash(_routing/_id) % primary_shards 路由到 Primary Shard → 主分片校验并发写内存 buffer + translog → 并行转发给所有 in-sync Replica Shard → 副本写完返回确认 → 主分片汇总后由协调节点响应客户端",
+          "说明 wait_for_active_shards 与主分片故障边界：写入前需满足最小活跃分片数；主分片在复制到副本前宕机可能导致客户端收到失败或超时，而副本已落盘但响应丢失时会产生不确定状态",
+          "明确重试原则：网络超时或 429 队列满可退避重试，但需指定显式 _id 保证写入幂等（或结合乐观锁防乱序覆盖），避免自动生成 ID 重试产生重复文档"
+        ],
+        "followUps": [
+          "ES 7+ 为什么移除了旧版基于 quorum 的写入一致性检查，改用 in-sync allocation IDs（同步副本集）？",
+          "如果自定义了 _routing 字段，查询和删除时忘了带同一个 routing 参数会发生什么？"
+        ],
+        "pitfalls": [
+          "以为文档只要写到 Primary Shard 就直接返回成功，忽略需要等待所有 in-sync 副本确认",
+          "写入超时后对无自定义 _id 的请求盲目重试，造成索引中出现大量重复文档"
+        ]
+      }
     },
     {
       "order": 50,
@@ -1252,7 +2004,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Lucene segment、translog、refresh、flush 和 merge 分别承担什么职责？</p><p>它们如何影响搜索可见性、故障恢复、磁盘空间与写入性能？</p>"
+      "content": "<p>Lucene segment、translog、refresh、flush 和 merge 分别承担什么职责？</p><p>它们如何影响搜索可见性、故障恢复、磁盘空间与写入性能？</p>",
+      "interviewFocus": "Refresh、Flush 与 Merge 是理解 ES 近实时搜索、崩溃恢复、写性能与磁盘回收的核心机制。",
+      "checklist": {
+        "focus": [
+          "厘清三操作职责：Refresh 把 indexing buffer 刷成 OS 文件系统缓存中的新只读 segment（让文档可被搜索，默认 1s）；Flush 执行 Lucene commit 将缓存 segment fsync 落盘并截断/新建 translog（保崩溃恢复缩短重放）；Merge 后台合并小 segment 并物理清除已标记删除的文档",
+          "说明 translog 的定位：类似 WAL，确保已写入但未 flush 的数据在节点崩溃后可重放恢复（默认每次请求 fsync）",
+          "权衡性能与空间：refresh 太频繁生碎段、merge 吃磁盘 I/O 与 CPU、未 merge 前删除/更新只写 .del 标记位不立刻释放磁盘空间"
+        ],
+        "followUps": [
+          "为什么说 ES 中的 DELETE 和 UPDATE 成本很高，频繁原地更新同一文档会对段合并和查询造成什么影响？",
+          "生产上什么场景下应该手动调用 _forcemerge，对还在持续写入的热索引做 forcemerge 会有什么灾难？"
+        ],
+        "pitfalls": [
+          "把 Refresh（进 OS Cache 可搜）和 Flush（fsync 落盘清 translog）的概念张冠李戴",
+          "对正在高频写入的索引定时执行 forcemerge(max_num_segments=1)，导致后续写入生成超大段且旧删除文档长期无法回收"
+        ]
+      }
     },
     {
       "order": 51,
@@ -1277,7 +2045,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何根据数据量、查询并发和节点资源规划主分片与副本数？</p><p>过多小分片和过大的单分片分别有什么风险，如何调整已有索引？</p>"
+      "content": "<p>如何根据数据量、查询并发和节点资源规划主分片与副本数？</p><p>过多小分片和过大的单分片分别有什么风险，如何调整已有索引？</p>",
+      "interviewFocus": "分片规划直接决定集群稳定性与扩容上限，是 ES 架构设计与运维面试的高频实操题。",
+      "checklist": {
+        "focus": [
+          "给出经验基准与考量维度：单分片大小通常控制在 10GB–50GB（搜索场景偏 20–30GB、日志场景可到 50GB），单节点分片总数建议控制在每 GB 堆内存不超过 20 个；副本数结合容灾（至少 1 副本）与读并发需求确定",
+          "分析两极端风险：分片过多（oversharding）导致 Cluster State 膨胀、堆内存被段元数据耗尽、查询扇出合并开销大；单分片过大导致恢复迁移极慢、单核搜索延迟高且节点负载不均",
+          "说明已有索引调整手段：副本数可动态修改；主分片数无法直接改，需通过 Reindex（最通用）、Split（仅按整数倍扩容）或 Shrink（缩容）重建并配合别名无感切换"
+        ],
+        "followUps": [
+          "为什么很多老业务按天建索引且每天默认 5 主分片，运行一年后明明总数据量不大，集群却频繁 OOM 或变慢？",
+          "一个 3 节点集群，如果给索引配 3 个主分片和 1 个副本，当需要扩容到 6 节点时分片分布会怎么变？"
+        ],
+        "pitfalls": [
+          "以为“分片越多并行度越高、查询越快”，忽略单核线程数限制和协调节点合并结果的开销",
+          "把主分片数设成随意数字而不预估未来 1–2 年的数据增长，导致后期被迫停服或大规模 Reindex"
+        ]
+      }
     },
     {
       "order": 52,
@@ -1302,7 +2086,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>为什么 from/size 深分页会消耗大量资源？</p><p>search_after、PIT 和 scroll 分别适合什么场景，如何处理排序值重复和翻页期间的数据变化？</p>"
+      "content": "<p>为什么 from/size 深分页会消耗大量资源？</p><p>search_after、PIT 和 scroll 分别适合什么场景，如何处理排序值重复和翻页期间的数据变化？</p>",
+      "interviewFocus": "ES 深分页是线上把节点内存打爆的头号查询杀手，面试官常考其原理与替代方案选型。",
+      "checklist": {
+        "focus": [
+          "剖析 from + size 深分页的资源爆炸：每个分片必须各自查出并排序前 from + size 条，再全部发给协调节点归并取最后 size 条，总内存和 CPU 为 分片数 × (from + size)，默认受 max_result_window=10000 限制",
+          "对比三种替代方案：search_after（基于上一页末条排序值做游标翻页，无状态且轻量，适合实时翻页）、search_after + PIT（Point in Time 冻结视图，解决翻页期间数据变动导致的漏行/重复）、scroll（旧式快照游标，仅适合离线全量导出，不适合面向用户的实时请求）",
+          "处理排序值重复：sort 末尾必须追加全局唯一 tie-breaker 字段（如 _shard_doc 或业务唯一 ID）确保翻页顺序确定"
+        ],
+        "followUps": [
+          "如果业务需要给用户展示第 1000 页，但我们不想调大 max_result_window，你会怎么从产品和技术两侧协调？",
+          "开启 PIT（Point in Time）后如果不主动关闭，会对集群底层 segment 清理造成什么影响？"
+        ],
+        "pitfalls": [
+          "通过直接调大 index.max_result_window 到几十万来“解决”深分页报错，把集群堆内存直接打 OOM",
+          "用 scroll API 承接前端高并发翻页请求，导致大量快照上下文堆积耗尽内存"
+        ]
+      }
     },
     {
       "order": 53,
@@ -1327,7 +2127,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>doc values 与 fielddata 分别用于什么，为什么直接聚合 text 字段需要谨慎？</p><p>高基数字段的 terms 聚合为什么可能耗费大量内存，结果准确性如何评估？</p>"
+      "content": "<p>doc values 与 fielddata 分别用于什么，为什么直接聚合 text 字段需要谨慎？</p><p>高基数字段的 terms 聚合为什么可能耗费大量内存，结果准确性如何评估？</p>",
+      "checklist": {
+        "focus": [
+          "区分 doc_values（写入时构建的列式存储，落盘并由 OS Page Cache 缓存，适用于 keyword/数值/日期的排序与聚合）与 fielddata（查询时把 text 倒排索引全量反加载进 JVM 堆内存，默认关闭以防 OOM）",
+          "分析高基数 terms 聚合的风险：每个分片需在堆中维护海量桶状态（受 search.max_buckets 与断路器限制），且因分片各自只返回 shard_size 个局部 Top 桶，结果存在近似误差（doc_count_error_upper_bound）",
+          "给出优化方向：用 composite 聚合分页遍历高基数桶、合理调大 shard_size 提升准确度、避免多层高基数嵌套聚合"
+        ],
+        "followUps": [
+          "如何判断一次 terms 聚合返回的结果是否准确，doc_count_error_upper_bound 大于 0 说明什么？",
+          "如果某个字段只需要检索、永远不做排序和聚合，关闭它的 doc_values 能带来什么收益？"
+        ],
+        "pitfalls": [
+          "看到 text 字段聚合报错就盲目开启 fielddata=true，结果直接把数据节点 JVM 堆打爆",
+          "把 terms 聚合的桶计数当成 100% 精确统计，忽略分布式分片局部 Top-N 裁剪带来的误差"
+        ]
+      }
     },
     {
       "order": 54,
@@ -1352,7 +2167,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>普通 object 数组为什么可能出现跨对象字段组合匹配？</p><p>nested 与 parent-child 模型有什么区别，你会如何选择关联数据的建模方式？</p>"
+      "content": "<p>普通 object 数组为什么可能出现跨对象字段组合匹配？</p><p>nested 与 parent-child 模型有什么区别，你会如何选择关联数据的建模方式？</p>",
+      "checklist": {
+        "focus": [
+          "解释普通 object 数组的扁平化陷阱：Lucene 将数组内所有对象的同名属性平铺成平行数组，导致字段间归属关系丢失，从而出现跨对象错误组合匹配",
+          "对比三种关联建模：宽表反范式冗余（读性能最好，适合多读少写）、nested（把子对象存为同分片内的隐藏独立文档，保准确匹配但更新主文档需重写全部子文档且查询开销较高）、join / parent-child（父子同分片路由独立更新，但查询依赖内存全局序数且性能最差）",
+          "明确选型原则：优先反范式宽表；仅在存在数组内多条件精准关联且嵌套条目有限时用 nested；仅在子文档极多且高频独立更新时谨慎考虑 join"
+        ],
+        "followUps": [
+          "如果一个文档里嵌套了几万个 nested 子对象，单次更新主文档的一个无关字段会发生什么？",
+          "如何通过 index.mapping.nested_objects.limit 防止业务误用 nested 拖垮集群？"
+        ],
+        "pitfalls": [
+          "把关系型数据库的 ER 范式直接搬进 ES，大量使用 parent-child 做跨文档 JOIN",
+          "对 object 数组直接写 bool must 查询，上线后出现“张三的姓配了李四的年龄”的幽灵匹配"
+        ]
+      }
     },
     {
       "order": 55,
@@ -1377,7 +2207,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何选择 bulk 的批次大小、并发度和 refresh 策略？</p><p>一个 bulk 请求中部分条目失败时，如何重试并防止数据丢失或重复覆盖？</p>"
+      "content": "<p>如何选择 bulk 的批次大小、并发度和 refresh 策略？</p><p>一个 bulk 请求中部分条目失败时，如何重试并防止数据丢失或重复覆盖？</p>",
+      "checklist": {
+        "focus": [
+          "确定 bulk 调优参数：单批大小按字节数（通常 5MB–15MB）而非固定条数控制，并发度循序压测直到吞吐拐点或出现 429；全量导数时临时设 refresh_interval=-1、replicas=0，导完再恢复",
+          "处理部分失败：bulk 接口外层 HTTP 往往返回 200，必须检查响应体 errors: true 并逐条筛选失败项（如 429/503 做指数退避重试，400 mapping 错误记录死信告警不死循环重试）",
+          "保障重试幂等：指定确定性 _id，若存在并发乱序更新需配合外部版本号（version_type=external）防旧批次覆写新数据"
+        ],
+        "followUps": [
+          "为什么 bulk 单批设成 100MB 反而会导致写入吞吐下降甚至触发节点 Full GC？",
+          "收到 429 EsRejectedExecutionException 时，客户端应该立刻重发还是怎么退避？"
+        ],
+        "pitfalls": [
+          "只判断 bulk HTTP 状态码是否为 200，完全漏掉部分文档写入失败导致静默丢数据",
+          "按固定条数（如每次 10000 条）发 bulk，遇到大文档时单请求体积暴涨打爆内存断路器"
+        ]
+      }
     },
     {
       "order": 56,
@@ -1402,7 +2247,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>两个客户端同时更新同一文档时，如何防止较旧数据覆盖较新数据？</p><p>if_seq_no、if_primary_term 与外部版本号分别适合解决什么问题？</p>"
+      "content": "<p>两个客户端同时更新同一文档时，如何防止较旧数据覆盖较新数据？</p><p>if_seq_no、if_primary_term 与外部版本号分别适合解决什么问题？</p>",
+      "checklist": {
+        "focus": [
+          "说明并发写覆盖问题：两个客户端同时读取文档 V1、各自修改后回写，后写者会静默覆盖前者修改（Lost Update）",
+          "区分两种乐观锁机制：内部并发控制用 if_seq_no + if_primary_term（ES 7+ 替代旧 _version，由 ES 自身维护并在冲突时返回 409，适合先读后改的内部并发）；外部版本号用 version + version_type=external（仅当传入版本严格大于当前版本才更新，适合从 MySQL/Kafka 等外部源异步同步防乱序）",
+          "给出冲突处理流程：收到 409 Conflict 后重新读取最新文档、合并业务变更再重试，或对外部同步直接丢弃旧版本事件"
+        ],
+        "followUps": [
+          "为什么 ES 7.x 弃用了 _version 做内部乐观锁，改用 seq_no 和 primary_term 组合？",
+          "从 MySQL binlog 同步到 ES 时，用什么字段做 external version 最合适，时间戳秒级精度够用吗？"
+        ],
+        "pitfalls": [
+          "在多写源异步同步场景中误用内部 seq_no，导致无法抵抗消息乱序覆盖",
+          "用秒级 updated_at 当 external version，同一秒内两次更新因为版本号相等导致第二次被拒绝丢失"
+        ]
+      }
     },
     {
       "order": 57,
@@ -1427,7 +2287,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>搜索延迟升高时，你会如何区分查询语句、分片分布、线程池、堆内存和磁盘瓶颈？</p><p>慢日志、Profile API 与集群监控各能提供什么证据？</p>"
+      "content": "<p>搜索延迟升高时，你会如何区分查询语句、分片分布、线程池、堆内存和磁盘瓶颈？</p><p>慢日志、Profile API 与集群监控各能提供什么证据？</p>",
+      "checklist": {
+        "focus": [
+          "分层排查慢查询：先看查询语句本身（通配符前导 *、正则、脚本 script、深分页、高基数聚合），再查分片分布与倾斜，最后核对节点资源（search 线程池队列/拒绝、JVM 堆与 GC 停顿、OS Page Cache 与磁盘 I/O）",
+          "善用三类取证工具：Slow Log（分阶段记录 query/fetch 耗时定位慢 DSL）、Profile API（精确拆解每个 Lucene 查询子句与 collector 耗时，注意本身有开销慎在高并发下跑）、_nodes/stats 与 _tasks API（定位耗时在途任务、线程池积压与 GC）",
+          "区分“单条恶查询拖垮全集群”与“整体容量触顶”，必要时用 _tasks/_cancel 止血并设 search.default_search_timeout"
+        ],
+        "followUps": [
+          "如果一个节点的 JVM 堆内存配置成了物理内存的 80%（比如 64G 机器配了 50G 堆），为什么搜索反而变慢了？",
+          "Slow Log 里 query 阶段很快但 fetch 阶段很慢，通常指向什么问题？"
+        ],
+        "pitfalls": [
+          "把物理机大部分内存全分给 ES JVM 堆，挤占了 Lucene 赖以加速的 OS Page Cache 且超过 32GB 失去压缩指针",
+          "只看聚合耗时不看分片数和并发查询量，忽略 search 线程池排队时间被算进了端到端延迟"
+        ]
+      }
     },
     {
       "order": 58,
@@ -1452,7 +2327,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Elasticsearch 集群的 green、yellow、red 分别表示什么？</p><p>节点下线或磁盘水位过高导致分片未分配时，如何定位并恢复服务？</p>"
+      "content": "<p>Elasticsearch 集群的 green、yellow、red 分别表示什么？</p><p>节点下线或磁盘水位过高导致分片未分配时，如何定位并恢复服务？</p>",
+      "checklist": {
+        "focus": [
+          "明确健康状态定义：Green（所有主副分片正常分配）、Yellow（主分片全在、至少一个副本分片未分配，可读可写但失冗余）、Red（至少一个主分片未分配，部分数据不可读写）",
+          "标准排障链路：先查 _cluster/allocation/explain 看未分配的确切原因（磁盘超过 high/flood_stage 水位、节点离线、分片分配规则/冷热标签不匹配、单节点同分片互斥）",
+          "给出止血与恢复动作：磁盘满先清理无用索引或扩容并解除 read_only_allow_delete 锁；节点短暂重启可先调大 delayed_timeout 避免无效大规模重平衡；彻底丢主分片仅在确认不可恢复时才考虑 reroute allocate_empty_primary 并走上游补数"
+        ],
+        "followUps": [
+          "滚动重启一个数据节点时，为什么建议先临时关闭 cluster.routing.allocation.enable=primaries？",
+          "磁盘使用率超过 95%（flood_stage）触发索引只读后，即使释放了磁盘空间，索引会自动恢复可写吗？"
+        ],
+        "pitfalls": [
+          "看到 Red 就立刻执行 allocate_empty_primary，把原本节点重启即可找回的数据直接清空",
+          "以为 Yellow 状态就“没事可以不管”，忽略再挂一台节点就会直接变 Red 丢数据"
+        ]
+      }
     },
     {
       "order": 59,
@@ -1477,7 +2367,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>持续增长的日志索引如何设计 rollover、保留周期与数据层级？</p><p>业务索引需要变更 mapping 并 reindex 时，如何通过别名切换并处理增量写入？</p>"
+      "content": "<p>持续增长的日志索引如何设计 rollover、保留周期与数据层级？</p><p>业务索引需要变更 mapping 并 reindex 时，如何通过别名切换并处理增量写入？</p>",
+      "checklist": {
+        "focus": [
+          "设计日志/时序索引 ILM 生命周期：基于 Data Stream 或写别名配置 Rollover（按单分片大小如 30–50GB 或时间如 1d 滚动，避免盲目按天产生小分片），按 Hot → Warm（shrink/forcemerge/只读）→ Cold → Delete 逐级降本",
+          "规划业务索引无停机重建（改 Mapping/分片数）：业务始终读写 Alias 别名 → 建新版本索引（v2）→ 开启双写或记位点增量同步 → _reindex 迁移存量（加 slices 并行与限速）→ 校验数据一致 → 原子 _aliases 切换读别名并下线旧索引",
+          "重点处理增量窗口：防止 reindex 期间的更新与删除丢失（借助外部版本号防止存量覆写新写，删除事件需同步重放）"
+        ],
+        "followUps": [
+          "在增量双写 + 存量 Reindex 切换方案中，如果一条文档在 Reindex 扫描后、切换前被删除了，怎么防止它在新索引里“复活”？",
+          "为什么现在更推荐按大小 Rollover（如 50GB）而不是传统的按天建索引（logs-YYYY.MM.DD）？"
+        ],
+        "pitfalls": [
+          "业务代码直接硬编码物理索引名，导致每次改 Mapping 都必须发版甚至停服",
+          "Reindex 时不加 requests_per_second 限流，直接把线上集群磁盘 I/O 和写入线程池打满"
+        ]
+      }
     },
     {
       "order": 60,
@@ -1502,7 +2407,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>如何把 MySQL 的存量与增量数据同步到 Elasticsearch，并控制重复、乱序和删除事件的影响？</p><p>同步中断后如何恢复，如何验证两端最终一致？</p>"
+      "content": "<p>如何把 MySQL 的存量与增量数据同步到 Elasticsearch，并控制重复、乱序和删除事件的影响？</p><p>同步中断后如何恢复，如何验证两端最终一致？</p>",
+      "interviewFocus": "MySQL 到 ES 的同步是业务搜索架构的核心链路，考察 CDC、幂等乱序控制、删除同步与对账闭环。",
+      "checklist": {
+        "focus": [
+          "对比同步模式：业务双写（侵入强、难保原子性）vs 定时轮询（有延迟且难感知物理删除）vs 基于 binlog 的 CDC（Canal/Debezium → Kafka → 消费者批量写 ES，解耦且实时）",
+          "处理四大工程难题：存量与增量衔接（先开增量缓冲再扫存量，靠外部版本号防旧覆盖新）、重复消费（显式 _id 幂等写入）、乱序更新（按主键分区保序 + external version 兜底）、删除同步（监听 DELETE 事件或软删除字段）",
+          "建立恢复与对账闭环：同步中断通过位点回溯或按更新时间重扫补数；定期抽样或按主键区间做总量/核心字段比对（校验和/版本比对）修复静默漂移"
+        ],
+        "followUps": [
+          "如果 ES 里的文档是由 MySQL 多张关联表（如订单表 + 商品表 + 用户表）拼成的宽表，某张维表更新了怎么同步？",
+          "存量初始化期间，如果同时把增量写入 Kafka 消费，如何保证最终不会出现“存量旧数据把增量新数据覆盖掉”？"
+        ],
+        "pitfalls": [
+          "在 MySQL 事务里直接同步调用 ES API，导致 ES 抖动拖死核心交易库连接池，且事务回滚后 ES 留脏数据",
+          "只做增量同步不做定期对账，几个月后线上搜索漏数据完全无感知"
+        ]
+      }
     },
     {
       "order": 61,
@@ -1526,7 +2447,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Topic、Partition、Broker 和 Record 各是什么？</p><p>为什么需要分区，分区内的 offset 与消费组提交的 offset 分别表示什么？</p>"
+      "content": "<p>Topic、Partition、Broker 和 Record 各是什么？</p><p>为什么需要分区，分区内的 offset 与消费组提交的 offset 分别表示什么？</p>",
+      "checklist": {
+        "focus": [
+          "清晰定义四概念：Topic 是逻辑消息类别、Partition 是有序不可变的物理追加日志分片（也是并行度与复制的基本单元）、Broker 是服务节点、Record 包含 key/value/timestamp/headers",
+          "解释分区价值：突破单机磁盘与吞吐瓶颈实现水平扩展，并在分区内维持严格顺序",
+          "区分两类 offset：分区内每条消息自增不可变的逻辑位点（Log Offset）与消费组提交的已消费进度位点（Committed Offset，存于 __consumer_offsets）"
+        ],
+        "followUps": [
+          "为什么 Kafka 只保证单 Partition 内有序，而不提供 Topic 级全局有序？",
+          "消费者崩溃重启后，是从 Log End Offset 还是 Committed Offset 开始继续消费，没有提交过位点时由什么参数决定？"
+        ],
+        "pitfalls": [
+          "把 Partition 的消息 offset 和消费组的 committed offset 混为一谈",
+          "误以为消息被消费组消费后就会立刻从 Broker 磁盘删除"
+        ]
+      }
     },
     {
       "order": 62,
@@ -1550,7 +2486,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>同一个消费组与不同消费组订阅同一 Topic 时，消息如何分配？</p><p>在经典消费组模型下，消费者数量多于分区数会怎样？</p>"
+      "content": "<p>同一个消费组与不同消费组订阅同一 Topic 时，消息如何分配？</p><p>在经典消费组模型下，消费者数量多于分区数会怎样？</p>",
+      "checklist": {
+        "focus": [
+          "明确两种订阅语义：同一消费组内各消费者分摊分区（队列/竞争消费模式，每分区同刻仅归组内一个消费者）；不同消费组各自独立消费全量分区（发布/订阅广播模式）",
+          "说明经典消费组并行度上限：消费组内有效并行度不超过 Topic 的分区数，消费者数多于分区数时多余消费者会空闲闲置（可作热备）",
+          "点出 Kafka 4.x 演进：除经典分区级分配外，队列共享组（Share Groups / KIP-932）也在探索突破分区数并行限制，但传统消费组仍受分区数约束"
+        ],
+        "followUps": [
+          "如果一个 Topic 只有 4 个分区，但下游消费逻辑很重导致积压，加到 8 个消费者实例为什么没用，有什么解法？",
+          "同一消费组里不同消费者实例拉取的分区数量不均匀时，可能由什么分区分配策略引起？"
+        ],
+        "pitfalls": [
+          "遇到消费慢就盲目扩容消费者 Pod 数量，超过分区数后纯浪费资源",
+          "混淆“多消费组广播”与“同消费组分摊”，误给两个需要各自全量处理的服务配了相同的 group.id"
+        ]
+      }
     },
     {
       "order": 63,
@@ -1574,7 +2525,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Producer 如何决定一条消息进入哪个分区？</p><p>指定 Key、不指定 Key 或自定义分区器各有什么影响，增加分区后原有 Key 的映射是否保持不变？</p>"
+      "content": "<p>Producer 如何决定一条消息进入哪个分区？</p><p>指定 Key、不指定 Key 或自定义分区器各有什么影响，增加分区后原有 Key 的映射是否保持不变？</p>",
+      "checklist": {
+        "focus": [
+          "说明分区路由规则：显式指定分区号优先；未指定分区但有 Key 时默认对 Key 做 murmur2 哈希取模路由（相同 Key 进同一分区保局部有序）；无 Key 时使用粘性分区器（Sticky Partitioner）攒批后再切分区以提升吞吐",
+          "解释扩容分区的映射破坏：增加分区数后取模基数变化，同一 Key 的新消息会路由到新分区，短暂期间同一业务实体可能在新旧分区并行消费从而破坏顺序",
+          "指出自定义分区器的适用场景（如按租户权重隔离热点）及热点 Key 导致的单分区倾斜风险"
+        ],
+        "followUps": [
+          "为什么 Kafka 2.4+ 用 Sticky Partitioner 替代了早期的轮询（Round-Robin）无 Key 分区策略？",
+          "如果一个有严格顺序要求的 Topic 必须扩容分区，如何避免扩分区瞬间造成同一订单乱序？"
+        ],
+        "pitfalls": [
+          "误以为增加分区后 Kafka 会自动把历史消息按新哈希重新搬迁到对应分区",
+          "把极少数超级大客户的 tenantId 当 Key，导致 90% 流量全砸在单个分区上引发严重倾斜"
+        ]
+      }
     },
     {
       "order": 64,
@@ -1598,7 +2564,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Kafka 如何利用分区日志、分段文件、页缓存和批处理提高吞吐？</p><p>读写模式与磁盘、网络之间有什么关系？</p>"
+      "content": "<p>Kafka 如何利用分区日志、分段文件、页缓存和批处理提高吞吐？</p><p>读写模式与磁盘、网络之间有什么关系？</p>",
+      "interviewFocus": "Kafka 百万级吞吐的底层原理是中间件面试高频题，重点考察顺序 I/O、Page Cache、零拷贝与批处理协同。",
+      "checklist": {
+        "focus": [
+          "解释磁盘高吞吐根基：每个分区按追加写（Append-Only）顺序落盘并按段（Segment + .index/.timeindex）切分，顺序磁盘写性能接近内存；读取依托 OS Page Cache，热数据几乎全程内存命中无需真实磁盘读",
+          "说明零拷贝（sendfile / FileChannel.transferTo）如何省去内核缓冲区到用户空间再到 Socket 缓冲区的冗余拷贝与上下文切换",
+          "串联端到端批处理与压缩：Producer 内存攒批（RecordAccumulator）+ 压缩（lz4/zstd/snappy）批量传输，Broker 直接以压缩批次落盘，Consumer 批量拉取解压，大幅放大网络与磁盘带宽利用率"
+        ],
+        "followUps": [
+          "既然 Kafka 重度依赖 OS Page Cache，如果消费者滞后太多去读几个小时前的冷数据，会对正在写入的热流量产生什么影响？",
+          "开启 SSL/TLS 加密传输后，传统的 sendfile 零拷贝还能直接生效吗？"
+        ],
+        "pitfalls": [
+          "把零拷贝说成“数据一次都不拷贝”，忽略网卡 DMA 与内核缓冲区间的必要拷贝（准确说是零 CPU 参与的用户态/内核态拷贝）",
+          "误以为 Kafka 自己实现了庞大的 JVM 内存缓存（恰恰相反，Kafka 刻意保持小堆、把大内存留给 OS Page Cache）"
+        ]
+      }
     },
     {
       "order": 65,
@@ -1622,7 +2604,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>分区的 Leader、Follower 和 ISR 分别是什么？</p><p>副本因为什么离开或重新加入 ISR，副本数量与可用性有什么关系？</p>"
+      "content": "<p>分区的 Leader、Follower 和 ISR 分别是什么？</p><p>副本因为什么离开或重新加入 ISR，副本数量与可用性有什么关系？</p>",
+      "interviewFocus": "Leader/Follower 与 ISR 机制是 Kafka 高可用与数据可靠性的核心，直接决定故障切换与副本同步行为。",
+      "checklist": {
+        "focus": [
+          "定义角色分工：每个分区一个 Leader 处理所有生产读写（或开启 Follower Fetching 就近读），Follower 异步从 Leader 拉取日志保持同步；ISR（In-Sync Replicas）是与 Leader 保持同步的副本集合",
+          "说明副本进出 ISR 条件：Follower 若超过 replica.lag.time.max.ms 未向 Leader 发起拉取或未追上 Leader LEO，会被踢出 ISR；追平后重新加入",
+          "阐明副本数、ISR 与可用性关系：配合 acks=all 和 min.insync.replicas（典型配置副本数 3、min.insync.replicas=2），允许 1 节点宕机仍保读写可用且不丢已确认消息；低于阈值则拒绝写入以保数据安全"
+        ],
+        "followUps": [
+          "为什么 Kafka 早期版本用“落后条数（replica.lag.max.messages）”判定踢出 ISR，后来却彻底废除了这个参数只保留时间阈值？",
+          "High Watermark（HW）和 Leader Epoch 在主从截断日志时各自起什么作用？"
+        ],
+        "pitfalls": [
+          "误以为 ISR 是静态配置出来的副本列表，而非动态维护的同步集合",
+          "把 3 副本的 min.insync.replicas 也设成 3，导致任意一台 Broker 重启整个分区就不可写"
+        ]
+      }
     },
     {
       "order": 66,
@@ -1646,7 +2644,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>acks=0、acks=1 和 acks=all 分别意味着什么？</p><p>acks=all 是否表示所有已配置副本都已确认，min.insync.replicas 又起什么作用？</p>"
+      "content": "<p>acks=0、acks=1 和 acks=all 分别意味着什么？</p><p>acks=all 是否表示所有已配置副本都已确认，min.insync.replicas 又起什么作用？</p>",
+      "interviewFocus": "acks 与 min.insync.replicas 的组合是消息可靠性保障的必考点，常用来排查生产丢消息事故。",
+      "checklist": {
+        "focus": [
+          "精准区分三档 acks：acks=0（发完不等响应，吞吐最高但随时可能丢）；acks=1（Leader 写入本地页缓存即确认，Leader 宕机且未同步给 Follower 会丢）；acks=all/-1（需等当前 ISR 中所有副本写入确认）",
+          "纠正关键误区：acks=all 并非等待“全部已配置副本”，而是只等“当前 ISR 集合”；若 ISR 退化到只剩 Leader 1 个副本，acks=all 实际等同于 acks=1",
+          "点出必须配合 Broker 侧 min.insync.replicas>=2（以及禁用 unclean leader election），才能在 acks=all 下真正防止单机故障丢已确认消息"
+        ],
+        "followUps": [
+          "即便配了 acks=all 和 min.insync.replicas=2，如果所有 ISR 副本机器同时瞬间断电，消息还有可能丢吗？",
+          "acks=all 时是等 Follower 落盘 fsync 还是写进 Follower 的 Page Cache 就算确认？"
+        ],
+        "pitfalls": [
+          "以为配了 acks=all 就绝对不会丢消息，忘了检查 min.insync.replicas 是否还是默认的 1",
+          "认为 acks=all 意味着每条消息都会在磁盘做同步 fsync"
+        ]
+      }
     },
     {
       "order": 67,
@@ -1670,7 +2684,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>消费者当前拉取位置与已提交位点有什么区别？</p><p>自动提交、同步提交和异步提交各有哪些取舍，提交早于或晚于业务处理会怎样？</p>"
+      "content": "<p>消费者当前拉取位置与已提交位点有什么区别？</p><p>自动提交、同步提交和异步提交各有哪些取舍，提交早于或晚于业务处理会怎样？</p>",
+      "checklist": {
+        "focus": [
+          "区分消费位置（Current Fetch Position，消费者内存中下次要拉的位点）与已提交位点（Committed Offset，持久化到 __consumer_offsets，重启或 Rebalance 后以此为准）",
+          "对比提交方式：自动提交（enable.auto.commit，定时后台提交易在业务未处理完时提前提交导致丢消息）、手动同步提交（commitSync，可靠但阻塞吞吐）、手动异步提交（commitAsync，高吞吐但失败不自动重试以防旧位点覆盖新位点，常在关闭前用 sync 兜底）",
+          "明确时机影响：先提交后处理业务 → 宕机丢消息（At-most-once）；先处理业务后提交 → 宕机重复消费（At-least-once）"
+        ],
+        "followUps": [
+          "为什么 commitAsync 失败后不应该简单在回调里自动重试提交？",
+          "批量拉取 500 条消息处理到第 300 条时发生异常，应该怎么控制位点提交粒度？"
+        ],
+        "pitfalls": [
+          "开着默认自动提交却以为自己实现了“处理成功才提交”的至少一次语义",
+          "每消费 1 条消息就调一次 commitSync()，把 Broker 的 __consumer_offsets 和自身吞吐打崩"
+        ]
+      }
     },
     {
       "order": 68,
@@ -1694,7 +2723,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>按时间或大小删除日志与 log compaction 有什么区别？</p><p>compaction 如何处理相同 Key 与删除标记，是否保证日志中始终只剩一条记录？</p>"
+      "content": "<p>按时间或大小删除日志与 log compaction 有什么区别？</p><p>compaction 如何处理相同 Key 与删除标记，是否保证日志中始终只剩一条记录？</p>",
+      "checklist": {
+        "focus": [
+          "区分两种清理策略：delete（默认，按 retention.ms 时间或 retention.bytes 大小整段删除过期日志）与 compact（日志压缩，后台按 Key 保留每个 Key 的最新值，适合快照/配置/状态主题如 __consumer_offsets）",
+          "说明 Tombstone（墓碑消息，Key 非空且 Value 为 null）：向压缩器声明删除该 Key，并在 delete.retention.ms 窗口后最终物理清除，给下游消费者留出感知删除的时间",
+          "纠正关键认知：compaction 是异步后台分阶段执行的，且不会压缩当前活跃段（Active Segment），因此日志中短期内同一 Key 仍可能存在多条记录，不能假设“时刻只剩一条”"
+        ],
+        "followUps": [
+          "如果一个配置中心 Topic 开启了 compact，消费者从头消费时遇到同一 Key 的多条记录，应该怎么处理？",
+          "为什么可以把 cleanup.policy 同时配置成 compact,delete？"
+        ],
+        "pitfalls": [
+          "以为开启 log compaction 后，写入同 Key 新消息会立刻原地覆盖删掉旧消息",
+          "发送空字符串 \"\" 当删除标记而不是真正的 null payload，导致墓碑机制不触发"
+        ]
+      }
     },
     {
       "order": 69,
@@ -1718,7 +2762,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>At-most-once、at-least-once 和 exactly-once 分别约束什么？</p><p>从生产、存储到消费处理的不同环节，应当如何界定交付语义？</p>"
+      "content": "<p>At-most-once、at-least-once 和 exactly-once 分别约束什么？</p><p>从生产、存储到消费处理的不同环节，应当如何界定交付语义？</p>",
+      "checklist": {
+        "focus": [
+          "精准定义三种交付语义：At-most-once（允许丢不重复，如先提交位点再处理）、At-least-once（不丢允许重复，如 acks=all + 重试 + 先处理后提交）、Exactly-once（不丢不重，需端到端协同）",
+          "分环节拆解保障边界：生产端（acks/重试/幂等）、存储端（副本/ISR）、消费与下游处理端（位点提交与业务写入原子性）",
+          "给出工程共识：绝大多数业务链路选“Kafka At-least-once + 业务消费端幂等”来实现端到端等效恰好一次，比强依赖分布式事务更轻量通用"
+        ],
+        "followUps": [
+          "在什么场景下 At-most-once 反而是最合理的工程选择？",
+          "为什么说离开下游存储的配合，消息队列单方面宣称“端到端恰好一次”是不成立的？"
+        ],
+        "pitfalls": [
+          "把 Producer 端的幂等性配置误当成整个链路的 Exactly-once 保障",
+          "只关注消费端防重，忽略生产端 acks=1 或未处理发送回调异常导致源头丢消息"
+        ]
+      }
     },
     {
       "order": 70,
@@ -1742,7 +2801,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Kafka 幂等生产者如何识别重试造成的重复写入？</p><p>它能否去重应用主动重复发送的业务事件，如何与 acks、重试和并发请求配置配合？</p>"
+      "content": "<p>Kafka 幂等生产者如何识别重试造成的重复写入？</p><p>它能否去重应用主动重复发送的业务事件，如何与 acks、重试和并发请求配置配合？</p>",
+      "interviewFocus": "幂等生产者机制能检验候选人对 PID、序列号与重试乱序控制的理解，避免把协议幂等与业务幂等混为一谈。",
+      "checklist": {
+        "focus": [
+          "解释底层实现：Broker 为每个幂等生产者分配唯一 PID，Producer 为发往每个 Partition 的每批消息赋予单调递增 Sequence Number，Broker 校验序号（期望 = 上次 + 1），重复则静默去重、跳号则报 OutOfOrderSequence",
+          "明确适用边界：仅保证单会话（Producer 不重启换 PID）、单分区内网络重试导致的重复去重；无法去重应用层主动重复发送的业务消息，也不能跨分区或跨进程重启去重",
+          "点出关键配置协同：启用 enable.idempotence=true（Kafka 3.0+ 默认开启）要求 acks=all、retries>0 且 max.in.flight.requests.per.connection <= 5（同时保证单分区内重试不乱序）"
+        ],
+        "followUps": [
+          "为什么幂等生产者在 max.in.flight.requests.per.connection <= 5 时依然能保证单分区消息不乱序？",
+          "Producer 进程重启后 PID 变了，这时重试之前未确认的业务消息还能靠幂等生产者去重吗？"
+        ],
+        "pitfalls": [
+          "以为开了 enable.idempotence=true，业务代码重复调用两次 send(同一订单) 也会被 Kafka 自动去重",
+          "为了防乱序仍习惯性把 max.in.flight.requests.per.connection 设成 1，白白牺牲 5 倍管线吞吐"
+        ]
+      }
     },
     {
       "order": 71,
@@ -1766,7 +2841,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Kafka 事务如何协调多分区写入和消费位点提交？</p><p>read_committed 消费者能看到哪些消息，Kafka 的 exactly-once 能否直接覆盖外部数据库写入？</p>"
+      "content": "<p>Kafka 事务如何协调多分区写入和消费位点提交？</p><p>read_committed 消费者能看到哪些消息，Kafka 的 exactly-once 能否直接覆盖外部数据库写入？</p>",
+      "checklist": {
+        "focus": [
+          "梳理 Kafka 事务机制：引入 Transaction Coordinator 与 __transaction_state 内部主题，用事务 ID（transactional.id）跨重启识别生产者，通过两阶段提交把多分区消息写入与消费位点提交（sendOffsetsToTransaction）绑定为原子操作",
+          "说明消费端隔离级别：read_committed 消费者只会读取已提交事务的消息（缓冲未决事务消息直到看到 Commit/Abort 控制标记），read_uncommitted 则立即可见未提交消息",
+          "划清 EOS 边界：Kafka 事务的 Exactly-once 仅覆盖 Kafka 内部（read-process-write 闭环，如 Kafka Streams）；无法直接把外部数据库写入纳入同一原子事务，跨外部系统仍需幂等或 Outbox/事务表协同"
+        ],
+        "followUps": [
+          "如果一个事务型 Producer 开启事务后长期不提交也不回滚，对下游 read_committed 消费者会造成什么阻塞（LSO 停滞）？",
+          "为什么说哪怕消费者配了 isolation.level=read_committed，消费端写入 MySQL 时依然要做业务幂等？"
+        ],
+        "pitfalls": [
+          "以为开了 Kafka 事务就能自动实现“消费 Kafka + 写 MySQL 严格原子恰好一次”",
+          "忘了给消费者设置 isolation.level=read_committed，导致读到了已回滚事务的脏消息"
+        ]
+      }
     },
     {
       "order": 72,
@@ -1790,7 +2880,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>Kafka 在什么范围内提供顺序保证？</p><p>重试、分区扩容和消费者内部并发如何影响业务处理顺序，同一订单事件如何保持有序？</p>"
+      "content": "<p>Kafka 在什么范围内提供顺序保证？</p><p>重试、分区扩容和消费者内部并发如何影响业务处理顺序，同一订单事件如何保持有序？</p>",
+      "checklist": {
+        "focus": [
+          "界定 Kafka 顺序保证范围：仅保证单个 Partition 内的消息追加与拉取有序，不保证跨分区顺序",
+          "定位三个典型乱序破坏点：生产端未开幂等且多并发飞行请求重试导致插队；扩容分区改变 Key 哈希路由导致同一实体短时跨分区；消费端拉取后直接扔进无序线程池并发处理导致先拉后完",
+          "给出同一订单有序落地方案：按 orderId 做 Key 路由同分区 + 生产端开启幂等 + 消费端若需提速则按 orderId 哈希到内存子队列串行消费，并在状态机层面用版本号/状态流转兜底"
+        ],
+        "followUps": [
+          "消费端为了提速把一个分区的消息按 orderId 哈希到 16 个内存队列并发消费时，位点（offset）应该怎么提交才不会丢消息？",
+          "如果同一订单的“创建”消息处理失败进重试队列，“支付”消息却正常消费了，怎么避免业务错乱？"
+        ],
+        "pitfalls": [
+          "只在生产端按 orderId 指定了 Key，却在消费端用了多线程池乱序消费，以为还能保序",
+          "把所有消息都塞进单分区来求“全局有序”，彻底丧失水平扩展能力"
+        ]
+      }
     },
     {
       "order": 73,
@@ -1814,7 +2919,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>哪些事件会触发消费组 rebalance？</p><p>Kafka 4.1 的 classic 与 consumer 协议在再均衡和心跳配置上有什么区别，如何减少长耗时处理造成的消费抖动？</p>"
+      "content": "<p>哪些事件会触发消费组 rebalance？</p><p>Kafka 4.1 的 classic 与 consumer 协议在再均衡和心跳配置上有什么区别，如何减少长耗时处理造成的消费抖动？</p>",
+      "interviewFocus": "Rebalance 引发的消费停顿和重复消费是线上高频故障点，Kafka 4.x 新消费组协议更是最新考察亮点。",
+      "checklist": {
+        "focus": [
+          "列举触发 Rebalance 的核心事件：消费组成员增减（上下线/扩缩容）、心跳超时（session.timeout.ms）、两次 poll 间隔超限（max.poll.interval.ms，常因单批业务处理过慢）以及订阅 Topic 分区数变化",
+          "对比协议演进：Classic 协议由客户端 Coordinator 驱动、Eager 模式全组 Stop-The-World（可用 CooperativeStickyAssignor 渐进缓解）；Kafka 4.1 正式引入的 Consumer 协议（KIP-848）将分配逻辑下沉至服务端协调器、实现增量无停顿再均衡，并由服务端统一管理心跳与会话参数",
+          "治理长耗时消费抖动：调小 max.poll.records 控制单批工作量、合理设置 max.poll.interval.ms、开启静态成员（group.instance.id）避免短暂重启触发无谓再均衡，并将重 IO/慢调用异步化"
+        ],
+        "followUps": [
+          "为什么有时消费者进程明明活着、GC 也没卡，却频繁被踢出消费组并反复触发 Rebalance？",
+          "静态成员（group.instance.id）在容器滚动发布时有什么好处，session.timeout.ms 设太大又有什么副作用？"
+        ],
+        "pitfalls": [
+          "混淆心跳线程超时（session.timeout.ms）与业务处理超时（max.poll.interval.ms），调错参数治标不治本",
+          "不了解 Kafka 4.x 新 consumer 协议（KIP-848），仍以为所有再均衡都必然全局停顿"
+        ]
+      }
     },
     {
       "order": 74,
@@ -1838,7 +2959,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>发现 consumer lag 持续增长时，你会先检查什么？</p><p>如何区分流量上涨、分区倾斜、消费处理变慢和故障重试，扩容消费者何时无效？</p>"
+      "content": "<p>发现 consumer lag 持续增长时，你会先检查什么？</p><p>如何区分流量上涨、分区倾斜、消费处理变慢和故障重试，扩容消费者何时无效？</p>",
+      "interviewFocus": "消费积压排查是检验生产实战能力的试金石，考察分层定位思路与应急止血能力。",
+      "checklist": {
+        "focus": [
+          "建立排查次序：先看 lag 是全分区普涨还是单/少数分区独涨（区分整体流量/下游变慢 vs 分区倾斜/单个消费者卡死），再对比生产速率（BytesIn/MessagesIn）与消费速率变化",
+          "定位根因四象限：上游突发流量或异常重放、Key 倾斜导致单分区热点、下游 DB/RPC 变慢或单条毒丸消息死循环重试、以及频繁 Rebalance 导致有效消费时间归零",
+          "明确扩容边界与应急止血：消费者数已等于分区数时继续加实例完全无效；应急可通过提升单实例批处理/并行度、临时剥离非核心逻辑、或建临时多分区 Topic 转发泄洪"
+        ],
+        "followUps": [
+          "监控显示某个消费组只有 1 个分区的 lag 在暴涨，其他 15 个分区 lag 为 0，你会按什么顺序排查？",
+          "线上已经积压了 5000 万条消息且分区数已满，如何在 10 分钟内快速把积压清掉？"
+        ],
+        "pitfalls": [
+          "一看到 lag 飙升就无脑加消费者实例，忘了检查消费者数量是否早已达到分区数上限",
+          "应急时直接调大消费者拉取并发却不评估下游 DB 承载力，结果把数据库一并打垮"
+        ]
+      }
     },
     {
       "order": 75,
@@ -1862,7 +2999,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>业务处理成功后提交位点前宕机，会有什么后果？</p><p>如何为扣款、发券或状态变更设计幂等处理，并处理去重记录自身的一致性问题？</p>"
+      "content": "<p>业务处理成功后提交位点前宕机，会有什么后果？</p><p>如何为扣款、发券或状态变更设计幂等处理，并处理去重记录自身的一致性问题？</p>",
+      "checklist": {
+        "focus": [
+          "阐明重复消费不可避免的根因：至少一次交付下，业务落库成功后、提交 offset 前发生宕机或 Rebalance，新接管消费者必然重放该批次消息",
+          "给出三类业务幂等设计：基于数据库唯一约束/幂等表（如 unique(biz_order_no, event_type)）、基于状态机条件更新（UPDATE ... WHERE status='INIT'）以及防重 Token/版本号校验",
+          "解决去重记录自身的一致性：去重表写入与业务数据变更必须放在同一个本地数据库事务中原子提交，避免用外部 Redis SETNX 防重时出现“Redis 成功但 DB 失败”或“DB 成功但 Redis 挂掉”的劈裂"
+        ],
+        "followUps": [
+          "如果只用 Redis 做幂等去重表，在“业务 DB 写入成功、准备写 Redis 标记前进程崩溃”时会发生什么？",
+          "消费幂等表数据量越来越大（几个月上亿行），怎么安全归档或清理而不破坏防重能力？"
+        ],
+        "pitfalls": [
+          "拿 Kafka 的 offset 当业务唯一幂等键，忽略上游重发消息会生成全新 offset 导致防重失效",
+          "把 Redis 当成金融扣款等强一致场景的唯一幂等存储，忽略跨存储无原子性的漏洞"
+        ]
+      }
     },
     {
       "order": 76,
@@ -1886,7 +3038,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>消费失败时，原地重试、重试 Topic 和死信 Topic 各有什么取舍？</p><p>如何控制重试次数、保留诊断信息，并兼顾同一业务 Key 的顺序？</p>"
+      "content": "<p>消费失败时，原地重试、重试 Topic 和死信 Topic 各有什么取舍？</p><p>如何控制重试次数、保留诊断信息，并兼顾同一业务 Key 的顺序？</p>",
+      "checklist": {
+        "focus": [
+          "对比三种重试策略：原地内存重试（适合瞬时网络抖动，但次数多会阻塞当前分区并可能触发 max.poll.interval 超时）、多级延迟重试 Topic（如 10s/1m/10m 退避，不阻塞主链路但会打破同 Key 顺序）、死信队列 DLT（超过最大次数或不可恢复业务错误时兜底隔离）",
+          "保留完整诊断上下文：投递 DLT 时在 Headers 中记录原 Topic、Partition、Offset、异常堆栈、重试次数与首次失败时间，并接入告警与可控重放工具",
+          "权衡顺序与可用性：若严格要求同 Key 顺序，不能把失败消息扔进异步重试 Topic 放行后续消息，需原地阻塞告警或按 Key 暂停状态机推进"
+        ],
+        "followUps": [
+          "如何区分“可重试的瞬时异常”（如 RPC 超时）和“不可重试的毒丸消息”（如 JSON 反序列化失败），两类异常怎么分别处理？",
+          "Kafka 原生不支持任意延迟投递，用重试 Topic 实现多级延迟重试的原理是什么？"
+        ],
+        "pitfalls": [
+          "消费抛出任何异常都不做区分地无限原地重试，一条坏消息直接卡死整个分区数小时",
+          "把消息扔进死信 Topic 后既不告警也不做重放机制，变成“静默丢数据垃圾桶”"
+        ]
+      }
     },
     {
       "order": 77,
@@ -1910,7 +3077,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>batch.size、linger.ms、压缩和缓冲区配置如何影响生产吞吐与延迟？</p><p>Broker 或下游处理能力不足时，如何实施背压而不是无限堆积内存？</p>"
+      "content": "<p>batch.size、linger.ms、压缩和缓冲区配置如何影响生产吞吐与延迟？</p><p>Broker 或下游处理能力不足时，如何实施背压而不是无限堆积内存？</p>",
+      "checklist": {
+        "focus": [
+          "说明生产端核心调优杠杆：batch.size（单批字节上限）与 linger.ms（攒批等待时间，如 5–20ms）协同放大批次、compression.type（zstd/lz4 降带宽与磁盘写）、buffer.memory 控制客户端总缓冲内存",
+          "解释吞吐与延迟权衡：调大 linger.ms 与 batch.size 可显著降请求频次提吞吐，但增加单条消息尾延迟；实时性敏感链路需限制 linger.ms 并关注 max.block.ms",
+          "构建端到端背压：Producer 侧缓冲区满通过 max.block.ms 阻塞或快速失败向上游施压；Consumer 侧利用 pause()/resume() 在下游处理慢时暂停拉取但维持 poll 心跳，避免内存队列无限膨胀 OOM"
+        ],
+        "followUps": [
+          "Consumer 调了 pause() 暂停分区拉取后，为什么仍必须定期调用 poll()？",
+          "在 Producer 吞吐未达瓶颈但内存缓冲区已满时，最可能是下游哪个环节出了问题？"
+        ],
+        "pitfalls": [
+          "为了省事在消费端拉取消息后直接塞进无界内存队列（如 LinkedBlockingQueue），下游一慢立刻把 JVM 撑爆 OOM 且丢失未处理消息",
+          "只调大了 batch.size 却把 linger.ms 留成 0，低并发下根本攒不起批次"
+        ]
+      }
     },
     {
       "order": 78,
@@ -1934,7 +3116,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>分区 Leader 故障后，Kafka 如何选择新 Leader？</p><p>unclean leader election 在可用性与数据安全之间做了什么取舍，写入成功为什么仍需要说明故障条件？</p>"
+      "content": "<p>分区 Leader 故障后，Kafka 如何选择新 Leader？</p><p>unclean leader election 在可用性与数据安全之间做了什么取舍，写入成功为什么仍需要说明故障条件？</p>",
+      "checklist": {
+        "focus": [
+          "说明 Leader 故障选举机制：正常情况仅从当前 ISR 集合中选举新 Leader，保证新 Leader 拥有所有已提交（<= HW）的消息",
+          "剖析 unclean.leader.election.enable 的取舍：默认 false（宁可分区不可用也不丢数据，偏 CP）；设为 true 允许从非 ISR 落后副本选主以快速恢复可用性（偏 AP），但会导致已确认消息永久丢失并发生日志截断",
+          "明确“写入成功”必须附带故障前提假设：需结合 acks、min.insync.replicas、unclean 开关及是否发生全机房/全副本同时掉电来界定不丢数据的边界"
+        ],
+        "followUps": [
+          "旧 Leader 崩溃恢复重新加入集群后，它本地多出来的那些未同步给新 Leader 的消息会被怎么处理？",
+          "如果一个分区的所有 ISR 副本都永久损坏无法恢复，只能从 OSR 副本救数据时，运维该如何受控处理？"
+        ],
+        "pitfalls": [
+          "为了追求“绝不报不可用”在线上全局打开 unclean.leader.election.enable=true，结果一次网络抖动引发大规模静默丢数据",
+          "泛泛宣称“Kafka 配好参数就绝对不丢数据”，说不清多节点同时断电与页缓存未 fsync 的极端边界"
+        ]
+      }
     },
     {
       "order": 79,
@@ -1958,7 +3155,22 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>在 Kafka 4.1 中，KRaft controller quorum 如何管理元数据，controller 与 broker 各负责什么？</p><p>元数据仲裁不可用与单个数据分区故障有什么区别？</p>"
+      "content": "<p>在 Kafka 4.1 中，KRaft controller quorum 如何管理元数据，controller 与 broker 各负责什么？</p><p>元数据仲裁不可用与单个数据分区故障有什么区别？</p>",
+      "checklist": {
+        "focus": [
+          "说明 Kafka 4.x KRaft 架构：彻底移除 ZooKeeper，由独立的 Controller Quorum 通过基于 Raft 的内部 __cluster_metadata 日志实现元数据强一致仲裁与事件驱动广播",
+          "区分角色职责：Controller 节点负责集群成员管理、Topic/分区元数据变更与 Leader 选举；Broker 节点专注数据读写与副本同步（生产环境通常隔离部署避免互相干扰）",
+          "对比两类故障影响：单个数据分区故障仅影响该分区读写；Controller Quorum 失多数派（如 3 节点挂 2 台）会导致集群无法创建 Topic、无法做分区 Leader 切换与成员变更，但已正常运行的分区在短期内仍可继续数据读写"
+        ],
+        "followUps": [
+          "相比旧版 ZooKeeper + Active Controller 架构，KRaft 在处理几十万分区大规模集群故障恢复时为什么快了一个数量级？",
+          "为什么生产环境建议 Controller Quorum 部署 3 或 5 个奇数节点，而不是 2 或 4 个？"
+        ],
+        "pitfalls": [
+          "仍把 ZooKeeper 当成 Kafka 4.x 的必选依赖，不知道 Kafka 4.0+ 已彻底移除 ZK 支持",
+          "误以为 Controller Quorum 不可用时，所有在线分区的数据收发会立刻全部中断"
+        ]
+      }
     },
     {
       "order": 80,
@@ -1982,7 +3194,23 @@
         }
       ],
       "answerTemplate": "",
-      "content": "<p>数据库写入和 Kafka 消息发送之间如何避免一边成功一边失败？</p><p>事务发件箱、CDC 与消费者幂等分别解决什么问题，如何处理补发和乱序？</p>"
+      "content": "<p>数据库写入和 Kafka 消息发送之间如何避免一边成功一边失败？</p><p>事务发件箱、CDC 与消费者幂等分别解决什么问题，如何处理补发和乱序？</p>",
+      "interviewFocus": "本地事务与消息发送的一致性是分布式系统高频压轴题，考察事务发件箱、CDC 与最终一致闭环设计。",
+      "checklist": {
+        "focus": [
+          "剖析直发消息的劈裂问题：先发 Kafka 再提交 DB 事务 → DB 回滚导致发出幽灵消息；先提交 DB 再发 Kafka → 发送失败或进程宕机导致消息永久丢失",
+          "对比两大主流解法：Transactional Outbox（业务表与本地消息表同库同事务提交，后台轮询或扫表可靠补发至 Kafka）与 CDC 模式（通过 Debezium/Canal 监听 DB binlog/Outbox 表变更异步投递 Kafka，零侵入且低延迟）",
+          "闭环补发与乱序：Outbox 补发与 CDC 重放都可能产生重复消息，消费端必须基于唯一事件 ID 做幂等；若存在补发乱序，需结合实体版本号或状态机校验避免旧事件回退新状态"
+        ],
+        "followUps": [
+          "如果直接用 Debezium 监听业务表 binlog 发给下游，和监听专门的 Outbox 事件表再发给下游，在领域边界和表结构演进上有什么区别？",
+          "采用本地消息表轮询补发时，多实例并发扫表怎么避免同一条待发消息被重复捞取发送？"
+        ],
+        "pitfalls": [
+          "把发 Kafka 放在数据库 @Transactional 方法末尾就以为“万无一失”，忽略发完后 DB commit 失败或提交超时仍会劈裂",
+          "盲目引入 2PC/XA 跨 MySQL 和 Kafka 做强一致分布式事务，导致吞吐暴跌且 Kafka 原生并不支持外部 XA"
+        ]
+      }
     }
   ]
 }
